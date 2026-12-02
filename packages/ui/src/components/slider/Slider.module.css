@@ -53,9 +53,9 @@
 .group input::-webkit-slider-thumb {
   appearance: none;
   box-sizing: border-box;
-  width: 18px;
-  height: 18px;
-  margin-top: -6px;
+  width: 12px;
+  height: 12px;
+  margin-top: -3px;
   border: 1px solid transparent;
   border-radius: 50%;
   background: var(--ss-panel);
@@ -67,8 +67,8 @@
 }
 .group input::-moz-range-thumb {
   box-sizing: border-box;
-  width: 18px;
-  height: 18px;
+  width: 12px;
+  height: 12px;
   border: 1px solid transparent;
   border-radius: 50%;
   background: var(--ss-panel);
