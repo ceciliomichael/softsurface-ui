@@ -11,17 +11,21 @@
 }
 
 .track {
+  --track-width: 44px;
+  --track-height: 24px;
+  --thumb-inset: 2px;
+  --thumb-size: calc(var(--track-height) - 2 * var(--thumb-inset));
   position: relative;
-  display: inline-block;
+  display: block;
   appearance: none;
   box-sizing: border-box;
-  flex: 0 0 44px;
-  width: 44px;
-  min-width: 44px;
-  max-width: 44px;
-  height: 24px;
-  min-height: 24px;
-  max-height: 24px;
+  flex: 0 0 var(--track-width);
+  width: var(--track-width);
+  min-width: var(--track-width);
+  max-width: var(--track-width);
+  height: var(--track-height);
+  min-height: var(--track-height);
+  max-height: var(--track-height);
   margin: 0;
   padding: 0;
   border: 0;
@@ -30,6 +34,7 @@
   cursor: pointer;
   outline: none;
   transition: background-color var(--ss-motion) ease;
+  overflow: hidden;
 }
 
 .track[aria-checked="true"] {
@@ -39,27 +44,36 @@
 .thumb {
   position: absolute;
   box-sizing: border-box;
-  left: 2px;
-  top: 50%;
-  width: 20px;
-  height: 20px;
+  inset-inline-start: var(--thumb-inset);
+  inset-block-start: var(--thumb-inset);
+  width: var(--thumb-size);
+  height: var(--thumb-size);
   border-radius: 9999px;
   background: var(--ss-switch-off-thumb);
-  box-shadow: 0 1px 2px #00000012;
-  transform: translate(0, -50%);
+  box-shadow: 0 0 1px #00000018;
   transition:
-    transform var(--ss-motion) ease,
+    inset-inline-start var(--ss-motion) ease,
     background-color var(--ss-motion) ease;
   pointer-events: none;
 }
 
 .track[aria-checked="true"] .thumb {
-  transform: translate(20px, -50%);
+  inset-inline-start: calc(100% - var(--thumb-size) - var(--thumb-inset));
   background: var(--ss-bg);
 }
 
+.label:hover .track:not(:disabled) {
+  background: color-mix(
+    in srgb,
+    var(--ss-switch-off-track),
+    var(--ss-text) 12%
+  );
+}
+.label:hover .track[aria-checked="true"]:not(:disabled) {
+  background: var(--ss-muted);
+}
 .track:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--ss-focus);
+  box-shadow: inset 0 0 0 1px var(--ss-focus);
 }
 
 .track:disabled {
@@ -73,7 +87,8 @@
 
 @media (forced-colors: active) {
   .track {
-    border: 1px solid ButtonText;
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
     background: ButtonFace;
   }
 

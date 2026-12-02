@@ -52,7 +52,9 @@ function NumberPreview() {
   const [value, setValue] = useState<number | null>(30);
   return (
     <div className="example-fields">
-      <label htmlFor="retention-example">Retention days</label>
+      <label className="example-field-label" htmlFor="retention-example">
+        Retention days
+      </label>
       <NumberInput
         id="retention-example"
         value={value}

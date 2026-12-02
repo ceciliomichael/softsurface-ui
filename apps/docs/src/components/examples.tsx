@@ -201,7 +201,7 @@ export function Example({ id }: { id: string }) {
     case "input":
       return (
         <div className="example-fields">
-          <label>
+          <label className="example-field-label">
             Email address
             <Input
               type="email"
@@ -209,14 +209,14 @@ export function Example({ id }: { id: string }) {
               leadingIcon={<LuMail />}
             />
           </label>
-          <label>
+          <label className="example-field-label">
             Search
             <Input
               leadingIcon={<LuSearch />}
               placeholder="Search components..."
             />
           </label>
-          <label>
+          <label className="example-field-label">
             Password
             <Input
               type="password"
@@ -224,15 +224,15 @@ export function Example({ id }: { id: string }) {
               placeholder="Enter password"
             />
           </label>
-          <label>
+          <label className="example-field-label">
             Invalid field
             <Input aria-invalid="true" defaultValue="Invalid value" />
           </label>
-          <label>
+          <label className="example-field-label">
             Read only
             <Input readOnly value="Readonly value" />
           </label>
-          <label>
+          <label className="example-field-label">
             Disabled
             <Input disabled placeholder="Unavailable" />
           </label>
@@ -241,7 +241,7 @@ export function Example({ id }: { id: string }) {
     case "textarea":
       return (
         <div className="example-fields">
-          <label>
+          <label className="example-field-label">
             Description
             <Textarea placeholder="Describe your project" />
           </label>
@@ -353,7 +353,7 @@ export function Example({ id }: { id: string }) {
             description="Add a new project to your workspace."
           >
             <div className="example-stack">
-              <label>
+              <label className="example-field-label">
                 Project name
                 <Input placeholder="My project" />
               </label>

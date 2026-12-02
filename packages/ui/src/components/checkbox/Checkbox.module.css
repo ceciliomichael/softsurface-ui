@@ -6,31 +6,64 @@
   font: 13px var(--ss-font);
   cursor: pointer;
 }
-.label input {
-  appearance: none;
-  margin: 0;
+.control {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 17px;
   width: 17px;
   height: 17px;
-  flex: none;
-  border: 1px solid transparent;
+}
+.control input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.surface {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
   border-radius: 5px;
   background: var(--ss-input);
   box-shadow: var(--ss-field-shadow);
-  display: grid;
-  place-content: center;
+  pointer-events: none;
+  transition:
+    background-color var(--ss-motion) ease,
+    box-shadow var(--ss-motion) ease;
 }
-.label input:checked {
+.check {
+  display: block;
+  width: 13px;
+  height: 13px;
+  color: var(--ss-bg);
+  opacity: 0;
+  transform: scale(0.75);
+  transform-origin: center;
+  transition:
+    opacity var(--ss-motion) ease,
+    transform var(--ss-motion) ease;
+}
+.control input:checked + .surface {
   background: var(--ss-text);
 }
-.label input:checked::after {
-  content: "";
-  width: 8px;
-  height: 4px;
-  border-left: 2px solid var(--ss-bg);
-  border-bottom: 2px solid var(--ss-bg);
-  transform: rotate(-45deg) translateY(-1px);
+.control input:checked + .surface .check {
+  opacity: 1;
+  transform: scale(1);
 }
-.label input:focus-visible {
+.label:hover .control input:not(:disabled) + .surface {
+  background: var(--ss-hover);
+  box-shadow: var(--ss-field-hover-shadow);
+}
+.label:hover .control input:checked:not(:disabled) + .surface {
+  background: var(--ss-muted);
+}
+.control input:focus-visible + .surface {
   outline: 2px solid var(--ss-focus);
   outline-offset: 3px;
 }
@@ -39,7 +72,11 @@
   cursor: not-allowed;
 }
 @media (forced-colors: active) {
-  .label input {
+  .control input {
+    opacity: 1;
     appearance: auto;
+  }
+  .surface {
+    visibility: hidden;
   }
 }

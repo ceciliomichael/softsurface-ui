@@ -33,8 +33,13 @@
   color: var(--ss-text);
   font: inherit;
   cursor: pointer;
+  transition:
+    background-color var(--ss-motion),
+    color var(--ss-motion);
 }
-.menu button:hover:not(:disabled),
+.menu button:hover:not(:disabled) {
+  background: var(--ss-hover);
+}
 .menu button:focus-visible {
   background: var(--ss-hover);
   outline: 1px solid var(--ss-focus);

@@ -105,6 +105,9 @@ html {
   border-radius: 8px;
   font-size: 13px;
   color: var(--ss-muted);
+  transition:
+    background-color var(--ss-motion),
+    color var(--ss-motion);
 }
 .sidebar nav a:hover {
   background: var(--ss-hover);
@@ -178,8 +181,7 @@ html {
   display: grid;
   gap: 14px;
 }
-.example-fields label,
-.example-stack label {
+.example-field-label {
   display: grid;
   gap: 8px;
   font-size: 12px;
@@ -336,8 +338,27 @@ html {
 .component-grid small {
   color: var(--ss-muted);
 }
-.component-grid a:hover {
-  opacity: 0.8;
+.component-grid a > div {
+  transition:
+    background-color var(--ss-motion),
+    box-shadow var(--ss-motion);
+}
+.component-grid a:hover > div {
+  background: var(--ss-hover);
+  box-shadow: var(--ss-hover-shadow);
+}
+.hero-link,
+.secondary-link {
+  transition:
+    background-color var(--ss-motion),
+    box-shadow var(--ss-motion);
+}
+.hero-link:hover {
+  background: var(--ss-muted);
+}
+.secondary-link:hover {
+  background: var(--ss-hover);
+  box-shadow: var(--ss-hover-shadow);
 }
 .swatch {
   height: 55px;

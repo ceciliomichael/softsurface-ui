@@ -19,6 +19,19 @@
   cursor: pointer;
   padding: 13px;
   font-weight: 550;
+  border-radius: 10px;
+  transition:
+    background-color var(--ss-motion),
+    color var(--ss-motion);
+}
+.root summary:hover {
+  background: var(--ss-hover);
+}
+.root details[open] summary {
+  border-radius: 10px 10px 0 0;
+}
+.root summary span {
+  transition: transform var(--ss-motion);
 }
 .root summary::-webkit-details-marker {
   display: none;

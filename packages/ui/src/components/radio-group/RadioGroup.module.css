@@ -20,6 +20,8 @@
 }
 .option input {
   appearance: none;
+  box-sizing: border-box;
+  flex: 0 0 17px;
   width: 17px;
   height: 17px;
   margin: 0;
@@ -28,14 +30,31 @@
   background: var(--ss-input);
   box-shadow: var(--ss-field-shadow);
   display: grid;
-  place-content: center;
+  place-items: center;
+  cursor: inherit;
+  transition:
+    background-color var(--ss-motion),
+    box-shadow var(--ss-motion);
 }
-.option input:checked::after {
+.option input::after {
   content: "";
   width: 9px;
   height: 9px;
   background: var(--ss-text);
   border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.65);
+  transition:
+    opacity var(--ss-motion),
+    transform var(--ss-motion);
+}
+.option input:checked::after {
+  opacity: 1;
+  transform: scale(1);
+}
+.option:hover input:not(:disabled) {
+  background: var(--ss-hover);
+  box-shadow: var(--ss-field-hover-shadow);
 }
 .option input:focus-visible {
   outline: 2px solid var(--ss-focus);
@@ -48,5 +67,8 @@
 @media (forced-colors: active) {
   .option input {
     appearance: auto;
+  }
+  .option input::after {
+    display: none;
   }
 }

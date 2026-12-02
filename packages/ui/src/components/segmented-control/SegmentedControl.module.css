@@ -23,6 +23,11 @@
   padding: 7px 12px;
   border-radius: 7px;
   color: var(--ss-muted);
+  font-weight: 550;
+  transition:
+    background-color var(--ss-motion),
+    color var(--ss-motion),
+    box-shadow var(--ss-motion);
 }
 .group input:checked + span {
   background: var(--ss-panel);
@@ -30,11 +35,22 @@
   box-shadow: var(--ss-panel-shadow);
   font-weight: 550;
 }
+.group label:hover input:not(:disabled):not(:checked) + span {
+  background: var(--ss-hover);
+  color: var(--ss-text);
+}
+.group label:hover input:checked:not(:disabled) + span {
+  background: var(--ss-hover);
+  box-shadow: var(--ss-hover-shadow);
+}
 .group input:focus-visible + span {
   outline: 2px solid var(--ss-focus);
   outline-offset: 2px;
 }
+.group label:has(input:disabled),
+.group input:disabled + span {
+  cursor: not-allowed;
+}
 .group input:disabled + span {
   opacity: 0.45;
-  cursor: not-allowed;
 }

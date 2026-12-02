@@ -19,6 +19,10 @@
   margin: 0;
   accent-color: var(--ss-text);
   cursor: pointer;
+  transition: accent-color var(--ss-motion);
+}
+.group:hover input:not(:disabled) {
+  accent-color: var(--ss-muted);
 }
 .group input:focus-visible {
   outline: 2px solid var(--ss-focus);

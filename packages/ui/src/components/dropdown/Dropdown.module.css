@@ -19,6 +19,9 @@
   font: inherit;
   cursor: pointer;
   box-shadow: var(--ss-field-shadow);
+  transition:
+    background-color var(--ss-motion),
+    box-shadow var(--ss-motion);
 }
 .trigger:hover:not(:disabled),
 .trigger[aria-expanded="true"] {
@@ -58,13 +61,18 @@
   padding: 9px;
   border-radius: 6px;
   cursor: pointer;
+  transition: background-color var(--ss-motion);
 }
-.option[data-active="true"] {
+.option[data-active="true"]:not([aria-disabled="true"]),
+.option:hover:not([aria-disabled="true"]) {
   background: var(--ss-hover);
 }
 .option[aria-selected="true"] {
   background: var(--ss-selected);
   font-weight: 600;
+}
+.option[aria-selected="true"]:hover:not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--ss-selected), var(--ss-text) 8%);
 }
 .option[aria-disabled="true"] {
   opacity: 0.45;

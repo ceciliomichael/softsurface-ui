@@ -33,7 +33,7 @@ function App() {
       <Card>
         <Badge tone="success">Connected</Badge>
         <h2>Project settings</h2>
-        <label>
+        <label className="playground-field-label">
           Project name
           <Input defaultValue="Atlas Commerce" />
         </label>

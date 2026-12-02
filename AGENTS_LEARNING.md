@@ -13,3 +13,5 @@ description: Use this file for durable information the AI should carry forward: 
 
 - Match Relay's input focus treatment: no prominent ordinary focus outline or dark border; use restrained shadow/background changes and preserve validation and high-contrast accessibility. Icons are optional decorative slots, not a mandatory icon-library dependency.
 - Keep the documentation site professional and purposeful: remove redundant slogans, sidebar footer text and technology labels. The user supplied their preferred prior-project Switch: retain the 44×24px pill track, 20px thumb, 2px inset, 20px travel and subtle shadow/slide. Translate to CSS Modules and map colors to the active theme; do not revert to the smaller 36×21px design.
+
+- The user expects optically centered selection indicators, equal 2px switch thumb insets on both ends and smooth hover/toggle feedback across interactive components. Keep dimensions stable and place checkbox/radio labels beside controls, not below them.

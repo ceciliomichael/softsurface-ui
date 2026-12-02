@@ -65,6 +65,19 @@ describe("form controls", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: "Disabled" }));
     expect(onChange).toHaveBeenCalledTimes(1);
   });
+  it("toggles a checkbox using its visible label and keyboard", async () => {
+    render(<Checkbox label="Weekly reports" defaultChecked />);
+    const input = screen.getByRole("checkbox", {
+      name: "Weekly reports",
+    }) as HTMLInputElement;
+    await userEvent.click(screen.getByText("Weekly reports"));
+    expect(input.checked).toBe(false);
+    await userEvent.keyboard(" ");
+    expect(input.checked).toBe(true);
+    expect(
+      input.closest("label")?.querySelector("svg")?.getAttribute("viewBox"),
+    ).toBe("0 0 14 14");
+  });
   it("selects one radio option and clears the previous selection", async () => {
     function Example() {
       const [value, setValue] = useState("a");

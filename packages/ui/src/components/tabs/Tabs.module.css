@@ -18,6 +18,11 @@
   font: inherit;
   color: var(--ss-muted);
   cursor: pointer;
+  font-weight: 550;
+  transition:
+    background-color var(--ss-motion),
+    color var(--ss-motion),
+    box-shadow var(--ss-motion);
 }
 .list button[aria-selected="true"] {
   background: var(--ss-panel);
@@ -27,6 +32,9 @@
 }
 .list button:hover:not(:disabled) {
   background: var(--ss-hover);
+}
+.list button[aria-selected="true"]:hover:not(:disabled) {
+  box-shadow: var(--ss-hover-shadow);
 }
 .list button:focus-visible,
 .panel:focus-visible {

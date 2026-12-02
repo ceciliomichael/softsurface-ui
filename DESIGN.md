@@ -27,4 +27,8 @@ Soft Surface UI is the user's reusable signature design system, inspired by Rela
 
 - Switch track and thumb dimensions must remain identical in checked and unchecked states. Only color and horizontal thumb position change. Keep ordinary keyboard focus feedback inside the track so it does not visually enlarge the switch.
 
+- The switch uses a single 2px inset variable to derive its 20px thumb and both endpoints within the fixed 44×24px track. Keep thumb shadows symmetric and do not shift or scale its geometry during interactions.
+- Checkbox and radio controls align their centered indicator with a label on the right. Animate indicator opacity/scale and control surface colors over the shared 150ms motion token; respect reduced motion and native high-contrast controls.
+- Interactive controls use subtle, theme-aware hover feedback, including selected options, with no layout shift. Disabled controls remain visually inert. Passive indicators and non-interactive surfaces should not pretend to be clickable. App-specific label layout must use explicit classes rather than broad descendant selectors that override library components.
+
 See `docs/DESIGN.md` for the short public-facing design overview and `docs/ROADMAP.md` for intended extensions.
