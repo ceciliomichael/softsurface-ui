@@ -30,14 +30,14 @@
 .list button[aria-selected="true"] {
   background: var(--ss-panel);
   color: var(--ss-text);
-  box-shadow: var(--ss-panel-shadow);
+  box-shadow: 0 1px 3px #00000012, 0 4px 8px #00000006;
 }
 .list button[aria-selected="false"]:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ss-panel-2), var(--ss-text) 12%);
   color: var(--ss-text);
 }
 .list button[aria-selected="true"]:hover:not(:disabled) {
-  box-shadow: var(--ss-hover-shadow);
+  box-shadow: 0 3px 8px #00000014;
 }
 .list button:focus-visible,
 .panel:focus-visible {
