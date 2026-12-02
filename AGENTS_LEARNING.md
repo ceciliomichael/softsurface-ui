@@ -12,8 +12,8 @@ description: Use this file for durable information the AI should carry forward: 
 - After completed work, perform relevant verification and create a local Git commit with a meaningful title and descriptive body. Report actual results and any unverified behavior. Never commit secrets or generated build output.
 
 - Match Relay's input focus treatment: no prominent ordinary focus outline or dark border; use restrained shadow/background changes and preserve validation and high-contrast accessibility. Icons are optional decorative slots, not a mandatory icon-library dependency.
-- Keep the documentation site professional and purposeful: remove redundant slogans, sidebar footer text and technology labels. The user supplied their preferred prior-project Switch: retain the 44×24px pill track, 20px thumb, 2px inset, 20px travel and subtle shadow/slide. Translate to CSS Modules and map colors to the active theme; do not revert to the smaller 36×21px design.
+- Keep the documentation site professional and purposeful: remove redundant slogans, sidebar footer text and technology labels. The user supplied their preferred prior-project Switch: retain the 44×24px pill track and centered slide. The user explicitly selected a 1.5px inset and corresponding 21px thumb; keep the original Soft Surface neutral colors and no thumb shadow. Do not revert to the smaller 36×21px design.
 
-- The user expects optically centered selection indicators, equal 2px switch thumb insets on both ends and smooth hover/toggle feedback across interactive components. Keep dimensions stable and place checkbox/radio labels beside controls, not below them.
+- The user expects optically centered selection indicators, equal switch thumb insets on both ends and smooth hover/toggle feedback across interactive components. Keep dimensions stable and place checkbox/radio labels beside controls, not below them.
 
-- TideCode's `src/components/ui/Switch.tsx` and `src/lib/themeColorTokens.ts` are the preferred reference for Switch geometry and colors. Verify both states in a real browser rather than relying on CSS inspection alone.
+- TideCode's `src/components/ui/Switch.tsx` is a reference for Switch spacing and centering only. The user explicitly does not want TideCode's colors copied. Verify both states in a real browser rather than relying on CSS inspection alone.
