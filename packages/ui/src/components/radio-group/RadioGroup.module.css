@@ -79,3 +79,10 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+
+.description {
+  margin: 0;
+  color: var(--ss-muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

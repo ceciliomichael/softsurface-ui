@@ -23,3 +23,5 @@ description: Use this file for durable information the AI should carry forward: 
 - Keep dropdown chevrons vertically centered, and consistently constrain long text in compact controls with ellipsis. Preserve full text and allow descriptive content to wrap rather than clipping it.
 
 - Use consistent SVG X icons with compact hover targets instead of tiny text glyphs. Keep ordinary overlay dismissal intuitive, destructive confirmation intentional, and alert-dialog spacing balanced.
+
+- The user approved separate native Select and custom Dropdown components, a Questionnaire composing selection controls, a reusable Separator, Toggle and ToggleGroup, and enhancement of the existing Popover rather than duplication.

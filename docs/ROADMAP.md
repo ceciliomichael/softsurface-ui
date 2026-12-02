@@ -1,6 +1,6 @@
 # Roadmap
 
-Implemented: design tokens, 32 components across Actions, Forms, Navigation, Data display, Feedback and Overlays; Next.js documentation and Vite playground. The documentation includes live previews, examples and API tables for the exported components.
+Implemented: design tokens, 37 components across Actions, Forms, Navigation, Data display, Feedback and Overlays; Next.js documentation and Vite playground. The documentation includes live previews, examples and API tables for the exported components.
 
 The Switch now follows the supplied prior-project dimensions and sliding-thumb design.
 

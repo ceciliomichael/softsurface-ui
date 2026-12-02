@@ -1,6 +1,12 @@
 "use client";
 import { useState } from "react";
-import { Button, ButtonGroup, DropdownMenu } from "@softsurface/ui";
+import {
+  Button,
+  ButtonGroup,
+  DropdownMenu,
+  Toggle,
+  ToggleGroup,
+} from "@softsurface/ui";
 import type { ComponentExample } from "./types";
 function GroupPreview() {
   const [view, setView] = useState("List");
@@ -67,7 +73,88 @@ function MenuPreview() {
     </div>
   );
 }
+function TogglePreview() {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <div className="example-row">
+      <Toggle pressed={pressed} onPressedChange={setPressed} variant="outline">
+        Bold
+      </Toggle>
+      <Toggle pressed={true} onPressedChange={() => {}} disabled>
+        Disabled
+      </Toggle>
+    </div>
+  );
+}
+function ToggleGroupPreview() {
+  const [view, setView] = useState<string | null>("list");
+  const [formats, setFormats] = useState<string[]>(["bold"]);
+  return (
+    <div className="example-stack">
+      <ToggleGroup
+        label="View"
+        type="single"
+        value={view}
+        onChange={setView}
+        items={[
+          { value: "list", label: "List" },
+          { value: "grid", label: "Grid" },
+          { value: "table", label: "Table" },
+        ]}
+        variant="outline"
+      />
+      <ToggleGroup
+        label="Formatting"
+        type="multiple"
+        value={formats}
+        onChange={setFormats}
+        items={[
+          { value: "bold", label: "Bold" },
+          { value: "italic", label: "Italic" },
+          { value: "underline", label: "Underline" },
+        ]}
+      />
+    </div>
+  );
+}
+
 export const actionExamples: ComponentExample[] = [
+  {
+    id: "toggle",
+    name: "Toggle",
+    group: "Actions",
+    description: "A pressable button for an independent on/off action.",
+    code: '<Toggle pressed={pressed} onPressedChange={setPressed} variant="outline">Bold</Toggle>',
+    api: [
+      ["pressed", "boolean", "required"],
+      ["onPressedChange", "(pressed: boolean) => void", "required"],
+      ["label / children", "string / ReactNode", "optional"],
+      ["iconOnly", "boolean", "false (label required for icon-only)"],
+      ["variant", "ghost | outline", "ghost"],
+      ["size", "sm | md | lg", "md"],
+      ["disabled", "boolean", "false"],
+    ],
+    Preview: TogglePreview,
+  },
+  {
+    id: "toggle-group",
+    name: "Toggle Group",
+    group: "Actions",
+    description: "Group pressable options with single or multiple selection.",
+    code: '<ToggleGroup label="Formatting" type="multiple" value={formats} onChange={setFormats} items={[{ value: "bold", label: "Bold" }, { value: "italic", label: "Italic" }]} />',
+    api: [
+      ["label", "string", "required"],
+      ["items", "ToggleGroupItem[]", "required"],
+      ["type", "single | multiple", "single"],
+      ["value", "string | null (single), string[] (multiple)", "required"],
+      ["onChange", "matching value callback", "required"],
+      ["orientation", "horizontal | vertical", "horizontal"],
+      ["variant", "ghost | outline", "ghost"],
+      ["size", "sm | md | lg", "md"],
+      ["iconOnly / disabled", "boolean", "false"],
+    ],
+    Preview: ToggleGroupPreview,
+  },
   {
     id: "button-group",
     name: "Button Group",

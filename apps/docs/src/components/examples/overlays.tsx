@@ -10,12 +10,23 @@ import {
 } from "@softsurface/ui";
 import type { ComponentExample } from "./types";
 function PopoverPreview() {
+  const [open, setOpen] = useState(false);
   return (
-    <Popover label="Project details">
+    <Popover
+      label="Project details"
+      open={open}
+      onOpenChange={setOpen}
+      side="bottom"
+      align="center"
+    >
       <div className="example-stack">
-        <strong>Atlas Commerce</strong>
-        <p>Production environment</p>
-        <p>30-day retention</p>
+        <strong>Project settings</strong>
+        <FormField label="Project name" htmlFor="popover-name">
+          <Input id="popover-name" defaultValue="Atlas Commerce" />
+        </FormField>
+        <Button variant="primary" onClick={() => setOpen(false)}>
+          Done
+        </Button>
       </div>
     </Popover>
   );
@@ -79,11 +90,18 @@ export const overlayExamples: ComponentExample[] = [
     name: "Popover",
     group: "Overlays",
     description:
-      "Reveal contextual content beside a trigger, with keyboard and outside-click dismissal.",
-    code: '<Popover label="Project details"><p>Production environment</p></Popover>',
+      "Reveal contextual content with configurable placement, controlled visibility, and outside-click or Escape dismissal.",
+    code: '<Popover label="Project details" side="bottom" align="center" open={open} onOpenChange={setOpen}>\n  <p>Production environment</p>\n  <Button onClick={() => setOpen(false)}>Done</Button>\n</Popover>',
     api: [
       ["label", "string", "required"],
       ["children", "ReactNode", "required"],
+      ["triggerContent", "ReactNode", "label"],
+      ["triggerVariant", "ButtonProps['variant']", "secondary"],
+      ["open / defaultOpen", "boolean", "optional / false"],
+      ["onOpenChange", "(open: boolean) => void", "optional"],
+      ["side", "top | bottom | left | right", "bottom"],
+      ["align", "start | center | end", "start"],
+      ["disabled", "boolean", "false"],
     ],
     Preview: PopoverPreview,
   },

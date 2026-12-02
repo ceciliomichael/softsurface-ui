@@ -12,6 +12,7 @@ export interface RadioGroupProps {
   options: RadioOption[];
   onChange: (value: string) => void;
   name?: string;
+  description?: string;
   disabled?: boolean;
 }
 export function RadioGroup({
@@ -20,12 +21,22 @@ export function RadioGroup({
   options,
   onChange,
   name,
+  description,
   disabled,
 }: RadioGroupProps) {
   const id = useId();
   return (
-    <fieldset className={s.group} disabled={disabled}>
+    <fieldset
+      className={s.group}
+      disabled={disabled}
+      aria-describedby={description ? id + "-description" : undefined}
+    >
       <legend>{label}</legend>
+      {description && (
+        <p id={id + "-description"} className={s.description}>
+          {description}
+        </p>
+      )}
       {options.map((option) => (
         <label key={option.value} className={s.option}>
           <input

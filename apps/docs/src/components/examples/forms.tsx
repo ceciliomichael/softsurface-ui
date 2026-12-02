@@ -2,6 +2,9 @@
 import { useState } from "react";
 import {
   Checkbox,
+  Select,
+  Questionnaire,
+  type QuestionnaireAnswers,
   RadioGroup,
   Slider,
   NumberInput,
@@ -96,7 +99,105 @@ function FieldPreview() {
     </div>
   );
 }
+function SelectPreview() {
+  const [value, setValue] = useState("");
+  const options = [
+    { value: "production", label: "Production" },
+    { value: "staging", label: "Staging" },
+    { value: "development", label: "Development" },
+    { value: "archive", label: "Archived", disabled: true },
+  ];
+  return (
+    <div className="example-fields">
+      <FormField label="Environment" htmlFor="select-environment">
+        <Select
+          id="select-environment"
+          label="Environment"
+          placeholder="Select environment"
+          options={options}
+          value={value}
+          onChange={setValue}
+        />
+      </FormField>
+      <Select
+        label="Disabled environment"
+        options={options}
+        defaultValue="production"
+        disabled
+      />
+    </div>
+  );
+}
+function QuestionnairePreview() {
+  const [answers, setAnswers] = useState<QuestionnaireAnswers>({
+    frequency: "weekly",
+    channels: ["email"],
+  });
+  return (
+    <div className="example-fields">
+      <Questionnaire
+        questions={[
+          {
+            id: "frequency",
+            label: "How often should reports be generated?",
+            type: "single",
+            options: [
+              { value: "daily", label: "Daily" },
+              { value: "weekly", label: "Weekly" },
+              { value: "monthly", label: "Monthly" },
+            ],
+          },
+          {
+            id: "channels",
+            label: "Where should reports be sent?",
+            type: "multiple",
+            options: [
+              { value: "email", label: "Email" },
+              { value: "dashboard", label: "Dashboard" },
+              { value: "sms", label: "SMS", disabled: true },
+            ],
+          },
+        ]}
+        answers={answers}
+        onChange={setAnswers}
+      />
+    </div>
+  );
+}
+
 export const formExamples: ComponentExample[] = [
+  {
+    id: "select",
+    name: "Select",
+    group: "Forms",
+    description:
+      "A native single-select field with accessible form behavior and Soft Surface styling.",
+    code: '<Select label="Environment" name="environment" value={value} onChange={setValue} placeholder="Select environment" options={[{ value: "prod", label: "Production" }, { value: "dev", label: "Development" }]} />',
+    api: [
+      ["label", "string", "required"],
+      ["options", "SelectOption[]", "required"],
+      ["value / defaultValue", "string", "optional"],
+      ["onChange", "(value: string) => void", "optional"],
+      ["placeholder", "string", "optional (reserves empty value)"],
+      ["name / required / disabled", "native select attributes", "optional"],
+    ],
+    Preview: SelectPreview,
+  },
+  {
+    id: "questionnaire",
+    name: "Questionnaire",
+    group: "Forms",
+    description:
+      "Render controlled single-choice and multiple-choice question sets.",
+    code: '<Questionnaire questions={[{ id: "frequency", label: "Report frequency", type: "single", options: [{ value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }] }]} answers={answers} onChange={setAnswers} />',
+    api: [
+      ["questions", "Question[]", "required"],
+      ["answers", "Record<string, string | string[]>", "required"],
+      ["onChange", "(answers: QuestionnaireAnswers) => void", "required"],
+      ["disabled", "boolean", "false"],
+    ],
+    Preview: QuestionnairePreview,
+  },
   {
     id: "checkbox",
     name: "Checkbox",
@@ -125,6 +226,7 @@ export const formExamples: ComponentExample[] = [
       ["options", "RadioOption[]", "required"],
       ["onChange", "(value: string) => void", "required"],
       ["name", "string", "generated"],
+      ["description", "string", "optional"],
       ["disabled", "boolean", "false"],
     ],
     Preview: RadioPreview,

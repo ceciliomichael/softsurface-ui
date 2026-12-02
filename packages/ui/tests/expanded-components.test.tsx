@@ -234,6 +234,41 @@ describe("navigation and overlays", () => {
     expect(screen.queryByText("Project detail")).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });
+  it("supports controlled popover visibility, placement and outside dismissal", async () => {
+    const change = vi.fn();
+    function Example() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Popover
+            label="Preferences"
+            triggerContent="Open preferences"
+            open={open}
+            onOpenChange={(next) => {
+              change(next);
+              setOpen(next);
+            }}
+            side="top"
+            align="end"
+          >
+            <p>Preferences content</p>
+          </Popover>
+          <button type="button">Outside</button>
+        </>
+      );
+    }
+    render(<Example />);
+    const trigger = screen.getByRole("button", { name: "Preferences" });
+    await userEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    const panel = screen.getByText("Preferences content").parentElement;
+    expect(panel?.getAttribute("data-side")).toBe("top");
+    expect(panel?.getAttribute("data-align")).toBe("end");
+    await userEvent.click(screen.getByRole("button", { name: "Outside" }));
+    expect(screen.queryByText("Preferences content")).toBeNull();
+    expect(change).toHaveBeenLastCalledWith(false);
+  });
+
   it("provides a user-controlled toast dismissal", async () => {
     function Example() {
       const [open, setOpen] = useState(true);

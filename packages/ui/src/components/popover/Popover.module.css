@@ -1,14 +1,16 @@
 .root {
   position: relative;
   display: inline-block;
+  min-width: 0;
   max-width: 100%;
 }
 .panel {
   animation: surface-in var(--ss-motion) ease both;
   position: absolute;
-  top: calc(100% + 8px);
-  inset-inline-start: 0;
   width: min(260px, calc(100vw - 48px));
+  max-height: min(400px, calc(100vh - 32px));
+  overflow: auto;
+  overflow-wrap: anywhere;
   box-sizing: border-box;
   padding: 16px;
   background: var(--ss-panel);
@@ -18,22 +20,57 @@
   z-index: 40;
   font: 13px var(--ss-font);
   outline: none;
+  --popover-x: 0px;
+  --popover-y: 0px;
+  --popover-enter-x: 0px;
+  --popover-enter-y: -4px;
+  transform: translate(var(--popover-x), var(--popover-y));
 }
-.panel:focus-visible {
-  box-shadow: var(--ss-floating-shadow);
+.panel[data-side="bottom"] {
+  top: calc(100% + 8px);
 }
-
+.panel[data-side="top"] {
+  bottom: calc(100% + 8px);
+  --popover-enter-y: 4px;
+}
+.panel:is([data-side="top"], [data-side="bottom"])[data-align="start"] {
+  inset-inline-start: 0;
+}
+.panel:is([data-side="top"], [data-side="bottom"])[data-align="end"] {
+  inset-inline-end: 0;
+}
+.panel:is([data-side="top"], [data-side="bottom"])[data-align="center"] {
+  left: 50%;
+  --popover-x: -50%;
+}
+.panel[data-side="left"] {
+  right: calc(100% + 8px);
+  --popover-enter-x: 4px;
+  --popover-enter-y: 0px;
+}
+.panel[data-side="right"] {
+  left: calc(100% + 8px);
+  --popover-enter-x: -4px;
+  --popover-enter-y: 0px;
+}
+.panel:is([data-side="left"], [data-side="right"])[data-align="start"] {
+  top: 0;
+}
+.panel:is([data-side="left"], [data-side="right"])[data-align="end"] {
+  bottom: 0;
+}
+.panel:is([data-side="left"], [data-side="right"])[data-align="center"] {
+  top: 50%;
+  --popover-y: -50%;
+}
 @keyframes surface-in {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translate(var(--popover-x), var(--popover-y))
+      translate(var(--popover-enter-x), var(--popover-enter-y));
   }
   to {
     opacity: 1;
-    transform: none;
+    transform: translate(var(--popover-x), var(--popover-y));
   }
-}
-
-.panel {
-  overflow-wrap: anywhere;
 }

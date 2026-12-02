@@ -30,3 +30,9 @@ export * from "./components/drawer/Drawer";
 export * from "./components/alert-dialog/AlertDialog";
 export * from "./components/button-group/ButtonGroup";
 export * from "./components/dropdown-menu/DropdownMenu";
+
+export * from "./components/separator/Separator";
+export * from "./components/select/Select";
+export * from "./components/questionnaire/Questionnaire";
+export * from "./components/toggle/Toggle";
+export * from "./components/toggle-group/ToggleGroup";

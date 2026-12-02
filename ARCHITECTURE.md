@@ -28,7 +28,7 @@ docs/            Design overview and roadmap
 
 ## Package boundaries and build
 
-- `@softsurface/ui` (0.1.0) exports 32 components: Button, IconButton, Input, Textarea, Dropdown, Card, Badge, Switch, Dialog, Tooltip, Table, Checkbox, RadioGroup, Slider, NumberInput, FormField, Tabs, Breadcrumb, Pagination, Avatar, Accordion, Progress, Skeleton, EmptyState, Alert, Toast, Spinner, Popover, Drawer, AlertDialog, ButtonGroup and DropdownMenu. No Next.js-specific routing or APIs belong in the package.
+- `@softsurface/ui` (0.1.0) exports 37 components: Button, IconButton, Input, Textarea, Dropdown, Card, Badge, Switch, Dialog, Tooltip, Table, Checkbox, RadioGroup, Slider, NumberInput, FormField, Tabs, Breadcrumb, Pagination, Avatar, Accordion, Progress, Skeleton, EmptyState, Alert, Toast, Spinner, Popover, Drawer, AlertDialog, ButtonGroup, DropdownMenu, Separator, Select, Questionnaire, Toggle and ToggleGroup. No Next.js-specific routing or APIs belong in the package.
 - Vite produces ESM JavaScript and a bundled `styles.css`; TypeScript emits declarations. React and React DOM are peer dependencies. The bundler restores the public entry's `"use client"` directive for Next.js compatibility. Source files are also included in the package.
 - Both apps depend on `@softsurface/ui` through pnpm workspaces and consume the built package. Rebuild the package after source changes so consumers see the latest output. Import `@softsurface/ui/styles.css` once at the application entry point. Theme tokens use `data-theme="dark"` on the root element; light is the default.
 - The docs app adapts the user's `D:\templates\template` Next.js 16.4.6 / React 19.3.0 template: App Router, Cache Components, partial prefetching, React Compiler, Geist typography and Biome. The original template remains untouched. The docs use hash navigation and client-side preview state; new previews and API metadata are organized by category in `apps/docs/src/components/examples/`. they are not separate server-rendered routes for each component.
@@ -43,3 +43,5 @@ The docs and playground have previously passed production builds and TypeScript 
 ## Distribution and future direction
 
 The package is configured for local tarball installation and eventual npm distribution; it has not been published. Confirm ownership/availability of the npm scope and chosen license before publishing. Do not publish without explicit authorization. Additional components, source-copy distribution and advanced overlay positioning are roadmap items, not existing features.
+
+Select uses the native select element rather than duplicating the custom Dropdown. Questionnaire is controlled by an answer record and composes existing choice controls. Toggle wraps Button/IconButton with pressed semantics; ToggleGroup manages single or multiple selection through controlled props. Popover supports controlled or internal visibility and requested placement/alignment, without automatic collision handling.

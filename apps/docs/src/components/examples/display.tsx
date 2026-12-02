@@ -1,6 +1,7 @@
 "use client";
 import {
   Avatar,
+  Separator,
   Accordion,
   Progress,
   Skeleton,
@@ -95,7 +96,42 @@ function EmptyPreview() {
     />
   );
 }
+function SeparatorPreview() {
+  return (
+    <div className="example-fields">
+      <div>
+        <strong>Soft Surface UI</strong>
+        <p style={{ color: "var(--ss-muted)", marginTop: 4 }}>
+          Reusable components for React applications.
+        </p>
+      </div>
+      <Separator />
+      <div className="example-row">
+        <span>Documentation</span>
+        <Separator orientation="vertical" decorative />
+        <span>Components</span>
+        <Separator orientation="vertical" decorative />
+        <span>Examples</span>
+      </div>
+    </div>
+  );
+}
+
 export const displayExamples: ComponentExample[] = [
+  {
+    id: "separator",
+    name: "Separator",
+    group: "Data display",
+    description:
+      "A subtle standalone horizontal or vertical divider, semantic or decorative.",
+    code: '<Separator />\n<Separator orientation="vertical" decorative />',
+    api: [
+      ["orientation", "horizontal | vertical", "horizontal"],
+      ["decorative", "boolean", "false"],
+      ["className / style", "native div attributes", "optional"],
+    ],
+    Preview: SeparatorPreview,
+  },
   {
     id: "avatar",
     name: "Avatar",

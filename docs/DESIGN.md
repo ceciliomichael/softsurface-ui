@@ -9,3 +9,5 @@ Compact interactive groups use 4px gaps. Inputs and textareas avoid prominent or
 The Switch uses a 44×24px pill track with an 21px thumb, equal 1.5px insets and 20px travel. The inset is user-selected, retaining the reference positioning pattern. Original Soft Surface neutral colors and reduced-motion support are provided by theme tokens.
 
 Tabs uses a raised segmented design. Drawers slide and dismiss via backdrop, Escape or custom actions; dialog actions have configurable alignment. Accordions expand and collapse smoothly without hover backgrounds.
+
+Select preserves native form behavior; Questionnaire reuses choice controls. Toggle and ToggleGroup use consistent pressed surfaces and compact spacing. Separator supports horizontal and vertical layouts. Popover supports configurable placement and controlled visibility.
