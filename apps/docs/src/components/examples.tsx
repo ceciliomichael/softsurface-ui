@@ -90,12 +90,15 @@ const baseExamples = [
     id: "switch",
     name: "Switch",
     group: "Forms",
-    description: "A compact, accessible boolean control with controlled state.",
-    code: `<Switch label="Notifications" checked={enabled} onChange={setEnabled} />`,
+    description:
+      "A 44 × 24px pill switch with a smoothly sliding thumb and controlled state.",
+    code: `<Switch label="Notifications" checked={enabled} onChange={setEnabled} />\n<Switch label="Disabled" checked={false} onChange={() => {}} disabled />`,
     api: [
       ["checked", "boolean", "required"],
       ["onChange", "(checked: boolean) => void", "required"],
       ["label", "string", "required"],
+      ["disabled", "boolean", "false"],
+      ["className", "string", "optional (track)"],
     ],
   },
   {
@@ -270,8 +273,14 @@ export function Example({ id }: { id: string }) {
             onChange={setEnabled}
           />
           <Switch
-            label="Disabled"
+            label="Disabled off"
             checked={false}
+            onChange={() => {}}
+            disabled
+          />
+          <Switch
+            label="Disabled on"
+            checked={true}
             onChange={() => {}}
             disabled
           />

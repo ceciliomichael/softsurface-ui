@@ -22,6 +22,28 @@ describe("interactive controls", () => {
     await userEvent.click(screen.getByRole("switch"));
     expect(change).toHaveBeenCalledWith(true);
   });
+  it("toggles the switch by keyboard and keeps disabled switches inert", async () => {
+    const change = vi.fn();
+    render(
+      <>
+        <Switch label="Enabled" checked={true} onChange={change} />
+        <Switch
+          label="Unavailable"
+          checked={false}
+          disabled
+          onChange={change}
+        />
+      </>,
+    );
+    const enabled = screen.getByRole("switch", { name: "Enabled" });
+    expect(enabled.getAttribute("aria-checked")).toBe("true");
+    await userEvent.tab();
+    expect(document.activeElement).toBe(enabled);
+    await userEvent.keyboard(" ");
+    expect(change).toHaveBeenCalledWith(false);
+    await userEvent.click(screen.getByRole("switch", { name: "Unavailable" }));
+    expect(change).toHaveBeenCalledTimes(1);
+  });
   it("selects enabled options using the keyboard", async () => {
     const change = vi.fn();
     render(

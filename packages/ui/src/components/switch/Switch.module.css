@@ -4,46 +4,88 @@
   gap: 10px;
   font: 400 13px var(--ss-font);
   color: var(--ss-text);
+}
+
+.label label {
   cursor: pointer;
-  position: relative;
 }
-.input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-}
+
 .track {
-  display: flex;
-  align-items: center;
-  width: 36px;
-  height: 21px;
-  border-radius: 20px;
-  background: var(--ss-panel-2);
-  box-shadow: var(--ss-field-shadow);
-  padding: 3px;
+  position: relative;
+  display: inline-block;
   box-sizing: border-box;
-  transition: background var(--ss-motion);
+  flex: 0 0 44px;
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--ss-switch-off-track);
+  cursor: pointer;
+  outline: none;
+  transition: background-color var(--ss-motion) ease;
 }
-.track span {
-  width: 15px;
-  height: 15px;
-  background: var(--ss-muted);
-  border-radius: 50%;
-  transition: transform var(--ss-motion);
-}
-.input:checked + .track {
+
+.track[aria-checked="true"] {
   background: var(--ss-text);
 }
-.input:checked + .track span {
-  transform: translateX(15px);
+
+.thumb {
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--ss-switch-off-thumb);
+  box-shadow: 0 1px 2px #00000012;
+  transform: translate(0, -50%);
+  transition:
+    transform var(--ss-motion) ease,
+    background-color var(--ss-motion) ease;
+  pointer-events: none;
+}
+
+.track[aria-checked="true"] .thumb {
+  transform: translate(20px, -50%);
   background: var(--ss-bg);
 }
-.input:focus-visible + .track {
-  outline: 2px solid var(--ss-focus);
-  outline-offset: 3px;
+
+.track:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--ss-panel),
+    0 0 0 3px var(--ss-focus);
 }
-.input:disabled + .track {
-  opacity: 0.45;
+
+.track:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
+}
+
+.label[data-disabled="true"] label {
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .track {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+  }
+
+  .track[aria-checked="true"] {
+    background: Highlight;
+  }
+
+  .thumb {
+    background: ButtonText;
+  }
+
+  .track[aria-checked="true"] .thumb {
+    background: HighlightText;
+  }
+
+  .track:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
