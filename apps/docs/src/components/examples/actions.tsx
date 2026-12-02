@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { LuBold, LuItalic, LuUnderline } from "react-icons/lu";
 import {
   Button,
   ButtonGroup,
@@ -77,8 +78,14 @@ function TogglePreview() {
   const [pressed, setPressed] = useState(false);
   return (
     <div className="example-row">
-      <Toggle pressed={pressed} onPressedChange={setPressed} variant="outline">
-        Bold
+      <Toggle
+        label="Bold"
+        iconOnly
+        pressed={pressed}
+        onPressedChange={setPressed}
+        variant="outline"
+      >
+        <LuBold aria-hidden="true" />
       </Toggle>
       <Toggle pressed={true} onPressedChange={() => {}} disabled>
         Disabled
@@ -105,13 +112,22 @@ function ToggleGroupPreview() {
       />
       <ToggleGroup
         label="Formatting"
+        iconOnly
         type="multiple"
         value={formats}
         onChange={setFormats}
         items={[
-          { value: "bold", label: "Bold" },
-          { value: "italic", label: "Italic" },
-          { value: "underline", label: "Underline" },
+          { value: "bold", label: "Bold", icon: <LuBold aria-hidden="true" /> },
+          {
+            value: "italic",
+            label: "Italic",
+            icon: <LuItalic aria-hidden="true" />,
+          },
+          {
+            value: "underline",
+            label: "Underline",
+            icon: <LuUnderline aria-hidden="true" />,
+          },
         ]}
       />
     </div>
@@ -124,7 +140,7 @@ export const actionExamples: ComponentExample[] = [
     name: "Toggle",
     group: "Actions",
     description: "A pressable button for an independent on/off action.",
-    code: '<Toggle pressed={pressed} onPressedChange={setPressed} variant="outline">Bold</Toggle>',
+    code: '<Toggle label="Bold" iconOnly pressed={pressed} onPressedChange={setPressed} variant="outline"><LuBold aria-hidden="true" /></Toggle>',
     api: [
       ["pressed", "boolean", "required"],
       ["onPressedChange", "(pressed: boolean) => void", "required"],
@@ -141,7 +157,7 @@ export const actionExamples: ComponentExample[] = [
     name: "Toggle Group",
     group: "Actions",
     description: "Group pressable options with single or multiple selection.",
-    code: '<ToggleGroup label="Formatting" type="multiple" value={formats} onChange={setFormats} items={[{ value: "bold", label: "Bold" }, { value: "italic", label: "Italic" }]} />',
+    code: '<ToggleGroup label="Formatting" iconOnly type="multiple"\n  value={formats} onChange={setFormats} items={[\n    { value: "bold", label: "Bold", icon: <LuBold aria-hidden="true" /> },\n    { value: "italic", label: "Italic", icon: <LuItalic aria-hidden="true" /> },\n    { value: "underline", label: "Underline", icon: <LuUnderline aria-hidden="true" /> },\n  ]} />',
     api: [
       ["label", "string", "required"],
       ["items", "ToggleGroupItem[]", "required"],
