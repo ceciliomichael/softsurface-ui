@@ -168,6 +168,18 @@ export function Projects({
         <Input
           aria-label="Search projects"
           placeholder="Search projects..."
+          leadingIcon={
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              aria-hidden="true"
+            >
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m16 16 5 5" strokeLinecap="round" />
+            </svg>
+          }
           value={query}
           onChange={(event) => {
             onQueryChange(event.target.value);
@@ -189,7 +201,29 @@ export function Projects({
             })),
           ]}
         />
-        <Popover label="Filters" align="end">
+        <Popover
+          label="Filters"
+          align="end"
+          triggerContent={
+            <>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16M7 12h10M10 18h4" />
+                <circle cx="8" cy="6" r="2" fill="var(--ss-panel)" />
+                <circle cx="15" cy="12" r="2" fill="var(--ss-panel)" />
+              </svg>
+              Filters
+            </>
+          }
+        >
           <div className="stack">
             <strong>Project filters</strong>
             <Checkbox
@@ -214,11 +248,46 @@ export function Projects({
         <ToggleGroup
           label="Project layout"
           type="single"
+          iconOnly
           value={view}
-          onChange={setView}
+          onChange={(next) => {
+            if (next !== null) setView(next);
+          }}
           items={[
-            { value: "table", label: "Table" },
-            { value: "grid", label: "Grid" },
+            {
+              value: "table",
+              label: "Table view",
+              icon: (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <path d="M3 9h18M3 14h18M9 9v11" />
+                </svg>
+              ),
+            },
+            {
+              value: "grid",
+              label: "Grid view",
+              icon: (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                </svg>
+              ),
+            },
           ]}
           variant="outline"
         />

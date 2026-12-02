@@ -2,7 +2,7 @@
   position: relative;
   display: inline-block;
   max-width: 100%;
-  font: 13px var(--ss-font);
+  font: 13px / 16px var(--ss-font);
 }
 .menu {
   animation: surface-in var(--ss-motion) ease both;

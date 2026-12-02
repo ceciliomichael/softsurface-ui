@@ -1,6 +1,6 @@
 .root {
   width: 100%;
-  font: 13px var(--ss-font);
+  font: 13px / 16px var(--ss-font);
   color: var(--ss-text);
 }
 .list {

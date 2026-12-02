@@ -6,7 +6,7 @@
   gap: 8px;
   border: 1px solid transparent;
   border-radius: var(--ss-control-radius);
-  font: 550 13px var(--ss-font);
+  font: 550 13px / 16px var(--ss-font);
   color: var(--ss-text);
   cursor: pointer;
   white-space: nowrap;
@@ -15,15 +15,15 @@
     box-shadow var(--ss-motion);
 }
 .sm {
-  padding: 6px 10px;
+  padding: 5px 10px;
   min-height: 30px;
 }
 .md {
-  padding: 9px 13px;
+  padding: 8px 13px;
   min-height: 36px;
 }
 .lg {
-  padding: 12px 18px;
+  padding: 10px 18px;
   min-height: 44px;
 }
 .primary {
