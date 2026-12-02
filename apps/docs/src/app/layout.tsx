@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import "@softsurface/ui/styles.css";
+import "../../../../packages/ui/src/styles/tokens.css";
 import "./globals.css";
 
 const geistSans = Geist({

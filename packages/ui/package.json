@@ -1,27 +1,8 @@
 {
-  "name": "@softsurface/ui",
+  "name": "@softsurface/source",
   "version": "0.1.0",
   "type": "module",
-  "files": [
-    "dist",
-    "src"
-  ],
-  "sideEffects": [
-    "**/*.css"
-  ],
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    },
-    "./styles.css": "./dist/styles.css"
-  },
-  "peerDependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
-  },
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -36,5 +17,6 @@
     "@testing-library/react": "^16",
     "@testing-library/user-event": "^14",
     "typescript": "^5"
-  }
+  },
+  "private": true
 }

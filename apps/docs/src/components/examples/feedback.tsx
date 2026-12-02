@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Alert, Toast, Spinner, Button } from "@softsurface/ui";
+import { Alert, Toast, Spinner, Button } from "../../../../../packages/ui/src";
 import type { ComponentExample } from "./types";
 function AlertPreview() {
   return (

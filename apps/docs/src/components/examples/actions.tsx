@@ -7,7 +7,7 @@ import {
   DropdownMenu,
   Toggle,
   ToggleGroup,
-} from "@softsurface/ui";
+} from "../../../../../packages/ui/src";
 import type { ComponentExample } from "./types";
 function GroupPreview() {
   const [view, setView] = useState("List");

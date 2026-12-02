@@ -12,7 +12,7 @@ import {
   Dialog,
   Tooltip,
   Table,
-} from "@softsurface/ui";
+} from "../../../../packages/ui/src";
 import {
   LuPlus,
   LuSearch,

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Tabs, Breadcrumb, Pagination } from "@softsurface/ui";
+import { Tabs, Breadcrumb, Pagination } from "../../../../../packages/ui/src";
 import type { ComponentExample } from "./types";
 function TabsPreview() {
   const [value, setValue] = useState("overview");

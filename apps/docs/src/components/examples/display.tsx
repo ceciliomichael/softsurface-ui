@@ -8,7 +8,7 @@ import {
   EmptyState,
   Card,
   Button,
-} from "@softsurface/ui";
+} from "../../../../../packages/ui/src";
 import { LuFolderOpen } from "react-icons/lu";
 import { useState } from "react";
 import type { ComponentExample } from "./types";

@@ -8,8 +8,8 @@ import {
   Switch,
   Badge,
   Dialog,
-} from "@softsurface/ui";
-import "@softsurface/ui/styles.css";
+} from "../../../packages/ui/src";
+import "../../../packages/ui/src/styles/tokens.css";
 import "./style.css";
 function App() {
   const [theme, setTheme] = useState(false);
@@ -29,7 +29,9 @@ function App() {
           }}
         />
       </header>
-      <p>Independent Vite application using the packaged React library.</p>
+      <p>
+        Independent Vite application using editable React component sources.
+      </p>
       <Card>
         <Badge tone="success">Connected</Badge>
         <h2>Project settings</h2>

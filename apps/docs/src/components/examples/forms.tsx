@@ -10,7 +10,7 @@ import {
   NumberInput,
   FormField,
   Input,
-} from "@softsurface/ui";
+} from "../../../../../packages/ui/src";
 import type { ComponentExample } from "./types";
 
 function CheckboxPreview() {

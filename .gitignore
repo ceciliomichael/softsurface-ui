@@ -6,3 +6,6 @@ coverage/
 next-env.d.ts
 .env*
 *.tgz
+
+# Generated source registry
+packages/cli/registry.json

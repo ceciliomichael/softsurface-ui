@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Tabs, IconButton, Input, Card } from "@softsurface/ui";
+import { Tabs, IconButton, Input, Card } from "../../../../packages/ui/src";
 import {
   LuSun,
   LuMoon,
@@ -47,9 +47,30 @@ function makeUsage(name: string, code: string) {
       ),
     ),
   ];
-  const imports = [
-    "import { " + [...componentNames].join(", ") + ' } from "@softsurface/ui";',
-  ];
+  const imports = [...componentNames].map((symbol) => {
+    const name = symbol.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+    const folder =
+      symbol === "IconButton"
+        ? "button"
+        : symbol === "Textarea"
+          ? "input"
+          : name;
+    const file =
+      symbol === "IconButton"
+        ? "Button"
+        : symbol === "Textarea"
+          ? "Input"
+          : symbol;
+    return (
+      "import { " +
+      symbol +
+      ' } from "@/components/ui/components/' +
+      folder +
+      "/" +
+      file +
+      '";'
+    );
+  });
   if (iconNames.length > 0)
     imports.push(
       "import { " + iconNames.join(", ") + ' } from "react-icons/lu";',
@@ -205,6 +226,8 @@ export default function Docs() {
                   },
                 ]}
               />
+              <h2>Installation</h2>
+              <Code code={"npx softsurface@latest add " + item.id} />
               <h2>Usage</h2>
               <Code code={usage} />
               <h2>API reference</h2>
@@ -236,30 +259,23 @@ export default function Docs() {
               <div className="eyebrow">Getting started</div>
               <h1>Installation</h1>
               <p className="lead">
-                Use the workspace package during development or install a
-                locally packed release into another React project.
+                Copy editable component source and CSS Modules into your React
+                project.
               </p>
-              <h2>Build and pack</h2>
-              <Code
-                code={
-                  "pnpm --filter @softsurface/ui build\ncd packages/ui\nnpm pack"
-                }
-              />
-              <h2>Install into another application</h2>
-              <Code
-                code={
-                  'pnpm add "D:/templates/softsurface/packages/ui/softsurface-ui-0.1.0.tgz"'
-                }
-              />
+              <h2>Initialize</h2>
+              <Code code="npx softsurface@latest init" />
+              <h2>Add components</h2>
+              <Code code="npx softsurface@latest add button input switch" />
               <h2>Import styles and components</h2>
               <Code
                 code={
-                  'import "@softsurface/ui/styles.css";\nimport { Button } from "@softsurface/ui";'
+                  'import "@/components/ui/styles/tokens.css";\nimport { Button } from "@/components/ui/components/button/Button";'
                 }
               />
               <p className="note">
-                The package is not published to npm yet. Import the CSS once in
-                your root layout or main entry point.
+                Import tokens once. Adjust the import paths to your project. The
+                CLI is not published yet. Edit the copied TSX and CSS Modules
+                directly.
               </p>
             </>
           ) : page === "theming" ? (

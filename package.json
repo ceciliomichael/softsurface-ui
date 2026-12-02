@@ -3,12 +3,13 @@
   "private": true,
   "packageManager": "pnpm@12.23.0",
   "scripts": {
-    "dev": "pnpm --filter @softsurface/docs dev",
+    "dev": "pnpm registry && pnpm --filter @softsurface/docs dev",
     "playground": "pnpm --filter @softsurface/playground dev",
-    "build": "pnpm --filter @softsurface/ui build && pnpm --filter @softsurface/docs build && pnpm --filter @softsurface/playground build",
+    "build": "pnpm registry && pnpm --filter @softsurface/docs build && pnpm --filter @softsurface/playground build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm --filter @softsurface/ui test",
-    "format": "biome format --write ."
+    "test": "pnpm --filter @softsurface/source test && pnpm --filter softsurface test",
+    "format": "biome format --write .",
+    "registry": "node packages/cli/scripts/build-registry.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.2",

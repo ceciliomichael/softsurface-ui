@@ -1,0 +1,25 @@
+{
+  "name": "softsurface",
+  "version": "0.1.0",
+  "description": "Copy editable Soft Surface React components into your project",
+  "type": "module",
+  "bin": {
+    "softsurface": "bin/softsurface.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "registry.json",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "prepare": "node scripts/build-registry.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

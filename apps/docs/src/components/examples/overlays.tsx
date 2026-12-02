@@ -7,7 +7,7 @@ import {
   Button,
   Input,
   FormField,
-} from "@softsurface/ui";
+} from "../../../../../packages/ui/src";
 import type { ComponentExample } from "./types";
 function PopoverPreview() {
   const [open, setOpen] = useState(false);
