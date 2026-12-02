@@ -1,43 +1,133 @@
-# Soft Surface UI
+# SoftSurfaceUI
 
-Personal React design system inspired by Relay's neutral palettes and soft elevation.
+A React component library built around quiet surfaces, neutral colors and consistent interactions. Copy the components into your application and make them your own.
 
-## Local development
+![SoftSurfaceUI workspace demo in light mode](docs/assets/playground-light.png)
+
+## Why I built it
+
+I wanted my applications to share a recognizable visual language without having to rebuild the same controls every time. SoftSurfaceUI grew out of the interface patterns I used in Relay: recessed fields, subtle elevation, neutral light and dark palettes, and compact controls that feel consistent across an entire application.
+
+I also wanted to keep the styling simple. The components use React, TypeScript, plain CSS Modules and shared CSS variables. There is no Tailwind configuration to maintain and no required icon library.
+
+The CLI copies the source into your project rather than making you depend on a compiled UI package. You can change the markup, behavior and styles directly.
+
+## Getting started
+
+The CLI is designed for React TypeScript projects using Node.js 20 or newer. Once the npm package is published, install components with:
+
+```sh
+npx softsurface@latest init
+npx softsurface@latest add button input switch
+```
+
+Import the tokens once in your app entry point or root layout:
+
+```tsx
+import "./components/ui/styles/tokens.css";
+```
+
+Import components from their local files, adjusting the paths for your project:
+
+```tsx
+import { Button } from "./components/ui/components/button/Button";
+
+export default function App() {
+  return <Button variant="primary">Create project</Button>;
+}
+```
+
+The default installation directory is `src/components/ui`. The CLI resolves shared utilities and component dependencies automatically. It records installed files in `softsurface.json`.
+
+| Command | Purpose |
+| --- | --- |
+| `init` | Initialize the configuration and shared styles |
+| `list` | List available components |
+| `add button input` | Copy selected components |
+| `add --all` | Copy the entire library |
+| `diff` | Inspect differences from the registry |
+| `update` | Update installed components that have not been customized |
+
+Customized files are protected. Review differences before using the explicit `--overwrite` option.
+
+## Components
+
+37 components for application interfaces:
+
+| Category | Components |
+| --- | --- |
+| Actions | Button, IconButton, ButtonGroup, DropdownMenu, Toggle, ToggleGroup |
+| Forms | Input, Textarea, Switch, Dropdown, Select, Checkbox, RadioGroup, Slider, NumberInput, FormField, Questionnaire |
+| Data display | Card, Badge, Table, Avatar, Accordion, Progress, Skeleton, EmptyState, Separator |
+| Navigation | Tabs, Breadcrumb, Pagination |
+| Overlays | Dialog, AlertDialog, Drawer, Tooltip, Popover |
+| Feedback | Alert, Toast, Spinner |
+
+## Make it yours
+
+Change the CSS variables or edit the copied CSS Modules. The default theme is light; setting `data-theme="dark"` on the root element switches to dark mode.
+
+```css
+:root {
+  --ss-accent: #2458b7;
+  --ss-card-radius: 14px;
+  --ss-control-radius: 8px;
+}
+```
+
+![SoftSurfaceUI workspace demo in dark mode](docs/assets/playground-dark.png)
+
+## Run the repository locally
 
 ```sh
 pnpm install
-pnpm --filter @softsurface/ui build
 pnpm dev
 ```
 
-Next.js documentation: http://localhost:3100.
-Independent React/Vite playground: `pnpm playground` (http://localhost:3101).
+The documentation is served at http://localhost:3100.
 
 ```sh
-pnpm test
+pnpm playground
+```
+
+The interactive workspace demo runs at http://localhost:3101. It includes project creation, filtering, pagination, editing, confirmation dialogs, team views, preferences and theme switching. Sample data lives in React state.
+
+## Repository structure
+
+```text
+apps/docs/         Documentation and component previews
+apps/playground/   Interactive React + Vite workspace
+packages/ui/       Canonical TSX, CSS Modules and tokens
+packages/cli/      Source registry generator and installation CLI
+docs/              Design notes and screenshots
+```
+
+## Development and releases
+
+```sh
+pnpm registry
+pnpm format
 pnpm typecheck
+pnpm --filter @softsurface/source test
 pnpm build
 ```
 
-Rebuild the UI package after editing its source so both applications consume the current packaged output. Install a local tarball into another React project using `npm pack` in packages/ui after building. No npm release has been made.
+Only the CLI needs to be published to npm. The generated registry bundles the component source. A GitHub repository or separate registry server is not required. Independent installation checks and automated CLI regression tests remain release prerequisites.
 
-Import `@softsurface/ui/styles.css` once, then import components from `@softsurface/ui`. Set the root data-theme attribute to dark or light. React 19 is a peer dependency.
+For the first release, confirm the package name and license, sign in with `npm login`, then inspect the tarball in `packages/cli` with `npm pack --dry-run`. Publish with `npm publish --access public` only after verifying the package.
 
-See docs/DESIGN.md and docs/ROADMAP.md.
-
-## Publishing to npm
-
-The proposed package name is `@softsurface/ui`. Before publishing, confirm that you own the npm user or organization scope, that the package name is available to you, and that you have chosen a license for distribution. If needed, rename the package and update workspace imports before release. Enable npm two-factor authentication.
-
-From the workspace root, run:
+For subsequent releases, update the source, run the verification commands above, then from `packages/cli`:
 
 ```sh
-pnpm test
-pnpm build
-cd packages/ui
+npm version patch --no-git-tag-version
 npm pack --dry-run
-npm login
-npm publish --access public
+npm publish
 ```
 
-The public publish command makes the package publicly downloadable. Do not run it until the release is approved. For subsequent releases, increment the package version and publish again. On another device, install the published package using `pnpm add @softsurface/ui` (or the final package name).
+Use a minor version for new compatible features and a major version for breaking changes. Users can run `npx softsurface@latest update` to bring unmodified local files up to date.
+
+## Project status
+
+SoftSurfaceUI is a personal design system under active development. The goal is a practical, reusable foundation for React applications, not a dependency on a particular framework or design trend.
+
+See [design notes](docs/DESIGN.md) and the [roadmap](docs/ROADMAP.md).

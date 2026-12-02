@@ -16,7 +16,7 @@ Keep values local when they belong to only one component. Create global variable
 
 Soft Surface UI is the user's reusable signature design system, inspired by Relay. Maintain recognizable component shapes, neutral palettes, soft elevation, spacing and interaction patterns across products while allowing product-specific branding and accents.
 
-- Library-wide tokens live in `packages/ui/src/styles/tokens.css` and use the `--ss-` prefix. The application imports the packaged stylesheet once; its globals contain application-specific resets and layout rules. Component styling uses CSS Modules, not Tailwind.
+- Library-wide tokens live in `packages/ui/src/styles/tokens.css` and use the `--ss-` prefix. Applications import the source or copied token stylesheet once; their globals contain application-specific resets and layout rules. Component styling uses CSS Modules, not Tailwind.
 - Use neutral light surfaces (#f7f7f7 page, #fff panel) and near-black dark surfaces (#090909 page, #111 panel). Reserve accent and semantic colors for meaningful information.
 - Use subtle layered shadows with faint edges instead of prominent card and control borders. Cards and panels use a 14px radius; ordinary controls use 8px. Recessed fields, raised panels and floating menus/dialogs have distinct elevation levels.
 - Primary buttons use neutral inverted foreground/background colors. Secondary controls use soft edges; ghost actions stay flat. Preserve destructive, invalid, disabled, hover and selected states.

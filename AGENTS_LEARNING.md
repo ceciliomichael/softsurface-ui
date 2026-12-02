@@ -7,7 +7,7 @@ description: Use this file for durable information the AI should carry forward: 
 - Use plain CSS, CSS Modules and shared CSS variables rather than Tailwind. Do not add unnecessary UI libraries.
 - Keep small visible gaps between adjacent interactive items, especially dropdown options and vertically stacked sidebar navigation items. Use 4px for compact groups and larger gaps where appropriate; avoid touching hover/selected backgrounds.
 - When creating Next.js apps under the templates workspace, use the user's existing `D:\templates\template` as the foundation and preserve the original. Adapt configuration to the consumer when necessary.
-- Keep Soft Surface usable in both Next.js and ordinary React projects. The documentation site is the user's visual review surface; rebuild the package and ensure consumers receive changes.
+- Keep SoftSurfaceUI usable in both Next.js and ordinary React projects. Documentation and playground consume the canonical source; regenerate the CLI registry before releasing. Use the SoftSurfaceUI name in portfolio-facing playground branding. Capture real application screenshots for the README and write in natural, specific language without em dashes or generic promotional copy.
 - The user wants to eventually install the library on other devices through npm. Local packaging is not the same as publishing; confirm registry scope, licensing and release approval before publishing.
 - After completed work, perform relevant verification and create a local Git commit with a meaningful title and descriptive body. Report actual results and any unverified behavior. Never commit secrets or generated build output.
 

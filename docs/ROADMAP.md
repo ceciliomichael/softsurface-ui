@@ -1,7 +1,7 @@
 # Roadmap
 
-Implemented: design tokens, 37 components across Actions, Forms, Navigation, Data display, Feedback and Overlays; Next.js documentation and Vite playground. The documentation includes live previews, examples and API tables for the exported components.
+Implemented: shared design tokens, 37 components, Next.js documentation with interactive examples, a source-copy CLI and the SoftSurfaceUI workspace playground.
 
-The Switch now follows the supplied prior-project dimensions and sliding-thumb design.
+Before public distribution: verify independent Next.js and Vite installations from the packed CLI, add CLI regression tests, confirm package name availability and select a license.
 
-Next: improve dropdown collision handling and searchable options, tooltip focus semantics, browser and accessibility testing, and visual regression coverage. Consider a reusable Sidebar and larger application layout patterns, date pickers and command palettes as subsequent additions. Verify independent external installations and choose licensing/npm scope before public distribution. Source-copy tooling remains a future feature.
+Next: improve dropdown collision handling and searchable options, tooltip focus semantics, accessibility testing and visual regression coverage. Consider reusable sidebar and layout patterns, date pickers and command palettes as subsequent additions.
