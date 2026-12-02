@@ -1,0 +1,12 @@
+---
+name: user-preferences
+description: Use this file for durable information the AI should carry forward: the user's preferences for how the AI should work and respond (including writing, explanations, tone, and format) and other long-term lessons the user wants remembered. Keep entries concise, actionable, and clear about what is a confirmed preference versus context. Don't treat one-off requests as lasting preferences or present uncertain inferences as facts. Do not record sensitive personal information or secrets. Follow the latest explicit instruction when preferences conflict.
+---
+
+- The user wants a recognizable, reusable personal design language across projects: neutral light and near-black dark surfaces, soft layered shadows, smooth interactions and consistent component geometry.
+- Use plain CSS, CSS Modules and shared CSS variables rather than Tailwind. Do not add unnecessary UI libraries.
+- Keep small visible gaps between adjacent interactive items, especially dropdown options and vertically stacked sidebar navigation items. Use 4px for compact groups and larger gaps where appropriate; avoid touching hover/selected backgrounds.
+- When creating Next.js apps under the templates workspace, use the user's existing `D:\templates\template` as the foundation and preserve the original. Adapt configuration to the consumer when necessary.
+- Keep Soft Surface usable in both Next.js and ordinary React projects. The documentation site is the user's visual review surface; rebuild the package and ensure consumers receive changes.
+- The user wants to eventually install the library on other devices through npm. Local packaging is not the same as publishing; confirm registry scope, licensing and release approval before publishing.
+- After completed work, perform relevant verification and create a local Git commit with a meaningful title and descriptive body. Report actual results and any unverified behavior. Never commit secrets or generated build output.

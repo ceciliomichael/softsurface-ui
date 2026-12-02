@@ -1,5 +1,45 @@
-# Architecture
+---
+name: ARCHITECTURE
+description: Record useful, durable knowledge about the system's structure, major components, responsibilities, and important dependencies or data flows. Keep the current implementation distinct from confirmed decisions or intended direction. Update this document whenever there is useful information to preserve, whether or not implementation work has occurred.
+---
 
-pnpm workspace: packages/ui is a React 19/TypeScript library with CSS Modules. Vite bundles JS and CSS, TypeScript generates declarations. React is externalized as a peer dependency; the package entry is marked use client for Next.js compatibility. The docs and playground consume the built package, not application-specific source copies. The docs use Next.js App Router; the playground uses Vite. No Next.js dependency in the library. No Tailwind.
+# Soft Surface UI
 
-The documentation app adopts the existing Next.js template configuration, React Compiler, Geist fonts and TypeScript settings. Keep the workspace package dependency and the custom documentation content; do not modify the original template.
+## Current structure
+
+A pnpm monorepo in `D:\templates\softsurface` containing a framework-independent React 19/TypeScript UI package and two consumers.
+
+```text
+apps/
+  docs/          Next.js App Router documentation and interactive previews
+  playground/    Independent React + Vite integration example
+packages/
+  ui/
+    src/
+      components/  Component-specific TSX and CSS Modules
+      styles/      Shared namespaced CSS tokens
+      utilities/   Small shared helpers
+      index.ts     Public component exports
+    tests/        Component interaction tests
+    vite.config.ts
+    package.json
+docs/            Design overview and roadmap
+```
+
+## Package boundaries and build
+
+- `@softsurface/ui` (0.1.0) exports Button, IconButton, Input, Textarea, Dropdown, Card, Badge, Switch, Dialog, Tooltip and Table. No Next.js-specific routing or APIs belong in the package.
+- Vite produces ESM JavaScript and a bundled `styles.css`; TypeScript emits declarations. React and React DOM are peer dependencies. The bundler restores the public entry's `"use client"` directive for Next.js compatibility. Source files are also included in the package.
+- Both apps depend on `@softsurface/ui` through pnpm workspaces and consume the built package. Rebuild the package after source changes so consumers see the latest output. Import `@softsurface/ui/styles.css` once at the application entry point. Theme tokens use `data-theme="dark"` on the root element; light is the default.
+- The docs app adapts the user's `D:\templates\template` Next.js 16.4.6 / React 19.3.0 template: App Router, Cache Components, partial prefetching, React Compiler, Geist typography and Biome. The original template remains untouched. The docs use hash navigation and client-side preview state; they are not separate server-rendered routes for each component.
+- The playground uses Vite and ordinary React without Next.js. The development ports are 3100 (docs) and 3101 (playground).
+
+## Workflow and verification
+
+Run `pnpm install`, `pnpm --filter @softsurface/ui build`, then `pnpm dev` or `pnpm playground` from the workspace root. Full verification uses `pnpm build`, `pnpm typecheck`, `pnpm test` and package inspection using `npm pack --dry-run` from `packages/ui`. Vitest/jsdom and Testing Library currently cover disabled button behavior, controlled switch changes, dropdown keyboard selection and Escape dismissal.
+
+The docs and playground have previously passed production builds and TypeScript checks; package dry-run succeeded. Visual browser testing, broader accessibility coverage and installation into a separate external project remain outstanding. Do not infer verification from documentation alone.
+
+## Distribution and future direction
+
+The package is configured for local tarball installation and eventual npm distribution; it has not been published. Confirm ownership/availability of the npm scope and chosen license before publishing. Do not publish without explicit authorization. Additional components, source-copy distribution and advanced overlay positioning are roadmap items, not existing features.

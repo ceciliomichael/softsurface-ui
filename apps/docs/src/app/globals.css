@@ -84,9 +84,10 @@ html {
   flex-direction: column;
   gap: 22px;
 }
-.sidebar nav {
+.sidebar nav,
+.sidebar nav > div {
   display: grid;
-  gap: 2px;
+  gap: 4px;
 }
 .sidebar nav h3 {
   font-size: 11px;

@@ -1,0 +1,28 @@
+---
+name: DESIGN
+description: Record useful, durable knowledge about the product and its design, including user workflows, interface conventions, and meaningful design decisions. Distinguish the implemented experience from confirmed decisions or intended direction. Update this document whenever there is useful information to preserve, whether or not implementation work has occurred.
+---
+
+## Styling convention
+
+The default styling approach is plain CSS with shared values in `globals.css` and component styles in CSS Modules.
+
+- **`globals.css`:** Define shared design values such as colors, spacing, fonts, and border radii as CSS custom properties, usually on `:root`. Keep resets, base fonts, and page defaults here. Load this file once at the app entry point or root layout.
+- **CSS Modules (`*.module.css`):** Define each component's layout, appearance, responsive styles, and interaction states here. Use shared values from `globals.css` through `var(--variable-name)`. Modules can access these variables through the CSS cascade without importing `globals.css` again.
+
+Keep values local when they belong to only one component. Create global variables for values that are reused or should stay consistent across the app, rather than turning every CSS value into a global variable.
+
+## Soft Surface visual identity
+
+Soft Surface UI is the user's reusable signature design system, inspired by Relay. Maintain recognizable component shapes, neutral palettes, soft elevation, spacing and interaction patterns across products while allowing product-specific branding and accents.
+
+- Library-wide tokens live in `packages/ui/src/styles/tokens.css` and use the `--ss-` prefix. The application imports the packaged stylesheet once; its globals contain application-specific resets and layout rules. Component styling uses CSS Modules, not Tailwind.
+- Use neutral light surfaces (#f7f7f7 page, #fff panel) and near-black dark surfaces (#090909 page, #111 panel). Reserve accent and semantic colors for meaningful information.
+- Use subtle layered shadows with faint edges instead of prominent card and control borders. Cards and panels use a 14px radius; ordinary controls use 8px. Recessed fields, raised panels and floating menus/dialogs have distinct elevation levels.
+- Primary buttons use neutral inverted foreground/background colors. Secondary controls use soft edges; ghost actions stay flat. Preserve destructive, invalid, disabled, hover and selected states.
+- Maintain visible neutral keyboard focus feedback. Inputs currently use a neutral border change and background/shadow feedback; buttons and dropdown triggers use neutral focus-visible outlines. Respect reduced motion; the default motion token is 150ms.
+- Give adjacent interactive surfaces breathing room in both directions. Use a 4px vertical gap between compact dropdown options and sidebar navigation items, including links inside nested groups. Larger action groups, fields, cards and sections use context-appropriate larger gaps. Prefer parent flex/grid gap over blanket child margins. Keep scrollable rows from shrinking; hover and selected backgrounds must not touch. Flat table rows retain their deliberate contiguous layout and subtle separators.
+- Custom dropdowns use controlled selection, a distinct selected background/checkmark, disabled states, keyboard navigation and outside-click dismissal. Current placement is below the trigger; advanced collision handling and search are future work.
+- The documentation site previews the real exported components, uses a searchable grouped sidebar, live examples, code copying, API references and a persisted light/dark theme. It should itself demonstrate the design language.
+
+See `docs/DESIGN.md` for the short public-facing design overview and `docs/ROADMAP.md` for intended extensions.
