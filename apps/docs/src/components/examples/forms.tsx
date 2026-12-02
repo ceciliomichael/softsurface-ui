@@ -20,7 +20,7 @@ function CheckboxPreview() {
       <Checkbox
         label="Enable email notifications"
         checked={checked}
-        onChange={setChecked}
+        onCheckedChange={setChecked}
       />
       <Checkbox label="Receive weekly reports" defaultChecked />
       <Checkbox label="Unavailable option" disabled />
@@ -33,7 +33,7 @@ function RadioPreview() {
     <RadioGroup
       label="Report frequency"
       value={value}
-      onChange={setValue}
+      onValueChange={setValue}
       options={[
         { value: "daily", label: "Daily" },
         { value: "weekly", label: "Weekly" },
@@ -47,7 +47,7 @@ function SliderPreview() {
   const [value, setValue] = useState(60);
   return (
     <div className="example-fields">
-      <Slider label="Volume" value={value} onChange={setValue} />
+      <Slider label="Volume" value={value} onValueChange={setValue} />
     </div>
   );
 }
@@ -61,7 +61,7 @@ function NumberPreview() {
       <NumberInput
         id="retention-example"
         value={value}
-        onChange={setValue}
+        onValueChange={setValue}
         min={1}
         max={365}
       />
@@ -116,7 +116,7 @@ function SelectPreview() {
           placeholder="Select environment"
           options={options}
           value={value}
-          onChange={setValue}
+          onValueChange={setValue}
         />
       </FormField>
       <Select
@@ -158,8 +158,8 @@ function QuestionnairePreview() {
             ],
           },
         ]}
-        answers={answers}
-        onChange={setAnswers}
+        value={answers}
+        onValueChange={setAnswers}
       />
     </div>
   );
@@ -172,12 +172,12 @@ export const formExamples: ComponentExample[] = [
     group: "Forms",
     description:
       "A native single-select field with accessible form behavior and Soft Surface styling.",
-    code: '<Select label="Environment" name="environment" value={value} onChange={setValue} placeholder="Select environment" options={[{ value: "prod", label: "Production" }, { value: "dev", label: "Development" }]} />',
+    code: '<Select label="Environment" name="environment" defaultValue="prod" placeholder="Select environment" options={[{ value: "prod", label: "Production" }, { value: "dev", label: "Development" }]} />',
     api: [
       ["label", "string", "required"],
       ["options", "SelectOption[]", "required"],
       ["value / defaultValue", "string", "optional"],
-      ["onChange", "(value: string) => void", "optional"],
+      ["onValueChange", "(value: string) => void", "optional"],
       ["placeholder", "string", "optional (reserves empty value)"],
       ["name / required / disabled", "native select attributes", "optional"],
     ],
@@ -189,11 +189,11 @@ export const formExamples: ComponentExample[] = [
     group: "Forms",
     description:
       "Render controlled single-choice and multiple-choice question sets.",
-    code: '<Questionnaire questions={[{ id: "frequency", label: "Report frequency", type: "single", options: [{ value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }] }]} answers={answers} onChange={setAnswers} />',
+    code: '<Questionnaire questions={[{ id: "frequency", label: "Report frequency", type: "single", options: [{ value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }] }]} defaultValue={{ frequency: "daily" }} />',
     api: [
       ["questions", "Question[]", "required"],
-      ["answers", "Record<string, string | string[]>", "required"],
-      ["onChange", "(answers: QuestionnaireAnswers) => void", "required"],
+      ["value / defaultValue", "Record<string, string | string[]>", "optional"],
+      ["onValueChange", "(answers: QuestionnaireAnswers) => void", "optional"],
       ["disabled", "boolean", "false"],
     ],
     Preview: QuestionnairePreview,
@@ -204,11 +204,11 @@ export const formExamples: ComponentExample[] = [
     group: "Forms",
     description:
       "Select independent options using a native checkbox with a soft custom surface.",
-    code: '<Checkbox label="Enable notifications" checked={checked} onChange={setChecked} />',
+    code: '<Checkbox label="Enable notifications" defaultChecked />',
     api: [
       ["label", "string", "required"],
       ["checked / defaultChecked", "boolean", "native"],
-      ["onChange", "(checked: boolean) => void", "optional"],
+      ["onCheckedChange", "(checked: boolean) => void", "optional"],
       ["disabled", "boolean", "false"],
     ],
     Preview: CheckboxPreview,
@@ -219,12 +219,12 @@ export const formExamples: ComponentExample[] = [
     group: "Forms",
     description:
       "Choose one option from a labeled set of native radio controls.",
-    code: '<RadioGroup label="Frequency" value={value} onChange={setValue}\n  options={[{ value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }]} />',
+    code: '<RadioGroup label="Frequency" defaultValue="daily"\n  options={[{ value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }]} />',
     api: [
       ["label", "string", "required"],
-      ["value", "string", "required"],
+      ["value / defaultValue", "string", "optional"],
       ["options", "RadioOption[]", "required"],
-      ["onChange", "(value: string) => void", "required"],
+      ["onValueChange", "(value: string) => void", "optional"],
       ["name", "string", "generated"],
       ["description", "string", "optional"],
       ["disabled", "boolean", "false"],
@@ -237,11 +237,11 @@ export const formExamples: ComponentExample[] = [
     group: "Forms",
     description:
       "Select a numeric value within a range using native keyboard and pointer controls.",
-    code: '<Slider label="Volume" value={value} onChange={setValue} min={0} max={100} />',
+    code: '<Slider label="Volume" defaultValue={60} min={0} max={100} />',
     api: [
       ["label", "string", "required"],
-      ["value", "number", "required"],
-      ["onChange", "(value: number) => void", "required"],
+      ["value / defaultValue", "number", "optional"],
+      ["onValueChange", "(value: number) => void", "optional"],
       ["min / max / step", "number", "0 / 100 / 1"],
     ],
     Preview: SliderPreview,
@@ -252,10 +252,10 @@ export const formExamples: ComponentExample[] = [
     group: "Forms",
     description:
       "Enter numbers directly or adjust them with increment and decrement buttons.",
-    code: '<NumberInput aria-label="Retention days" value={value} onChange={setValue} min={1} max={365} />',
+    code: '<NumberInput aria-label="Retention days" defaultValue={30} min={1} max={365} />',
     api: [
-      ["value", "number | null", "required"],
-      ["onChange", "(value: number | null) => void", "required"],
+      ["value / defaultValue", "number | null", "optional"],
+      ["onValueChange", "(value: number | null) => void", "optional"],
       ["min / max", "number", "optional"],
       ["step", "number", "1"],
     ],

@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import { cx } from "../../utilities/classes";
+import type { RootProps } from "../../utilities/types";
 import s from "./EmptyState.module.css";
-export interface EmptyStateProps {
+export interface EmptyStateProps extends RootProps<"div", "title"> {
   title: string;
   description?: string;
   icon?: ReactNode;
@@ -11,9 +13,11 @@ export function EmptyState({
   description,
   icon,
   action,
+  className,
+  ...props
 }: EmptyStateProps) {
   return (
-    <div className={s.root}>
+    <div {...props} className={cx(s.root, className)}>
       {icon && (
         <span className={s.icon} aria-hidden="true">
           {icon}

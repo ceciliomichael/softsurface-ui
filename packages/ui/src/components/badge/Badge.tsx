@@ -1,14 +1,15 @@
-import type { HTMLAttributes } from "react";
+import type { ElementProps, Tone } from "../../utilities/types";
 import { cx } from "../../utilities/classes";
 import s from "./Badge.module.css";
+export interface BadgeProps extends ElementProps<"span"> {
+  tone?: Tone;
+}
 export function Badge({
   tone = "neutral",
   className,
   children,
   ...props
-}: HTMLAttributes<HTMLSpanElement> & {
-  tone?: "neutral" | "success" | "warning" | "danger";
-}) {
+}: BadgeProps) {
   return (
     <span className={cx(s.badge, s[tone], className)} {...props}>
       <span

@@ -43,7 +43,7 @@ describe("new components", () => {
             name="environment"
             options={options}
             value={value}
-            onChange={setValue}
+            onValueChange={setValue}
             placeholder="Choose environment"
             required
           />
@@ -77,7 +77,7 @@ describe("new components", () => {
             { value: "b", label: "B" },
           ]}
           defaultValue="a"
-          onChange={change}
+          onValueChange={change}
         />
         <Select
           label="Disabled choice"
@@ -87,7 +87,7 @@ describe("new components", () => {
           ]}
           defaultValue="a"
           disabled
-          onChange={change}
+          onValueChange={change}
         />
       </>,
     );
@@ -134,8 +134,8 @@ describe("new components", () => {
               ],
             },
           ]}
-          answers={answers}
-          onChange={(next) => {
+          value={answers}
+          onValueChange={(next) => {
             setAnswers(next);
             change(next);
           }}
@@ -204,7 +204,7 @@ describe("new components", () => {
         <ToggleGroup
           label="Views"
           value={value}
-          onChange={setValue}
+          onValueChange={setValue}
           items={[
             { value: "list", label: "List" },
             { value: "grid", label: "Grid" },
@@ -237,7 +237,7 @@ describe("new components", () => {
           type="multiple"
           iconOnly
           value={value}
-          onChange={(next) => {
+          onValueChange={(next) => {
             setValue(next);
             change(next);
           }}

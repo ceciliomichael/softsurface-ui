@@ -70,3 +70,12 @@
     outline-color: Highlight;
   }
 }
+
+.field.sm {
+  min-height: 30px;
+  padding-block: 6px;
+}
+.field.lg {
+  min-height: 44px;
+  padding-block: 13px;
+}

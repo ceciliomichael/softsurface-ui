@@ -1,5 +1,8 @@
 "use client";
-import { useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+import { cx } from "../../utilities/classes";
+import type { RootProps, ValueState } from "../../utilities/types";
+import { useControllableState } from "../../utilities/useControllableState";
 import { Chevron } from "../../utilities/Chevron";
 import s from "./Accordion.module.css";
 
@@ -7,10 +10,17 @@ export interface AccordionItem {
   id: string;
   title: string;
   content: ReactNode;
-  defaultOpen?: boolean;
+  disabled?: boolean;
 }
-function Item({ item }: { item: AccordionItem }) {
-  const [open, setOpen] = useState(!!item.defaultOpen);
+function Item({
+  item,
+  open,
+  onToggle,
+}: {
+  item: AccordionItem;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const id = useId();
   return (
     <div className={s.item} data-open={open}>
@@ -20,7 +30,8 @@ function Item({ item }: { item: AccordionItem }) {
         id={id + "-trigger"}
         aria-expanded={open}
         aria-controls={id + "-panel"}
-        onClick={() => setOpen(!open)}
+        disabled={item.disabled}
+        onClick={onToggle}
       >
         <span className={s.title} title={item.title}>
           {item.title}
@@ -42,11 +53,39 @@ function Item({ item }: { item: AccordionItem }) {
     </div>
   );
 }
-export function Accordion({ items }: { items: AccordionItem[] }) {
+export interface AccordionProps
+  extends RootProps<"div", "onChange">,
+    ValueState<string[]> {
+  items: AccordionItem[];
+}
+export function Accordion({
+  items,
+  value: controlled,
+  defaultValue = [],
+  onValueChange,
+  className,
+  ...props
+}: AccordionProps) {
+  const [value, setValue] = useControllableState(
+    controlled,
+    defaultValue,
+    onValueChange,
+  );
   return (
-    <div className={s.root}>
+    <div {...props} className={cx(s.root, className)}>
       {items.map((item) => (
-        <Item key={item.id} item={item} />
+        <Item
+          key={item.id}
+          item={item}
+          open={value.includes(item.id)}
+          onToggle={() =>
+            setValue(
+              value.includes(item.id)
+                ? value.filter((id) => id !== item.id)
+                : [...value, item.id],
+            )
+          }
+        />
       ))}
     </div>
   );

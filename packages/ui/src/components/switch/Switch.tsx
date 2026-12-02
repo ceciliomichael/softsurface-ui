@@ -1,38 +1,73 @@
 "use client";
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { cx } from "../../utilities/classes";
+import type { CheckedState, ElementProps } from "../../utilities/types";
+import { useControllableState } from "../../utilities/useControllableState";
+import { useMergedRef } from "../../utilities/useMergedRef";
+import { useFormReset } from "../../utilities/useFormReset";
 import s from "./Switch.module.css";
 
-export interface SwitchProps {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
+export interface SwitchProps
+  extends ElementProps<
+      "button",
+      "children" | "type" | "value" | "defaultValue" | "onChange"
+    >,
+    CheckedState {
   label: string;
-  disabled?: boolean;
-  className?: string;
+  value?: string;
 }
-
 export function Switch({
-  checked,
-  onChange,
+  checked: controlled,
+  defaultChecked = false,
+  onCheckedChange,
   label,
+  name,
+  value = "on",
   disabled = false,
   className,
+  id: providedId,
+  onClick,
+  ref,
+  ...props
 }: SwitchProps) {
-  const id = useId();
+  const generatedId = useId();
+  const id = providedId ?? generatedId;
+  const button = useRef<HTMLButtonElement>(null);
+  const mergedRef = useMergedRef(button, ref);
+  const [checked, setChecked, reset] = useControllableState(
+    controlled,
+    defaultChecked,
+    onCheckedChange,
+  );
+  useFormReset(button, reset, props.form);
   return (
     <span className={s.label} data-disabled={disabled}>
       <button
+        {...props}
+        ref={mergedRef}
         id={id}
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label={label}
+        aria-label={props["aria-label"] ?? label}
         disabled={disabled}
-        onClick={() => onChange(!checked)}
+        onClick={(event) => {
+          onClick?.(event);
+          if (!event.defaultPrevented) setChecked(!checked);
+        }}
         className={cx(s.track, className)}
       >
         <span className={s.thumb} aria-hidden="true" />
       </button>
+      {name && checked && (
+        <input
+          type="hidden"
+          name={name}
+          value={value}
+          form={props.form}
+          disabled={disabled}
+        />
+      )}
       <label htmlFor={id}>{label}</label>
     </span>
   );

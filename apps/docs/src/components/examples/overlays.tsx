@@ -39,7 +39,7 @@ function DrawerPreview() {
       <Drawer
         title="Project settings"
         open={open}
-        onClose={() => setOpen(false)}
+        onOpenChange={setOpen}
         actions={
           <>
             <Button onClick={() => setOpen(false)}>Cancel</Button>
@@ -74,7 +74,7 @@ function ConfirmPreview() {
         title="Delete this project?"
         description="This demonstration removes the sample project from the preview only."
         open={open}
-        onClose={() => setOpen(false)}
+        onOpenChange={setOpen}
         onConfirm={() => {
           setDeleted(true);
           setOpen(false);
@@ -96,7 +96,11 @@ export const overlayExamples: ComponentExample[] = [
       ["label", "string", "required"],
       ["children", "ReactNode", "required"],
       ["triggerContent", "ReactNode", "label"],
-      ["triggerVariant", "ButtonProps['variant']", "secondary"],
+      [
+        "triggerProps",
+        "Button props (excluding children/ref/onClick)",
+        "optional",
+      ],
       ["open / defaultOpen", "boolean", "optional / false"],
       ["onOpenChange", "(open: boolean) => void", "optional"],
       ["side", "top | bottom | left | right", "bottom"],
@@ -111,10 +115,10 @@ export const overlayExamples: ComponentExample[] = [
     group: "Overlays",
     description:
       "Slide a modal panel in from either side. Dismiss with the backdrop, Escape, or your own actions.",
-    code: '<Drawer title="Settings" open={open} onClose={() => setOpen(false)}\n  actions={<Button onClick={() => setOpen(false)}>Cancel</Button>}>\n  <p>Settings content</p>\n</Drawer>',
+    code: '<Drawer title="Settings" open={open} onOpenChange={setOpen}\n  actions={<Button onClick={() => setOpen(false)}>Cancel</Button>}>\n  <p>Settings content</p>\n</Drawer>',
     api: [
-      ["open", "boolean", "required"],
-      ["onClose", "() => void", "required"],
+      ["open / defaultOpen", "boolean", "false"],
+      ["onOpenChange", "(open: boolean) => void", "optional"],
       ["title", "string", "required"],
       ["children", "ReactNode", "required"],
       ["side", "left | right", "right"],
@@ -130,10 +134,11 @@ export const overlayExamples: ComponentExample[] = [
     group: "Overlays",
     description:
       "Require explicit confirmation for an important or destructive action.",
-    code: '<AlertDialog title="Delete project?" description="This cannot be undone."\n  open={open} onClose={() => setOpen(false)}\n  onConfirm={deleteProject} confirmLabel="Delete project" />',
+    code: '<AlertDialog title="Delete project?" description="This cannot be undone."\n  open={open} onOpenChange={setOpen}\n  onConfirm={deleteProject} confirmLabel="Delete project" />',
     api: [
-      ["open", "boolean", "required"],
-      ["onClose / onConfirm", "() => void", "required"],
+      ["open / defaultOpen", "boolean", "false"],
+      ["onOpenChange", "(open: boolean) => void", "optional"],
+      ["onConfirm", "() => void", "required"],
       ["title / description", "string", "required"],
       ["confirmLabel", "string", "Confirm"],
       ["busy", "boolean", "false"],

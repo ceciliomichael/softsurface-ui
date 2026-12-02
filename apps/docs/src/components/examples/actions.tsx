@@ -102,7 +102,7 @@ function ToggleGroupPreview() {
         label="View"
         type="single"
         value={view}
-        onChange={setView}
+        onValueChange={setView}
         items={[
           { value: "list", label: "List" },
           { value: "grid", label: "Grid" },
@@ -115,7 +115,7 @@ function ToggleGroupPreview() {
         iconOnly
         type="multiple"
         value={formats}
-        onChange={setFormats}
+        onValueChange={setFormats}
         items={[
           { value: "bold", label: "Bold", icon: <LuBold aria-hidden="true" /> },
           {
@@ -140,10 +140,10 @@ export const actionExamples: ComponentExample[] = [
     name: "Toggle",
     group: "Actions",
     description: "A pressable button for an independent on/off action.",
-    code: '<Toggle label="Bold" iconOnly pressed={pressed} onPressedChange={setPressed} variant="outline"><LuBold aria-hidden="true" /></Toggle>',
+    code: '<Toggle label="Bold" iconOnly defaultPressed variant="outline"><LuBold aria-hidden="true" /></Toggle>',
     api: [
-      ["pressed", "boolean", "required"],
-      ["onPressedChange", "(pressed: boolean) => void", "required"],
+      ["pressed / defaultPressed", "boolean", "false"],
+      ["onPressedChange", "(pressed: boolean) => void", "optional"],
       ["label / children", "string / ReactNode", "optional"],
       ["iconOnly", "boolean", "false (label required for icon-only)"],
       ["variant", "ghost | outline", "ghost"],
@@ -157,13 +157,17 @@ export const actionExamples: ComponentExample[] = [
     name: "Toggle Group",
     group: "Actions",
     description: "Group pressable options with single or multiple selection.",
-    code: '<ToggleGroup label="Formatting" iconOnly type="multiple"\n  value={formats} onChange={setFormats} items={[\n    { value: "bold", label: "Bold", icon: <LuBold aria-hidden="true" /> },\n    { value: "italic", label: "Italic", icon: <LuItalic aria-hidden="true" /> },\n    { value: "underline", label: "Underline", icon: <LuUnderline aria-hidden="true" /> },\n  ]} />',
+    code: '<ToggleGroup label="Formatting" iconOnly type="multiple"\n  defaultValue={["bold"]} items={[\n    { value: "bold", label: "Bold", icon: <LuBold aria-hidden="true" /> },\n    { value: "italic", label: "Italic", icon: <LuItalic aria-hidden="true" /> },\n    { value: "underline", label: "Underline", icon: <LuUnderline aria-hidden="true" /> },\n  ]} />',
     api: [
       ["label", "string", "required"],
       ["items", "ToggleGroupItem[]", "required"],
       ["type", "single | multiple", "single"],
-      ["value", "string | null (single), string[] (multiple)", "required"],
-      ["onChange", "matching value callback", "required"],
+      [
+        "value / defaultValue",
+        "string | null (single), string[] (multiple)",
+        "optional",
+      ],
+      ["onValueChange", "matching value callback", "optional"],
       ["orientation", "horizontal | vertical", "horizontal"],
       ["variant", "ghost | outline", "ghost"],
       ["size", "sm | md | lg", "md"],

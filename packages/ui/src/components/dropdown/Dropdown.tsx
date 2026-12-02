@@ -1,43 +1,95 @@
 "use client";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { cx } from "../../utilities/classes";
+import type {
+  ElementProps,
+  ValueState,
+  ControlSize,
+  OpenState,
+} from "../../utilities/types";
+import { useControllableState } from "../../utilities/useControllableState";
+import { useFormReset } from "../../utilities/useFormReset";
+import { useMergedRef } from "../../utilities/useMergedRef";
 import { Chevron } from "../../utilities/Chevron";
 import s from "./Dropdown.module.css";
 export interface DropdownOption {
   value: string;
   label: string;
   disabled?: boolean;
+  icon?: ReactNode;
 }
-export interface DropdownProps {
+export interface DropdownProps
+  extends ElementProps<
+      "button",
+      "type" | "children" | "value" | "defaultValue" | "onChange"
+    >,
+    ValueState<string>,
+    OpenState {
   label: string;
-  value: string;
   options: DropdownOption[];
-  onChange: (value: string) => void;
+  leadingIcon?: ReactNode;
+  size?: ControlSize;
   disabled?: boolean;
   placeholder?: string;
 }
 export function Dropdown({
   label,
-  value,
+  value: controlled,
+  defaultValue = "",
   options,
-  onChange,
+  onValueChange,
+  leadingIcon,
+  size = "md",
+  open: controlledOpen,
+  defaultOpen = false,
+  onOpenChange,
+  className,
+  ref,
+  onClick,
+  onKeyDown,
+  name,
   disabled,
   placeholder = "Select option",
+  ...props
 }: DropdownProps) {
   const id = useId();
+  const [value, setValue, reset] = useControllableState(
+    controlled,
+    defaultValue,
+    onValueChange,
+  );
   const selectedLabel =
     options.find((o) => o.value === value)?.label ?? placeholder;
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const mergedRef = useMergedRef(trigger, ref);
+  useFormReset(trigger, reset, props.form);
   const list = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
-  function show() {
-    setActive(
-      Math.max(
-        0,
-        options.findIndex((o) => o.value === value),
-      ),
-    );
+  const [open, setOpen] = useControllableState(
+    controlledOpen,
+    defaultOpen,
+    onOpenChange,
+  );
+  function selectedIndex(last = false) {
+    const selected = options.findIndex((o) => o.value === value && !o.disabled);
+    if (selected >= 0) return selected;
+    return last
+      ? options.map((o) => !o.disabled).lastIndexOf(true)
+      : options.findIndex((o) => !o.disabled);
+  }
+  const [active, setActive] = useState(() => selectedIndex());
+  function show(last = false) {
+    if (disabled) return;
+    const index = selectedIndex(last);
+    if (index < 0) return;
+    setActive(index);
     setOpen(true);
   }
   function close() {
@@ -46,14 +98,14 @@ export function Dropdown({
   }
   function select(index: number) {
     const option = options[index];
-    if (option && !option.disabled) {
-      onChange(option.value);
+    if (!disabled && option && !option.disabled) {
+      setValue(option.value);
       close();
     }
   }
   useEffect(() => {
-    if (open) list.current?.focus();
-  }, [open]);
+    if (open && !disabled) list.current?.focus();
+  }, [open, disabled]);
   useEffect(() => {
     if (!open) return;
     const dismiss = (e: PointerEvent) => {
@@ -61,7 +113,7 @@ export function Dropdown({
     };
     document.addEventListener("pointerdown", dismiss);
     return () => document.removeEventListener("pointerdown", dismiss);
-  }, [open]);
+  }, [open, setOpen]);
   function key(e: KeyboardEvent) {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -96,28 +148,48 @@ export function Dropdown({
   return (
     <div ref={root} className={s.root}>
       <button
-        ref={trigger}
+        {...props}
+        ref={mergedRef}
         type="button"
-        className={s.trigger}
-        aria-label={label}
+        className={cx(s.trigger, s[size], className)}
+        aria-label={props["aria-label"] ?? label}
         aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
+        aria-expanded={open && !disabled}
+        aria-controls={open && !disabled ? id : undefined}
         disabled={disabled}
-        onClick={() => (open ? setOpen(false) : show())}
+        onClick={(event) => {
+          onClick?.(event);
+          if (!event.defaultPrevented) open ? setOpen(false) : show();
+        }}
         onKeyDown={(e) => {
+          onKeyDown?.(e);
+          if (e.defaultPrevented) return;
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
-            show();
+            show(e.key === "ArrowUp");
           }
         }}
       >
+        {leadingIcon && (
+          <span className={s.icon} aria-hidden="true">
+            {leadingIcon}
+          </span>
+        )}
         <span className={s.label} title={selectedLabel}>
           {selectedLabel}
         </span>
         <Chevron className={s.chevron} />
       </button>
-      {open && (
+      {name && (
+        <input
+          type="hidden"
+          name={name}
+          value={value}
+          disabled={disabled}
+          form={props.form}
+        />
+      )}
+      {open && !disabled && (
         <div
           ref={list}
           id={id}
@@ -142,6 +214,11 @@ export function Dropdown({
               }}
               onClick={() => select(i)}
             >
+              {o.icon && (
+                <span className={s.icon} aria-hidden="true">
+                  {o.icon}
+                </span>
+              )}
               <span className={s.label} title={o.label}>
                 {o.label}
               </span>

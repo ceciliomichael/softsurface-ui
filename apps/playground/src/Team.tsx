@@ -30,7 +30,7 @@ export function Team() {
         aria-label="Search members"
         placeholder="Search team..."
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onValueChange={setQuery}
       />
       {filtered.length ? (
         <Table columns={["Name", "Role", "Email", "Status"]}>

@@ -1,23 +1,18 @@
 "use client";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import { Button, type ButtonProps } from "../button/Button";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { cx } from "../../utilities/classes";
+import type { RootProps, OpenState } from "../../utilities/types";
+import { useControllableState } from "../../utilities/useControllableState";
+import { useMergedRef } from "../../utilities/useMergedRef";
+import { Button, IconButton, type ButtonProps } from "../button/Button";
 import s from "./Popover.module.css";
 
-export interface PopoverProps {
+export interface PopoverProps extends RootProps<"div", "onChange">, OpenState {
   label: string;
   children: ReactNode;
   triggerContent?: ReactNode;
-  triggerVariant?: ButtonProps["variant"];
-  open?: boolean;
-  defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  iconOnly?: boolean;
+  triggerProps?: Omit<ButtonProps, "children" | "ref" | "onClick">;
   side?: "top" | "bottom" | "left" | "right";
   align?: "start" | "center" | "end";
   disabled?: boolean;
@@ -26,26 +21,29 @@ export function Popover({
   label,
   children,
   triggerContent,
-  triggerVariant = "secondary",
+  triggerProps,
+  iconOnly = false,
   open: controlledOpen,
   defaultOpen = false,
   onOpenChange,
   side = "bottom",
   align = "start",
   disabled = false,
+  className,
+  ref,
+  onKeyDown,
+  onBlur,
+  ...props
 }: PopoverProps) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
+  const mergedRef = useMergedRef(root, ref);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const open = controlledOpen ?? internalOpen;
-  const changeOpen = useCallback(
-    (next: boolean) => {
-      if (controlledOpen === undefined) setInternalOpen(next);
-      onOpenChange?.(next);
-    },
-    [controlledOpen, onOpenChange],
+  const [open, changeOpen] = useControllableState(
+    controlledOpen,
+    defaultOpen,
+    onOpenChange,
   );
   useEffect(() => {
     if (open) panel.current?.focus();
@@ -58,11 +56,23 @@ export function Popover({
     document.addEventListener("pointerdown", dismiss);
     return () => document.removeEventListener("pointerdown", dismiss);
   }, [open, changeOpen]);
+  const buttonProps: ButtonProps = {
+    ...triggerProps,
+    ref: trigger,
+    "aria-label": triggerProps?.["aria-label"] ?? label,
+    "aria-expanded": open && !disabled,
+    "aria-controls": open && !disabled ? id : undefined,
+    disabled: disabled || triggerProps?.disabled,
+    onClick: () => changeOpen(!open),
+  };
   return (
     <div
-      className={s.root}
-      ref={root}
+      {...props}
+      className={cx(s.root, className)}
+      ref={mergedRef}
       onKeyDown={(e) => {
+        onKeyDown?.(e);
+        if (e.defaultPrevented) return;
         if (e.key === "Escape" && open) {
           e.preventDefault();
           e.stopPropagation();
@@ -71,6 +81,8 @@ export function Popover({
         }
       }}
       onBlur={(e) => {
+        onBlur?.(e);
+        if (e.defaultPrevented) return;
         if (
           open &&
           e.relatedTarget &&
@@ -79,18 +91,14 @@ export function Popover({
           changeOpen(false);
       }}
     >
-      <Button
-        ref={trigger}
-        variant={triggerVariant}
-        aria-label={label}
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        disabled={disabled}
-        onClick={() => changeOpen(!open)}
-      >
-        {triggerContent ?? label}
-      </Button>
-      {open && (
+      {iconOnly && triggerContent != null ? (
+        <IconButton {...buttonProps} label={label}>
+          {triggerContent}
+        </IconButton>
+      ) : (
+        <Button {...buttonProps}>{triggerContent ?? label}</Button>
+      )}
+      {open && !disabled && !triggerProps?.disabled && (
         <div
           id={id}
           ref={panel}

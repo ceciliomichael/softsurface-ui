@@ -1,8 +1,8 @@
-import type { HTMLAttributes } from "react";
+import type { RootProps } from "../../utilities/types";
 import { cx } from "../../utilities/classes";
 import s from "./Separator.module.css";
 
-export interface SeparatorProps extends HTMLAttributes<HTMLDivElement> {
+export interface SeparatorProps extends RootProps<"div"> {
   orientation?: "horizontal" | "vertical";
   decorative?: boolean;
 }

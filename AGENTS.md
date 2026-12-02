@@ -23,6 +23,8 @@ Avoiding over-engineering doesn't mean avoiding frameworks, libraries, abstracti
 
 ## Workflow
 
+Every component change must follow [COMPONENT_API.md](COMPONENT_API.md). Apply the public API contract to existing and new components, including the documented customization target, exported props, state conventions, native attributes, accessible icons, examples, and meaningful verification.
+
 - Inspect the relevant project files, current behavior, constraints, and existing patterns before proposing changes.
 - Produce a concrete implementation plan before changing code: the intended result, what areas it touches, the approach, any real tradeoffs, and how you'll verify it.
 - Explain the planned approach in plain language with a numbered, step-by-step breakdown. For each step, say what you'll do, why it's needed, and how it contributes to the intended result. Make the explanation easy to follow for someone unfamiliar with the code, and keep the detail proportional to the task.

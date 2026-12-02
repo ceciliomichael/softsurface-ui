@@ -65,6 +65,24 @@ Customized files are protected. Review differences before using the explicit `--
 
 ## Make it yours
 
+The same API conventions apply throughout the library. Every component exposes its named TypeScript props, native styling and accessibility attributes, and a ref to its documented element. Use simple defaults or control state yourself:
+
+```tsx
+<Switch label="Notifications" defaultChecked />
+<Input aria-label="Search" placeholder="Search projects..." />
+<Button size="sm" leadingIcon={<PlusIcon />}>New project</Button>
+```
+
+For controlled state, pass the value and its matching callback:
+
+```tsx
+const [enabled, setEnabled] = useState(true);
+
+<Switch label="Notifications" checked={enabled} onCheckedChange={setEnabled} />
+```
+
+Value callbacks use explicit names such as `onValueChange`, `onCheckedChange` and `onOpenChange`. Native `onChange` remains a React event handler on native fields. Icons can come from any React icon library or your own SVGs. See [Component API](COMPONENT_API.md) for the full conventions, customization targets and migration notes.
+
 Change the CSS variables or edit the copied CSS Modules. The default theme is light; setting `data-theme="dark"` on the root element switches to dark mode.
 
 ```css
@@ -108,11 +126,11 @@ docs/              Design notes and screenshots
 pnpm registry
 pnpm format
 pnpm typecheck
-pnpm --filter @softsurface/source test
+pnpm test
 pnpm build
 ```
 
-Only the CLI needs to be published to npm. The generated registry bundles the component source. A GitHub repository or separate registry server is not required. Independent installation checks and automated CLI regression tests remain release prerequisites.
+Only the CLI needs to be published to npm. The generated registry bundles the component source. A GitHub repository or separate registry server is not required. The test command covers UI behavior, shared API contracts and CLI registry installation. Verify the packed CLI in an independent consumer project before public distribution.
 
 For the first release, confirm the package name and license, sign in with `npm login`, then inspect the tarball in `packages/cli` with `npm pack --dry-run`. Publish with `npm publish --access public` only after verifying the package.
 

@@ -78,12 +78,12 @@ const baseExamples = [
     group: "Forms",
     description:
       "A controlled selection menu with keyboard navigation and soft floating elevation.",
-    code: `<Dropdown label="Environment" value={value}\n  options={[{ value: "prod", label: "Production" }]}\n  onChange={setValue} />`,
+    code: `<Dropdown label="Environment" defaultValue="prod"\n  options={[{ value: "prod", label: "Production" }, { value: "dev", label: "Development" }]} />`,
     api: [
       ["label", "string", "required"],
-      ["value", "string", "required"],
+      ["value / defaultValue", "string", "optional"],
       ["options", "DropdownOption[]", "required"],
-      ["onChange", "(value: string) => void", "required"],
+      ["onValueChange", "(value: string) => void", "optional"],
     ],
   },
   {
@@ -92,10 +92,10 @@ const baseExamples = [
     group: "Forms",
     description:
       "A 44 × 24px pill switch with a smoothly sliding thumb and controlled state.",
-    code: `<Switch label="Notifications" checked={enabled} onChange={setEnabled} />\n<Switch label="Disabled" checked={false} onChange={() => {}} disabled />`,
+    code: `<Switch label="Notifications" defaultChecked />\n<Switch label="Disabled" disabled />`,
     api: [
-      ["checked", "boolean", "required"],
-      ["onChange", "(checked: boolean) => void", "required"],
+      ["checked / defaultChecked", "boolean", "optional"],
+      ["onCheckedChange", "(checked: boolean) => void", "optional"],
       ["label", "string", "required"],
       ["disabled", "boolean", "false"],
       ["className", "string", "optional (track)"],
@@ -140,10 +140,10 @@ const baseExamples = [
     group: "Overlays",
     description:
       "A native modal dialog with a focused surface, accessible title and keyboard dismissal.",
-    code: `<Dialog open={open} onClose={() => setOpen(false)} title="Create project"\n  actions={<><Button onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" onClick={save}>Create project</Button></>}\n  actionsAlign="end">\n  <Input aria-label="Name" />\n</Dialog>`,
+    code: `<Dialog open={open} onOpenChange={setOpen} title="Create project"\n  actions={<><Button onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" onClick={save}>Create project</Button></>}\n  actionsAlign="end">\n  <Input aria-label="Name" />\n</Dialog>`,
     api: [
-      ["open", "boolean", "required"],
-      ["onClose", "() => void", "required"],
+      ["open / defaultOpen", "boolean", "false"],
+      ["onOpenChange", "(open: boolean) => void", "optional"],
       ["title", "string", "required"],
       ["busy", "boolean", "false"],
       ["actions", "ReactNode", "optional"],
@@ -160,7 +160,7 @@ const baseExamples = [
       "Brief contextual information revealed on hover or keyboard focus.",
     code: `<Tooltip content="Project settings"><LuSettings /></Tooltip>`,
     api: [
-      ["content", "string", "required"],
+      ["content", "ReactNode", "required"],
       ["children", "ReactNode", "required"],
     ],
   },
@@ -257,7 +257,7 @@ export function Example({ id }: { id: string }) {
           <Dropdown
             label="Environment"
             value={value}
-            onChange={setValue}
+            onValueChange={setValue}
             options={[
               { value: "prod", label: "Production" },
               { value: "staging", label: "Staging" },
@@ -279,18 +279,18 @@ export function Example({ id }: { id: string }) {
           <Switch
             label="Enable notifications"
             checked={enabled}
-            onChange={setEnabled}
+            onCheckedChange={setEnabled}
           />
           <Switch
             label="Disabled off"
             checked={false}
-            onChange={() => {}}
+            onCheckedChange={() => {}}
             disabled
           />
           <Switch
             label="Disabled on"
             checked={true}
-            onChange={() => {}}
+            onCheckedChange={() => {}}
             disabled
           />
         </div>
@@ -357,7 +357,7 @@ export function Example({ id }: { id: string }) {
           <Button onClick={() => setOpen(true)}>Open dialog</Button>
           <Dialog
             open={open}
-            onClose={() => setOpen(false)}
+            onOpenChange={setOpen}
             title="Create project"
             description="Add a new project to your workspace."
             actions={

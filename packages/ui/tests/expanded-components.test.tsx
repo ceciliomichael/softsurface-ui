@@ -56,8 +56,8 @@ describe("form controls", () => {
     const onChange = vi.fn();
     render(
       <>
-        <Checkbox label="Enabled" onChange={onChange} />
-        <Checkbox label="Disabled" disabled onChange={onChange} />
+        <Checkbox label="Enabled" onCheckedChange={onChange} />
+        <Checkbox label="Disabled" disabled onCheckedChange={onChange} />
       </>,
     );
     await userEvent.click(screen.getByRole("checkbox", { name: "Enabled" }));
@@ -85,7 +85,7 @@ describe("form controls", () => {
         <RadioGroup
           label="Choice"
           value={value}
-          onChange={setValue}
+          onValueChange={setValue}
           options={[
             { value: "a", label: "A" },
             { value: "b", label: "B" },
@@ -112,7 +112,7 @@ describe("form controls", () => {
           max={10}
           step={5}
           value={value}
-          onChange={setValue}
+          onValueChange={setValue}
         />
       );
     }
@@ -135,7 +135,7 @@ describe("form controls", () => {
   });
   it("reports a numeric slider value", () => {
     const onChange = vi.fn();
-    render(<Slider label="Volume" value={25} onChange={onChange} />);
+    render(<Slider label="Volume" value={25} onValueChange={onChange} />);
     fireEvent.change(screen.getByRole("slider", { name: "Volume" }), {
       target: { value: "50" },
     });
@@ -172,7 +172,7 @@ describe("navigation and overlays", () => {
         <Tabs
           label="Views"
           value={value}
-          onChange={setValue}
+          onValueChange={setValue}
           items={[
             { value: "a", label: "A", content: "First" },
             { value: "b", label: "B", content: "Second", disabled: true },
@@ -192,7 +192,7 @@ describe("navigation and overlays", () => {
   });
   it("prevents paging before the first page and reports next-page selection", async () => {
     const onChange = vi.fn();
-    render(<Pagination page={1} totalPages={5} onChange={onChange} />);
+    render(<Pagination page={1} totalPages={5} onPageChange={onChange} />);
     await userEvent.click(screen.getByRole("button", { name: "Previous" }));
     expect(onChange).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -272,7 +272,7 @@ describe("navigation and overlays", () => {
   it("provides a user-controlled toast dismissal", async () => {
     function Example() {
       const [open, setOpen] = useState(true);
-      return <Toast open={open} onClose={() => setOpen(false)} title="Saved" />;
+      return <Toast open={open} onOpenChange={setOpen} title="Saved" />;
     }
     render(<Example />);
     await userEvent.click(

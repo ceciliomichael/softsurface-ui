@@ -1,5 +1,8 @@
 "use client";
 import { useId, useRef, type ReactNode, type KeyboardEvent } from "react";
+import { cx } from "../../utilities/classes";
+import type { RootProps, ValueState } from "../../utilities/types";
+import { useControllableState } from "../../utilities/useControllableState";
 import s from "./Tabs.module.css";
 export interface TabItem {
   value: string;
@@ -7,13 +10,26 @@ export interface TabItem {
   content: ReactNode;
   disabled?: boolean;
 }
-export interface TabsProps {
+export interface TabsProps
+  extends RootProps<"div", "onChange">,
+    ValueState<string> {
   label: string;
-  value: string;
   items: TabItem[];
-  onChange: (value: string) => void;
 }
-export function Tabs({ label, value, items, onChange }: TabsProps) {
+export function Tabs({
+  label,
+  value: controlled,
+  defaultValue,
+  items,
+  onValueChange,
+  className,
+  ...props
+}: TabsProps) {
+  const [value, setValue] = useControllableState(
+    controlled,
+    defaultValue ?? items.find((item) => !item.disabled)?.value ?? "",
+    onValueChange,
+  );
   const id = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const selected = items.findIndex(
@@ -29,15 +45,19 @@ export function Tabs({ label, value, items, onChange }: TabsProps) {
     for (let i = 0; i < items.length; i++) {
       next = (next + step + items.length) % items.length;
       if (!items[next].disabled) {
-        onChange(items[next].value);
+        setValue(items[next].value);
         refs.current[next]?.focus();
         break;
       }
     }
   }
   return (
-    <div className={s.root}>
-      <div role="tablist" aria-label={label} className={s.list}>
+    <div {...props} className={cx(s.root, className)}>
+      <div
+        role="tablist"
+        aria-label={props["aria-label"] ?? label}
+        className={s.list}
+      >
         {items.map((item, i) => (
           <button
             key={item.value}
@@ -51,7 +71,7 @@ export function Tabs({ label, value, items, onChange }: TabsProps) {
             aria-selected={i === current}
             tabIndex={i === current ? 0 : -1}
             disabled={item.disabled}
-            onClick={() => onChange(item.value)}
+            onClick={() => setValue(item.value)}
             onKeyDown={(e) => key(e, i)}
           >
             {item.label}

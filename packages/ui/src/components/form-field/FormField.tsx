@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import { cx } from "../../utilities/classes";
+import type { RootProps } from "../../utilities/types";
 import s from "./FormField.module.css";
-export interface FormFieldProps {
+export interface FormFieldProps extends RootProps<"div"> {
   label: string;
   htmlFor: string;
   description?: string;
@@ -15,9 +17,11 @@ export function FormField({
   error,
   children,
   required,
+  className,
+  ...props
 }: FormFieldProps) {
   return (
-    <div className={s.field}>
+    <div {...props} className={cx(s.field, className)}>
       <label htmlFor={htmlFor}>
         {label}
         {required && <span aria-hidden="true"> *</span>}

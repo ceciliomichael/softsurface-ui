@@ -51,7 +51,7 @@ export function Settings({
       <Tabs
         label="Settings sections"
         value={tab}
-        onChange={setTab}
+        onValueChange={setTab}
         items={[
           {
             value: "general",
@@ -63,24 +63,24 @@ export function Settings({
                     <Input
                       id="workspace-name"
                       value={workspace}
-                      onChange={(event) => setWorkspace(event.target.value)}
+                      onValueChange={setWorkspace}
                     />
                   </FormField>
                   <Separator />
                   <Switch
                     label="Dark appearance"
                     checked={dark}
-                    onChange={onThemeChange}
+                    onCheckedChange={onThemeChange}
                   />
                   <Switch
                     label="Email notifications"
                     checked={emails}
-                    onChange={setEmails}
+                    onCheckedChange={setEmails}
                   />
                   <Checkbox
                     label="Include weekly reports"
                     checked={reports}
-                    onChange={setReports}
+                    onCheckedChange={setReports}
                   />
                 </div>
                 <div className="stack">
@@ -88,7 +88,7 @@ export function Settings({
                     <NumberInput
                       id="retention"
                       value={retention}
-                      onChange={setRetention}
+                      onValueChange={setRetention}
                       min={1}
                       max={365}
                     />
@@ -96,12 +96,12 @@ export function Settings({
                   <Slider
                     label="Notification volume"
                     value={volume}
-                    onChange={setVolume}
+                    onValueChange={setVolume}
                   />
                   <RadioGroup
                     label="Report frequency"
                     value={frequency}
-                    onChange={setFrequency}
+                    onValueChange={setFrequency}
                     options={[
                       { value: "daily", label: "Daily" },
                       { value: "weekly", label: "Weekly" },
@@ -138,8 +138,8 @@ export function Settings({
                       ],
                     },
                   ]}
-                  answers={answers}
-                  onChange={setAnswers}
+                  value={answers}
+                  onValueChange={setAnswers}
                 />
               </div>
             ),
@@ -149,13 +149,13 @@ export function Settings({
             label: "Help",
             content: (
               <Accordion
+                defaultValue={["source"]}
                 items={[
                   {
                     id: "source",
                     title: "Where is workspace data stored?",
                     content:
                       "This demo keeps its sample data in React state. No backend is required.",
-                    defaultOpen: true,
                   },
                   {
                     id: "theme",

@@ -181,15 +181,15 @@ export function Projects({
             </svg>
           }
           value={query}
-          onChange={(event) => {
-            onQueryChange(event.target.value);
+          onValueChange={(value) => {
+            onQueryChange(value);
             setPage(1);
           }}
         />
         <Dropdown
           label="Project status"
           value={status}
-          onChange={(value) => {
+          onValueChange={(value) => {
             setStatus(value);
             setPage(1);
           }}
@@ -229,7 +229,7 @@ export function Projects({
             <Checkbox
               label="Pinned only"
               checked={pinned}
-              onChange={(value) => {
+              onCheckedChange={(value) => {
                 setPinned(value);
                 setPage(1);
               }}
@@ -250,7 +250,7 @@ export function Projects({
           type="single"
           iconOnly
           value={view}
-          onChange={(next) => {
+          onValueChange={(next) => {
             if (next !== null) setView(next);
           }}
           items={[
@@ -394,11 +394,15 @@ export function Projects({
           Showing {visible.length ? (currentPage - 1) * 4 + 1 : 0}–
           {Math.min(currentPage * 4, filtered.length)} of {filtered.length}
         </small>
-        <Pagination page={currentPage} totalPages={pages} onChange={setPage} />
+        <Pagination
+          page={currentPage}
+          totalPages={pages}
+          onPageChange={setPage}
+        />
       </div>
       <Dialog
         open={createOpen}
-        onClose={closeCreate}
+        onOpenChange={onCreateOpenChange}
         title="Create project"
         description="Add a new project to your workspace."
         actions={
@@ -412,17 +416,13 @@ export function Projects({
       >
         <div className="stack">
           <FormField label="Project name" htmlFor="new-name" required>
-            <Input
-              id="new-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
+            <Input id="new-name" value={name} onValueChange={setName} />
           </FormField>
           <FormField label="Description" htmlFor="new-description">
             <Textarea
               id="new-description"
               value={description}
-              onChange={(event) => setDescription(event.target.value)}
+              onValueChange={setDescription}
               rows={3}
             />
           </FormField>
@@ -431,7 +431,7 @@ export function Projects({
               id="new-owner"
               label="Owner"
               value={owner}
-              onChange={setOwner}
+              onValueChange={setOwner}
               options={members.map((member) => ({
                 value: member.name,
                 label: member.name,
@@ -443,7 +443,9 @@ export function Projects({
       <Drawer
         title="Edit project"
         open={draft !== null}
-        onClose={() => setDraft(null)}
+        onOpenChange={(open) => {
+          if (!open) setDraft(null);
+        }}
         actions={
           <ButtonGroup label="Edit project actions">
             <Button onClick={() => setDraft(null)}>Cancel</Button>
@@ -470,24 +472,22 @@ export function Projects({
               <Input
                 id="edit-name"
                 value={draft.name}
-                onChange={(event) =>
-                  setDraft({ ...draft, name: event.target.value })
-                }
+                onValueChange={(name) => setDraft({ ...draft, name })}
               />
             </FormField>
             <FormField label="Description" htmlFor="edit-description">
               <Textarea
                 id="edit-description"
                 value={draft.description}
-                onChange={(event) =>
-                  setDraft({ ...draft, description: event.target.value })
+                onValueChange={(description) =>
+                  setDraft({ ...draft, description })
                 }
               />
             </FormField>
             <Select
               label="Status"
               value={draft.status}
-              onChange={(value) =>
+              onValueChange={(value) =>
                 setDraft({ ...draft, status: value as Project["status"] })
               }
               options={["Active", "In review", "Completed"].map((value) => ({
@@ -498,7 +498,7 @@ export function Projects({
             <Slider
               label="Completion"
               value={draft.progress}
-              onChange={(progress) => setDraft({ ...draft, progress })}
+              onValueChange={(progress) => setDraft({ ...draft, progress })}
             />
           </div>
         )}
@@ -508,7 +508,9 @@ export function Projects({
         title="Delete project?"
         description={`This will remove ${deleting?.name ?? "the project"} from this demo workspace.`}
         confirmLabel="Delete project"
-        onClose={() => setDeleting(null)}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null);
+        }}
         onConfirm={() => {
           onChange(projects.filter((item) => item.id !== deleting?.id));
           setDeleting(null);

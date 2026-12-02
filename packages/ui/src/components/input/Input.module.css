@@ -23,6 +23,14 @@ input.field {
   min-height: 36px;
   padding-block: 8px 10px;
 }
+input.field.sm {
+  min-height: 30px;
+  padding-block: 5px 7px;
+}
+input.field.lg {
+  min-height: 44px;
+  padding-block: 12px 14px;
+}
 .field:hover:not(:disabled) {
   box-shadow: var(--ss-field-hover-shadow);
 }

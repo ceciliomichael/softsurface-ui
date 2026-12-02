@@ -127,3 +127,26 @@
 .menu {
   overflow-x: hidden;
 }
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.trigger.sm {
+  min-height: 30px;
+  padding-block: 6px;
+}
+.trigger.lg {
+  min-height: 44px;
+  padding-block: 13px;
+}

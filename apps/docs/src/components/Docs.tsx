@@ -13,6 +13,7 @@ import {
 } from "react-icons/lu";
 import { examples, Example } from "./examples";
 import { foundations, groups } from "./navigation";
+import { customizationTargets, additionalApi } from "./apiConventions";
 function Code({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -35,10 +36,54 @@ function Code({ code }: { code: string }) {
     </div>
   );
 }
-function makeUsage(name: string, code: string) {
-  const componentNames = new Set([name.replaceAll(" ", "")]);
-  if (/<Button\b/.test(code)) componentNames.add("Button");
-  if (/<Input\b/.test(code)) componentNames.add("Input");
+function makeUsage(item: (typeof examples)[number]) {
+  let code = item.code;
+  let setup = "";
+  if (
+    ["dialog", "drawer", "alert-dialog", "popover", "toast"].includes(item.id)
+  ) {
+    setup = "  const [open, setOpen] = useState(false);\n";
+    if (item.id !== "popover") {
+      code =
+        "<Button onClick={() => setOpen(true)}>Open example</Button>\n" + code;
+    }
+    code = code
+      .replaceAll("onClick={save}", "onClick={() => setOpen(false)}")
+      .replaceAll(
+        "onConfirm={deleteProject}",
+        "onConfirm={() => setOpen(false)}",
+      );
+  }
+  if (item.id === "dropdown-menu") {
+    setup = '  const [action, setAction] = useState("");\n';
+    code = code
+      .replaceAll(
+        "onSelect: editProject",
+        'onSelect: () => setAction("Edit selected")',
+      )
+      .replaceAll(
+        "onSelect: deleteProject",
+        'onSelect: () => setAction("Delete selected")',
+      );
+    code += '\n<p role="status">{action}</p>';
+  }
+  if (item.id === "empty-state") {
+    setup = "  const [created, setCreated] = useState(false);\n";
+    code = code.replace(
+      "onClick={createProject}",
+      "onClick={() => setCreated(true)}",
+    );
+    code += '\n{created && <p role="status">Project created.</p>}';
+  }
+  const symbols = new Map(
+    examples.map((example) => [example.name.replaceAll(" ", ""), example.id]),
+  );
+  const componentNames = new Set(
+    Array.from(
+      code.matchAll(/<([A-Z][A-Za-z0-9]*)\b/g),
+      (match) => match[1],
+    ).filter((symbol) => symbols.has(symbol)),
+  );
   const iconNames = [
     ...new Set(
       Array.from(
@@ -64,7 +109,7 @@ function makeUsage(name: string, code: string) {
     return (
       "import { " +
       symbol +
-      ' } from "@/components/ui/components/' +
+      ' } from "./components/ui/components/' +
       folder +
       "/" +
       file +
@@ -75,7 +120,22 @@ function makeUsage(name: string, code: string) {
     imports.push(
       "import { " + iconNames.join(", ") + ' } from "react-icons/lu";',
     );
-  return imports.join("\n") + "\n\n" + code;
+  if (setup) imports.unshift('import { useState } from "react";');
+  return {
+    code:
+      '"use client";\n\n' +
+      imports.join("\n") +
+      "\n\nexport default function Example() {\n" +
+      setup +
+      "  return (\n    <>\n" +
+      code
+        .split("\n")
+        .map((line) => "      " + line)
+        .join("\n") +
+      "\n    </>\n  );\n}",
+    ids: [...componentNames].map((symbol) => symbols.get(symbol)).join(" "),
+    hasIcons: iconNames.length > 0,
+  };
 }
 export default function Docs() {
   const [page, setPage] = useState("introduction");
@@ -109,7 +169,7 @@ export default function Docs() {
     localStorage.setItem("softsurface-theme", next);
   }
   const item = examples.find((e) => e.id === page);
-  const usage = item ? makeUsage(item.name, item.code) : "";
+  const usage = item ? makeUsage(item) : null;
   const matches = (name: string) =>
     name.toLowerCase().includes(query.trim().toLowerCase());
   const link = (id: string, name: string) => (
@@ -162,7 +222,7 @@ export default function Docs() {
             placeholder="Search components..."
             leadingIcon={<LuSearch />}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onValueChange={setQuery}
           />
           <nav aria-label="Documentation">
             {foundations.some((e) => matches(e.name)) && (
@@ -200,7 +260,7 @@ export default function Docs() {
               <Tabs
                 label="Example view"
                 value={tab}
-                onChange={(value) =>
+                onValueChange={(value) =>
                   setTab(value === "code" ? "code" : "preview")
                 }
                 items={[
@@ -220,17 +280,38 @@ export default function Docs() {
                     label: "Code",
                     content: (
                       <div className="preview">
-                        <Code code={usage} />
+                        <Code code={usage?.code ?? ""} />
                       </div>
                     ),
                   },
                 ]}
               />
               <h2>Installation</h2>
-              <Code code={"npx softsurface@latest add " + item.id} />
+              <Code
+                code={"npx softsurface@latest add " + (usage?.ids || item.id)}
+              />
+              {usage?.hasIcons && (
+                <p className="note">
+                  This example uses optional icons from <code>react-icons</code>
+                  . Install them with <code>npm install react-icons</code>, or
+                  substitute your own SVGs.
+                </p>
+              )}
               <h2>Usage</h2>
-              <Code code={usage} />
+              <p>
+                Save this example in a component file under <code>src</code>.
+                Import the shared tokens once in your app entry point.
+              </p>
+              <Code code={usage?.code ?? ""} />
               <h2>API reference</h2>
+              <p>
+                Exported type: <code>{item.name.replaceAll(" ", "")}Props</code>
+                . Every component supports <code>className</code>,{" "}
+                <code>style</code>, <code>ref</code>, <code>id</code>, and
+                native ARIA/data attributes on its documented target:{" "}
+                {customizationTargets[item.id] ?? "outer container"}. See{" "}
+                <a href="#component-api">component API conventions</a>.
+              </p>
               <div className="api-table">
                 <table>
                   <thead>
@@ -241,15 +322,17 @@ export default function Docs() {
                     </tr>
                   </thead>
                   <tbody>
-                    {item.api.map(([prop, type, def]) => (
-                      <tr key={prop}>
-                        <td>
-                          <code>{prop}</code>
-                        </td>
-                        <td>{type}</td>
-                        <td>{def}</td>
-                      </tr>
-                    ))}
+                    {[...item.api, ...(additionalApi[item.id] ?? [])].map(
+                      ([prop, type, def]) => (
+                        <tr key={prop}>
+                          <td>
+                            <code>{prop}</code>
+                          </td>
+                          <td>{type}</td>
+                          <td>{def}</td>
+                        </tr>
+                      ),
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -276,6 +359,95 @@ export default function Docs() {
                 Import tokens once. Adjust the import paths to your project. The
                 CLI is not published yet. Edit the copied TSX and CSS Modules
                 directly.
+              </p>
+            </>
+          ) : page === "component-api" ? (
+            <>
+              <div className="eyebrow">Getting started</div>
+              <h1>Component API</h1>
+              <p className="lead">
+                Learn the shared conventions once and use them across the
+                library.
+              </p>
+              <h2>Start with defaults</h2>
+              <Code
+                code={
+                  '<Switch label="Notifications" defaultChecked />\n<Input aria-label="Search" placeholder="Search projects..." />\n<Select label="Environment" defaultValue="prod" options={[{ value: "prod", label: "Production" }]} />'
+                }
+              />
+              <h2>Control values when needed</h2>
+              <Code
+                code={
+                  'const [enabled, setEnabled] = useState(true);\nconst [query, setQuery] = useState("");\n\n<Switch label="Notifications" checked={enabled} onCheckedChange={setEnabled} />\n<Input aria-label="Search" value={query} onValueChange={setQuery} />'
+                }
+              />
+              <div className="api-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>State</th>
+                      <th>Default</th>
+                      <th>Callback</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      ["value", "defaultValue", "onValueChange"],
+                      ["checked", "defaultChecked", "onCheckedChange"],
+                      ["pressed", "defaultPressed", "onPressedChange"],
+                      ["open", "defaultOpen", "onOpenChange"],
+                      ["page", "defaultPage", "onPageChange"],
+                    ].map(([state, initial, callback]) => (
+                      <tr key={state}>
+                        <td>
+                          <code>{state}</code>
+                        </td>
+                        <td>
+                          <code>{initial}</code>
+                        </td>
+                        <td>
+                          <code>{callback}</code>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                Native onChange is still a React event handler on native fields.
+                The explicit callbacks receive the next value directly. Use
+                either controlled or default state, not both.
+              </p>
+              <h2>Customize without rebuilding</h2>
+              <Code
+                code={
+                  '<Button size="sm" variant="primary" leadingIcon={<LuPlus />} className={styles.action}>Create project</Button>\n<Popover label="Filters" triggerProps={{ size: "sm", leadingIcon: <LuSearch /> }}>Filter content</Popover>'
+                }
+              />
+              <p>
+                Icons are optional and caller-owned. Use sizes sm, md and lg for
+                standard controls. Native attributes and refs target the
+                documented control or container; each component page identifies
+                it. Edit shared CSS variables or local CSS Modules for other
+                styling.
+              </p>
+              <h2>Forms</h2>
+              <p>
+                Native fields support browser form submission and validation.
+                Named Switch and Dropdown submit via hidden inputs and support
+                uncontrolled form reset; use Checkbox or Select for native
+                required validation. NumberInput provides native onChange for
+                typing and onValueChange for both typing and step buttons.
+              </p>
+              <h2>Migration</h2>
+              <p>
+                Replace value callbacks named onChange with onValueChange,
+                boolean callbacks with onCheckedChange, overlay onClose with
+                onOpenChange, and pagination onChange with onPageChange.
+                Questionnaire answers becomes value. Accordion starts with
+                defaultValue containing expanded IDs. Input size is now visual;
+                use htmlSize for the native character count. Popover
+                triggerVariant becomes triggerProps.variant.
               </p>
             </>
           ) : page === "theming" ? (

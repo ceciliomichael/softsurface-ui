@@ -1,40 +1,22 @@
 "use client";
-import type { ReactNode } from "react";
-import { Dialog } from "../dialog/Dialog";
+import { cx } from "../../utilities/classes";
+import { Dialog, type DialogProps } from "../dialog/Dialog";
 import s from "./Drawer.module.css";
-export interface DrawerProps {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  children: ReactNode;
+export interface DrawerProps extends Omit<DialogProps, "hideClose" | "role"> {
   side?: "left" | "right";
-  actions?: ReactNode;
-  actionsAlign?: "start" | "center" | "end";
-  busy?: boolean;
 }
 export function Drawer({
-  open,
-  onClose,
-  title,
-  children,
   side = "right",
-  actions,
-  actionsAlign,
-  busy,
+  className,
+  closeOnBackdrop = true,
+  ...props
 }: DrawerProps) {
   return (
     <Dialog
-      open={open}
-      onClose={onClose}
-      title={title}
+      {...props}
       hideClose
-      closeOnBackdrop
-      actions={actions}
-      actionsAlign={actionsAlign}
-      busy={busy}
-      className={s.drawer + " " + s[side]}
-    >
-      {children}
-    </Dialog>
+      closeOnBackdrop={closeOnBackdrop}
+      className={cx(s.drawer, s[side], className)}
+    />
   );
 }

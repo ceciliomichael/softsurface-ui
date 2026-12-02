@@ -1,17 +1,24 @@
 import type { ReactNode } from "react";
+import { cx } from "../../utilities/classes";
+import type { RootProps } from "../../utilities/types";
 import s from "./Table.module.css";
+export interface TableProps extends RootProps<"table"> {
+  columns: ReactNode[];
+  children: ReactNode;
+  caption?: string;
+  wrapperClassName?: string;
+}
 export function Table({
   columns,
   children,
   caption,
-}: {
-  columns: ReactNode[];
-  children: ReactNode;
-  caption?: string;
-}) {
+  wrapperClassName,
+  className,
+  ...props
+}: TableProps) {
   return (
-    <div className={s.wrap}>
-      <table className={s.table}>
+    <div className={cx(s.wrap, wrapperClassName)}>
+      <table {...props} className={cx(s.table, className)}>
         {caption && <caption>{caption}</caption>}
         <thead>
           <tr>

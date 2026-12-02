@@ -36,3 +36,10 @@ export * from "./components/select/Select";
 export * from "./components/questionnaire/Questionnaire";
 export * from "./components/toggle/Toggle";
 export * from "./components/toggle-group/ToggleGroup";
+export type {
+  ControlSize,
+  Tone,
+  ValueState,
+  CheckedState,
+  OpenState,
+} from "./utilities/types";

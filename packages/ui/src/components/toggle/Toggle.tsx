@@ -1,17 +1,20 @@
 "use client";
 import { Button, IconButton, type ButtonProps } from "../button/Button";
 import { cx } from "../../utilities/classes";
+import { useControllableState } from "../../utilities/useControllableState";
 import s from "./Toggle.module.css";
 export interface ToggleProps
   extends Omit<ButtonProps, "variant" | "onClick" | "aria-pressed"> {
-  pressed: boolean;
-  onPressedChange: (pressed: boolean) => void;
+  pressed?: boolean;
+  defaultPressed?: boolean;
+  onPressedChange?: (pressed: boolean) => void;
   label?: string;
   iconOnly?: boolean;
   variant?: "ghost" | "outline";
 }
 export function Toggle({
-  pressed,
+  pressed: controlled,
+  defaultPressed = false,
   onPressedChange,
   label,
   iconOnly = false,
@@ -20,13 +23,18 @@ export function Toggle({
   children,
   ...props
 }: ToggleProps) {
+  const [pressed, setPressed] = useControllableState(
+    controlled,
+    defaultPressed,
+    onPressedChange,
+  );
   const shared = {
     ...props,
     variant:
       variant === "outline" ? ("secondary" as const) : ("ghost" as const),
     className: cx(s.toggle, className),
     "aria-pressed": pressed,
-    onClick: () => onPressedChange(!pressed),
+    onClick: () => setPressed(!pressed),
   };
   return iconOnly && label ? (
     <IconButton {...shared} label={label}>

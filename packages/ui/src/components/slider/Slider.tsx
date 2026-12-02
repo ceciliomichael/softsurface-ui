@@ -1,25 +1,36 @@
 "use client";
-import type { CSSProperties, InputHTMLAttributes } from "react";
+import { useRef, type CSSProperties } from "react";
+import { useMergedRef } from "../../utilities/useMergedRef";
+import { useFormReset } from "../../utilities/useFormReset";
+import type { ElementProps, ValueState } from "../../utilities/types";
+import { useControllableState } from "../../utilities/useControllableState";
 import s from "./Slider.module.css";
 export interface SliderProps
-  extends Omit<
-    InputHTMLAttributes<HTMLInputElement>,
-    "type" | "value" | "onChange"
-  > {
+  extends ElementProps<"input", "type" | "value" | "defaultValue">,
+    ValueState<number> {
   label: string;
-  value: number;
-  onChange: (value: number) => void;
 }
 export function Slider({
   label,
-  value,
+  value: controlled,
+  defaultValue,
+  onValueChange,
   onChange,
   min = 0,
   max = 100,
   step = 1,
   style,
+  ref,
   ...props
 }: SliderProps) {
+  const input = useRef<HTMLInputElement>(null);
+  const mergedRef = useMergedRef(input, ref);
+  const [value, setValue, reset] = useControllableState(
+    controlled,
+    defaultValue ?? Number(min),
+    onValueChange,
+  );
+  useFormReset(input, reset, props.form);
   const range = Number(max) - Number(min);
   const percent =
     range > 0
@@ -33,7 +44,8 @@ export function Slider({
       </span>
       <input
         {...props}
-        aria-label={label}
+        ref={mergedRef}
+        aria-label={props["aria-label"] ?? label}
         type="range"
         style={
           { ...style, "--slider-progress": `${percent}%` } as CSSProperties
@@ -42,7 +54,10 @@ export function Slider({
         max={max}
         step={step}
         value={value}
-        onChange={(e) => onChange(e.target.valueAsNumber)}
+        onChange={(e) => {
+          onChange?.(e);
+          setValue(e.currentTarget.valueAsNumber);
+        }}
       />
     </label>
   );

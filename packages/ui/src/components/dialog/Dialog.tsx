@@ -1,12 +1,16 @@
 "use client";
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { cx } from "../../utilities/classes";
+import type { RootProps, OpenState } from "../../utilities/types";
+import { useControllableState } from "../../utilities/useControllableState";
+import { useMergedRef } from "../../utilities/useMergedRef";
 import { IconButton } from "../button/Button";
 import { CloseIcon } from "../../utilities/CloseIcon";
 import s from "./Dialog.module.css";
 
-export interface DialogProps {
-  open: boolean;
-  onClose: () => void;
+export interface DialogProps
+  extends RootProps<"dialog", "open" | "onClose" | "title" | "role">,
+    OpenState {
   title: string;
   description?: string;
   children?: ReactNode;
@@ -20,8 +24,9 @@ export interface DialogProps {
 }
 
 export function Dialog({
-  open,
-  onClose,
+  open: controlled,
+  defaultOpen = false,
+  onOpenChange,
   title,
   description,
   children,
@@ -29,11 +34,24 @@ export function Dialog({
   actionsAlign = "end",
   busy = false,
   className,
+  ref: externalRef,
+  id: providedId,
+  onCancel,
+  onClick,
+  onPointerDown,
   role,
   hideClose = false,
   closeOnBackdrop = role !== "alertdialog",
+  ...props
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const mergedRef = useMergedRef(ref, externalRef);
+  const [open, setOpen] = useControllableState(
+    controlled,
+    defaultOpen,
+    onOpenChange,
+  );
+  const close = () => setOpen(false);
   const backdropPressed = useRef(false);
   const id = useId();
   useEffect(() => {
@@ -45,16 +63,29 @@ export function Dialog({
 
   return (
     <dialog
-      ref={ref}
-      className={[s.dialog, className].filter(Boolean).join(" ")}
+      {...props}
+      ref={mergedRef}
+      id={providedId}
+      className={cx(s.dialog, className)}
       role={role}
-      aria-labelledby={id}
-      aria-describedby={description ? id + "-desc" : undefined}
+      aria-labelledby={props["aria-labelledby"] ?? id}
+      aria-describedby={
+        [props["aria-describedby"], description ? id + "-desc" : undefined]
+          .filter(Boolean)
+          .join(" ") || undefined
+      }
+      onClose={() => {
+        if (open && !ref.current?.open) close();
+      }}
       onCancel={(e) => {
+        onCancel?.(e);
+        const prevented = e.defaultPrevented;
         e.preventDefault();
-        if (!busy) onClose();
+        if (!prevented && !busy) close();
       }}
       onPointerDown={(e) => {
+        onPointerDown?.(e);
+        if (e.defaultPrevented) return;
         const bounds = e.currentTarget.getBoundingClientRect();
         backdropPressed.current =
           e.target === e.currentTarget &&
@@ -64,6 +95,11 @@ export function Dialog({
             e.clientY >= bounds.bottom);
       }}
       onClick={(e) => {
+        onClick?.(e);
+        if (e.defaultPrevented) {
+          backdropPressed.current = false;
+          return;
+        }
         const bounds = e.currentTarget.getBoundingClientRect();
         const outside =
           e.target === e.currentTarget &&
@@ -72,7 +108,7 @@ export function Dialog({
             e.clientY < bounds.top ||
             e.clientY >= bounds.bottom);
         if (closeOnBackdrop && !busy && backdropPressed.current && outside) {
-          onClose();
+          close();
         }
         backdropPressed.current = false;
       }}
@@ -88,7 +124,7 @@ export function Dialog({
             size="sm"
             variant="ghost"
             disabled={busy}
-            onClick={onClose}
+            onClick={close}
           >
             <CloseIcon />
           </IconButton>

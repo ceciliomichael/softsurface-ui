@@ -25,7 +25,7 @@ function ToastPreview() {
       <Button onClick={() => setOpen(true)}>Show notification</Button>
       <Toast
         open={open}
-        onClose={() => setOpen(false)}
+        onOpenChange={setOpen}
         title="Changes saved"
         description="Your preferences have been updated."
       />
@@ -65,12 +65,12 @@ export const feedbackExamples: ComponentExample[] = [
     group: "Feedback",
     description:
       "Show a dismissible notification without interrupting the current task.",
-    code: '<Toast open={open} onClose={() => setOpen(false)} title="Changes saved" description="Preferences updated." />',
+    code: '<Toast open={open} onOpenChange={setOpen} title="Changes saved" description="Preferences updated." />',
     api: [
-      ["open", "boolean", "required"],
+      ["open / defaultOpen", "boolean", "false"],
       ["title", "string", "required"],
       ["description", "string", "optional"],
-      ["onClose", "() => void", "required"],
+      ["onOpenChange", "(open: boolean) => void", "optional"],
       ["duration", "number (milliseconds; 0 keeps it visible)", "0"],
     ],
     Preview: ToastPreview,

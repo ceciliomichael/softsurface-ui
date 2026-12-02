@@ -117,7 +117,7 @@ export default function App() {
         </nav>
         <div className="sidebar-bottom">
           <Separator />
-          <Switch label="Dark mode" checked={dark} onChange={theme} />
+          <Switch label="Dark mode" checked={dark} onCheckedChange={theme} />
           <div className="profile">
             <Avatar name="Alex Morgan" />
             <div>
@@ -278,7 +278,9 @@ export default function App() {
         title={toast}
         description="Your demo workspace has been updated."
         duration={4000}
-        onClose={() => setToast("")}
+        onOpenChange={(open) => {
+          if (!open) setToast("");
+        }}
       />
     </div>
   );

@@ -9,7 +9,7 @@ function TabsPreview() {
       <Tabs
         label="Project views"
         value={value}
-        onChange={setValue}
+        onValueChange={setValue}
         items={[
           {
             value: "overview",
@@ -46,7 +46,7 @@ function PaginationPreview() {
   const [page, setPage] = useState(3);
   return (
     <div className="example-stack">
-      <Pagination page={page} totalPages={12} onChange={setPage} />
+      <Pagination page={page} totalPages={12} onPageChange={setPage} />
       <small>Page {page} of 12</small>
     </div>
   );
@@ -58,12 +58,12 @@ export const navigationExamples: ComponentExample[] = [
     group: "Navigation",
     description:
       "Switch between related content panels with raised segmented tabs and keyboard navigation.",
-    code: '<Tabs label="Project" value={value} onChange={setValue} items={[\n  { value: "overview", label: "Overview", content: <p>Overview content</p> },\n  { value: "settings", label: "Settings", content: <p>Settings content</p> },\n]} />',
+    code: '<Tabs label="Project" defaultValue="overview" items={[\n  { value: "overview", label: "Overview", content: <p>Overview content</p> },\n  { value: "settings", label: "Settings", content: <p>Settings content</p> },\n]} />',
     api: [
       ["label", "string", "required"],
-      ["value", "string", "required"],
+      ["value / defaultValue", "string", "optional"],
       ["items", "TabItem[]", "required"],
-      ["onChange", "(value: string) => void", "required"],
+      ["onValueChange", "(value: string) => void", "optional"],
     ],
     Preview: TabsPreview,
   },
@@ -86,11 +86,11 @@ export const navigationExamples: ComponentExample[] = [
     group: "Navigation",
     description:
       "Navigate large result sets with bounded page controls and compact ellipses.",
-    code: "<Pagination page={page} totalPages={12} onChange={setPage} />",
+    code: "<Pagination defaultPage={1} totalPages={12} />",
     api: [
-      ["page", "number", "required"],
+      ["page / defaultPage", "number", "1"],
       ["totalPages", "number", "required"],
-      ["onChange", "(page: number) => void", "required"],
+      ["onPageChange", "(page: number) => void", "optional"],
     ],
     Preview: PaginationPreview,
   },

@@ -24,12 +24,12 @@ function AvatarPreview() {
 function AccordionPreview() {
   return (
     <Accordion
+      defaultValue={["first"]}
       items={[
         {
           id: "first",
           title: "What is Soft Surface?",
           content: "A reusable React component library built with CSS Modules.",
-          defaultOpen: true,
         },
         {
           id: "second",
@@ -153,7 +153,11 @@ export const displayExamples: ComponentExample[] = [
     description:
       "Reveal or collapse related content with animated panels and accessible disclosure buttons.",
     code: '<Accordion items={[{ id: "faq", title: "What is Soft Surface?", content: "A reusable UI library." }]} />',
-    api: [["items", "AccordionItem[]", "required"]],
+    api: [
+      ["items", "AccordionItem[]", "required"],
+      ["value / defaultValue", "string[]", "[]"],
+      ["onValueChange", "(value: string[]) => void", "optional"],
+    ],
     Preview: AccordionPreview,
   },
   {

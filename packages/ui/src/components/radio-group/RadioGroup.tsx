@@ -1,35 +1,48 @@
 "use client";
 import { useId } from "react";
+import { cx } from "../../utilities/classes";
+import type { RootProps, ValueState } from "../../utilities/types";
 import s from "./RadioGroup.module.css";
 export interface RadioOption {
   value: string;
   label: string;
   disabled?: boolean;
 }
-export interface RadioGroupProps {
+export interface RadioGroupProps
+  extends RootProps<"fieldset", "onChange">,
+    ValueState<string> {
   label: string;
-  value: string;
   options: RadioOption[];
-  onChange: (value: string) => void;
   name?: string;
   description?: string;
   disabled?: boolean;
 }
 export function RadioGroup({
   label,
-  value,
+  value: controlled,
+  defaultValue = "",
   options,
-  onChange,
+  onValueChange,
   name,
   description,
   disabled,
+  className,
+  ...props
 }: RadioGroupProps) {
   const id = useId();
   return (
     <fieldset
-      className={s.group}
+      {...props}
+      className={cx(s.group, className)}
       disabled={disabled}
-      aria-describedby={description ? id + "-description" : undefined}
+      aria-describedby={
+        [
+          props["aria-describedby"],
+          description ? id + "-description" : undefined,
+        ]
+          .filter(Boolean)
+          .join(" ") || undefined
+      }
     >
       <legend>{label}</legend>
       {description && (
@@ -43,9 +56,16 @@ export function RadioGroup({
             type="radio"
             name={name ?? id}
             value={option.value}
-            checked={value === option.value}
+            checked={
+              controlled === undefined ? undefined : controlled === option.value
+            }
+            defaultChecked={
+              controlled === undefined
+                ? defaultValue === option.value
+                : undefined
+            }
             disabled={option.disabled}
-            onChange={() => onChange(option.value)}
+            onChange={() => onValueChange?.(option.value)}
           />
           {option.label}
         </label>

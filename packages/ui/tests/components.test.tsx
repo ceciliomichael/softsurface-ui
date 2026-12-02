@@ -18,7 +18,9 @@ describe("interactive controls", () => {
   });
   it("reports controlled switch changes", async () => {
     const change = vi.fn();
-    render(<Switch label="Notifications" checked={false} onChange={change} />);
+    render(
+      <Switch label="Notifications" checked={false} onCheckedChange={change} />,
+    );
     await userEvent.click(screen.getByRole("switch"));
     expect(change).toHaveBeenCalledWith(true);
   });
@@ -26,12 +28,12 @@ describe("interactive controls", () => {
     const change = vi.fn();
     render(
       <>
-        <Switch label="Enabled" checked={true} onChange={change} />
+        <Switch label="Enabled" checked={true} onCheckedChange={change} />
         <Switch
           label="Unavailable"
           checked={false}
           disabled
-          onChange={change}
+          onCheckedChange={change}
         />
       </>,
     );
@@ -50,7 +52,7 @@ describe("interactive controls", () => {
       <Dropdown
         label="Environment"
         value="a"
-        onChange={change}
+        onValueChange={change}
         options={[
           { value: "a", label: "A" },
           { value: "b", label: "B", disabled: true },
@@ -72,7 +74,7 @@ describe("interactive controls", () => {
       <Dropdown
         label="Environment"
         value="a"
-        onChange={change}
+        onValueChange={change}
         options={[{ value: "a", label: "A" }]}
       />,
     );

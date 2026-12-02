@@ -1,5 +1,7 @@
+import { cx } from "../../utilities/classes";
+import type { RootProps } from "../../utilities/types";
 import s from "./Progress.module.css";
-export interface ProgressProps {
+export interface ProgressProps extends RootProps<"div"> {
   value: number;
   max?: number;
   label: string;
@@ -10,11 +12,13 @@ export function Progress({
   max = 100,
   label,
   showValue = true,
+  className,
+  ...props
 }: ProgressProps) {
   const limit = Math.max(1, max);
   const current = Math.max(0, Math.min(limit, value));
   return (
-    <div className={s.root}>
+    <div {...props} className={cx(s.root, className)}>
       <div className={s.label}>
         <span>{label}</span>
         {showValue && <span>{Math.round((current / limit) * 100)}%</span>}

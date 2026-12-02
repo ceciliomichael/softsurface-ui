@@ -2,6 +2,9 @@
 import { useId } from "react";
 import { Checkbox } from "../checkbox/Checkbox";
 import { RadioGroup, type RadioOption } from "../radio-group/RadioGroup";
+import { cx } from "../../utilities/classes";
+import type { RootProps, ValueState } from "../../utilities/types";
+import { useControllableState } from "../../utilities/useControllableState";
 import s from "./Questionnaire.module.css";
 
 export interface Question {
@@ -13,10 +16,10 @@ export interface Question {
   disabled?: boolean;
 }
 export type QuestionnaireAnswers = Record<string, string | string[]>;
-export interface QuestionnaireProps {
+export interface QuestionnaireProps
+  extends RootProps<"div", "onChange">,
+    ValueState<QuestionnaireAnswers> {
   questions: Question[];
-  answers: QuestionnaireAnswers;
-  onChange: (answers: QuestionnaireAnswers) => void;
   disabled?: boolean;
 }
 
@@ -43,7 +46,7 @@ function QuestionField({
           value={typeof answer === "string" ? answer : ""}
           options={question.options}
           disabled={inactive}
-          onChange={onChange}
+          onValueChange={onChange}
         />
       ) : (
         <fieldset
@@ -63,7 +66,7 @@ function QuestionField({
               label={option.label}
               checked={choices.includes(option.value)}
               disabled={option.disabled || inactive}
-              onChange={(checked) =>
+              onCheckedChange={(checked) =>
                 onChange(
                   checked
                     ? [...choices, option.value]
@@ -79,19 +82,29 @@ function QuestionField({
 }
 export function Questionnaire({
   questions,
-  answers,
-  onChange,
+  value: controlled,
+  defaultValue = {},
+  onValueChange,
   disabled,
+  className,
+  ...props
 }: QuestionnaireProps) {
+  const [answers, setAnswers] = useControllableState(
+    controlled,
+    defaultValue,
+    onValueChange,
+  );
   return (
-    <div className={s.root}>
+    <div {...props} className={cx(s.root, className)}>
       {questions.map((question) => (
         <QuestionField
           key={question.id}
           question={question}
           answer={answers[question.id]}
           disabled={disabled}
-          onChange={(answer) => onChange({ ...answers, [question.id]: answer })}
+          onChange={(answer) =>
+            setAnswers({ ...answers, [question.id]: answer })
+          }
         />
       ))}
     </div>

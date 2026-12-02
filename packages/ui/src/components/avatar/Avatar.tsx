@@ -1,12 +1,20 @@
 "use client";
 import { useState } from "react";
+import { cx } from "../../utilities/classes";
+import type { RootProps, ControlSize } from "../../utilities/types";
 import s from "./Avatar.module.css";
-export interface AvatarProps {
+export interface AvatarProps extends RootProps<"span"> {
   name: string;
   src?: string;
-  size?: "sm" | "md" | "lg";
+  size?: ControlSize;
 }
-export function Avatar({ name, src, size = "md" }: AvatarProps) {
+export function Avatar({
+  name,
+  src,
+  size = "md",
+  className,
+  ...props
+}: AvatarProps) {
   const [failed, setFailed] = useState<string>();
   const initials =
     name
@@ -16,7 +24,12 @@ export function Avatar({ name, src, size = "md" }: AvatarProps) {
       .map((part) => Array.from(part)[0]?.toUpperCase())
       .join("") || "?";
   return (
-    <span role="img" aria-label={name} className={s.avatar + " " + s[size]}>
+    <span
+      {...props}
+      role="img"
+      aria-label={props["aria-label"] ?? name}
+      className={cx(s.avatar, s[size], className)}
+    >
       {src && failed !== src ? (
         <img src={src} alt="" onError={() => setFailed(src)} />
       ) : (

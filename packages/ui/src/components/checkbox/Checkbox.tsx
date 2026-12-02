@@ -1,19 +1,26 @@
 "use client";
-import type { InputHTMLAttributes } from "react";
+import type { ElementProps } from "../../utilities/types";
 import s from "./Checkbox.module.css";
-export interface CheckboxProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "onChange"> {
+export interface CheckboxProps extends ElementProps<"input", "type"> {
   label: string;
-  onChange?: (checked: boolean) => void;
+  onCheckedChange?: (checked: boolean) => void;
 }
-export function Checkbox({ label, onChange, ...props }: CheckboxProps) {
+export function Checkbox({
+  label,
+  onChange,
+  onCheckedChange,
+  ...props
+}: CheckboxProps) {
   return (
     <label className={s.label}>
       <span className={s.control}>
         <input
           {...props}
           type="checkbox"
-          onChange={(e) => onChange?.(e.target.checked)}
+          onChange={(e) => {
+            onChange?.(e);
+            onCheckedChange?.(e.currentTarget.checked);
+          }}
         />
         <span className={s.surface} aria-hidden="true">
           <svg

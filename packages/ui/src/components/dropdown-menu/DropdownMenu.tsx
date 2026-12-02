@@ -1,6 +1,17 @@
 "use client";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Button } from "../button/Button";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { cx } from "../../utilities/classes";
+import type { RootProps, OpenState } from "../../utilities/types";
+import { useControllableState } from "../../utilities/useControllableState";
+import { useMergedRef } from "../../utilities/useMergedRef";
+import { Button, IconButton, type ButtonProps } from "../button/Button";
 import { Chevron } from "../../utilities/Chevron";
 import s from "./DropdownMenu.module.css";
 export interface MenuItem {
@@ -9,24 +20,54 @@ export interface MenuItem {
   onSelect: () => void;
   disabled?: boolean;
   danger?: boolean;
+  icon?: ReactNode;
 }
-export interface DropdownMenuProps {
+export interface DropdownMenuProps
+  extends RootProps<"div", "onChange">,
+    OpenState {
   label: string;
   items: MenuItem[];
+  disabled?: boolean;
+  triggerContent?: ReactNode;
+  iconOnly?: boolean;
+  triggerProps?: Omit<ButtonProps, "children" | "ref" | "onClick">;
+  align?: "start" | "end";
 }
-export function DropdownMenu({ label, items }: DropdownMenuProps) {
+export function DropdownMenu({
+  label,
+  items,
+  open: controlled,
+  defaultOpen = false,
+  onOpenChange,
+  disabled,
+  triggerContent,
+  iconOnly = false,
+  triggerProps,
+  align = "start",
+  className,
+  ref,
+  onBlur,
+  ...props
+}: DropdownMenuProps) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
+  const mergedRef = useMergedRef(root, ref);
   const trigger = useRef<HTMLButtonElement>(null);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
+  const [open, setOpen] = useControllableState(
+    controlled,
+    defaultOpen,
+    onOpenChange,
+  );
+  const [active, setActive] = useState(() =>
+    items.findIndex((item) => !item.disabled),
+  );
   function show(last = false) {
     let index = last ? items.length - 1 : 0;
     const step = last ? -1 : 1;
     while (index >= 0 && index < items.length && items[index].disabled)
       index += step;
-    if (index < 0 || index >= items.length) return;
+    if (disabled || index < 0 || index >= items.length) return;
     setActive(index);
     setOpen(true);
   }
@@ -35,8 +76,9 @@ export function DropdownMenu({ label, items }: DropdownMenuProps) {
     trigger.current?.focus();
   }
   useEffect(() => {
-    if (open && active >= 0) refs.current[active]?.focus();
-  }, [open, active]);
+    if (open && !disabled && !triggerProps?.disabled && active >= 0)
+      refs.current[active]?.focus();
+  }, [open, active, disabled, triggerProps?.disabled]);
   useEffect(() => {
     if (!open) return;
     const dismiss = (e: PointerEvent) => {
@@ -44,7 +86,7 @@ export function DropdownMenu({ label, items }: DropdownMenuProps) {
     };
     document.addEventListener("pointerdown", dismiss);
     return () => document.removeEventListener("pointerdown", dismiss);
-  }, [open]);
+  }, [open, setOpen]);
   function key(e: KeyboardEvent) {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -67,41 +109,67 @@ export function DropdownMenu({ label, items }: DropdownMenuProps) {
       }
     }
   }
+  const iconTrigger = iconOnly && triggerContent != null;
+  const buttonProps: ButtonProps = {
+    ...triggerProps,
+    ref: trigger,
+    "aria-label": triggerProps?.["aria-label"] ?? label,
+    "aria-haspopup": "menu",
+    "aria-expanded": open && !disabled,
+    "aria-controls": open && !disabled ? id : undefined,
+    disabled:
+      disabled ||
+      triggerProps?.disabled ||
+      !items.some((item) => !item.disabled),
+    onClick: () => {
+      if (open) close();
+      else show();
+    },
+    onKeyDown: (e) => {
+      triggerProps?.onKeyDown?.(e);
+      if (e.defaultPrevented) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        show(e.key === "ArrowUp");
+      }
+    },
+  };
   return (
     <div
-      ref={root}
-      className={s.root}
+      {...props}
+      ref={mergedRef}
+      className={cx(s.root, className)}
       onBlur={(e) => {
+        onBlur?.(e);
+        if (e.defaultPrevented) return;
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))
           setOpen(false);
       }}
     >
-      <Button
-        ref={trigger}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        disabled={!items.some((item) => !item.disabled)}
-        onClick={() => (open ? close() : show())}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-            e.preventDefault();
-            show(e.key === "ArrowUp");
-          }
-        }}
-      >
-        <span className={s.label} title={label}>
-          {label}
-        </span>
-        <Chevron className={s.chevron} />
-      </Button>
-      {open && (
+      {iconTrigger ? (
+        <IconButton {...buttonProps} label={label}>
+          {triggerContent}
+        </IconButton>
+      ) : (
+        <Button {...buttonProps}>
+          {triggerContent ?? (
+            <>
+              <span className={s.label} title={label}>
+                {label}
+              </span>
+              <Chevron className={s.chevron} />
+            </>
+          )}
+        </Button>
+      )}
+      {open && !disabled && !triggerProps?.disabled && (
         <div
           id={id}
           role="menu"
           aria-label={label}
           onKeyDown={key}
           className={s.menu}
+          data-align={align}
         >
           {items.map((item, i) => (
             <button
@@ -120,6 +188,11 @@ export function DropdownMenu({ label, items }: DropdownMenuProps) {
                 item.onSelect();
               }}
             >
+              {item.icon && (
+                <span className={s.icon} aria-hidden="true">
+                  {item.icon}
+                </span>
+              )}
               <span className={s.label} title={item.label}>
                 {item.label}
               </span>

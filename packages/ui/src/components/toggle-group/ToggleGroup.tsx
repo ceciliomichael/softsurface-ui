@@ -1,5 +1,8 @@
 "use client";
 import type { ReactNode } from "react";
+import { cx } from "../../utilities/classes";
+import type { RootProps, ValueState, ControlSize } from "../../utilities/types";
+import { useControllableState } from "../../utilities/useControllableState";
 import { Toggle } from "../toggle/Toggle";
 import s from "./ToggleGroup.module.css";
 export interface ToggleGroupItem {
@@ -8,23 +11,19 @@ export interface ToggleGroupItem {
   icon?: ReactNode;
   disabled?: boolean;
 }
-interface ToggleGroupBase {
+interface ToggleGroupBase extends RootProps<"div", "onChange"> {
   label: string;
   items: ToggleGroupItem[];
   disabled?: boolean;
   orientation?: "horizontal" | "vertical";
-  size?: "sm" | "md" | "lg";
+  size?: ControlSize;
   iconOnly?: boolean;
   variant?: "ghost" | "outline";
 }
 export type ToggleGroupProps = ToggleGroupBase &
   (
-    | {
-        type?: "single";
-        value: string | null;
-        onChange: (value: string | null) => void;
-      }
-    | { type: "multiple"; value: string[]; onChange: (value: string[]) => void }
+    | ({ type?: "single" } & ValueState<string | null>)
+    | ({ type: "multiple" } & ValueState<string[]>)
   );
 export function ToggleGroup(props: ToggleGroupProps) {
   const {
@@ -35,19 +34,35 @@ export function ToggleGroup(props: ToggleGroupProps) {
     size = "md",
     iconOnly = false,
     variant = "ghost",
+    className,
+    type,
+    value: controlled,
+    defaultValue,
+    onValueChange,
+    ...rootProps
   } = props;
+  const [value, setValue] = useControllableState<string | null | string[]>(
+    controlled,
+    defaultValue ?? (type === "multiple" ? [] : null),
+    (next) => {
+      if (props.type === "multiple" && Array.isArray(next))
+        props.onValueChange?.(next);
+      else if (props.type !== "multiple" && !Array.isArray(next))
+        props.onValueChange?.(next);
+    },
+  );
   return (
     <div
+      {...rootProps}
       role="group"
-      aria-label={label}
-      className={s.group}
+      aria-label={rootProps["aria-label"] ?? label}
+      className={cx(s.group, className)}
       data-orientation={orientation}
     >
       {items.map((item) => {
-        const pressed =
-          props.type === "multiple"
-            ? props.value.includes(item.value)
-            : props.value === item.value;
+        const pressed = Array.isArray(value)
+          ? value.includes(item.value)
+          : value === item.value;
         return (
           <Toggle
             key={item.value}
@@ -58,13 +73,13 @@ export function ToggleGroup(props: ToggleGroupProps) {
             variant={variant}
             disabled={disabled || item.disabled}
             onPressedChange={(next) => {
-              if (props.type === "multiple")
-                props.onChange(
+              if (Array.isArray(value))
+                setValue(
                   next
-                    ? [...props.value, item.value]
-                    : props.value.filter((value) => value !== item.value),
+                    ? [...value, item.value]
+                    : value.filter((v) => v !== item.value),
                 );
-              else props.onChange(next ? item.value : null);
+              else setValue(next ? item.value : null);
             }}
           >
             {item.icon}
