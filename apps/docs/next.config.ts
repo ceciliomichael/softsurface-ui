@@ -1,3 +1,10 @@
 import type { NextConfig } from "next";
-const config: NextConfig = {};
-export default config;
+
+const nextConfig: NextConfig = {
+  /* config options here */
+  cacheComponents: true,
+  partialPrefetching: true,
+  reactCompiler: true,
+};
+
+export default nextConfig;

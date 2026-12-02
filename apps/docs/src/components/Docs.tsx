@@ -228,7 +228,7 @@ export default function Docs() {
               <h2>Build and pack</h2>
               <Code
                 code={
-                  "pnpm --filter @softsurface/ui build\ncd packages/ui\npnpm pack"
+                  "pnpm --filter @softsurface/ui build\ncd packages/ui\nnpm pack"
                 }
               />
               <h2>Install into another application</h2>
