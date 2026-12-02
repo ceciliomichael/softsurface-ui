@@ -3,7 +3,7 @@ import { loadRegistry, resolveFiles } from "../lib/registry.mjs";
 import { openProject, inspectFiles, installFiles } from "../lib/project.mjs";
 
 const help =
-  "Usage: softsurface init | list | add <names...> [--all] [--overwrite] | diff [names...] | update [names...] [--overwrite]";
+  "Usage: softsurface-ui init | list | add <names...> [--all] [--overwrite] | diff [names...] | update [names...] [--overwrite]";
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (!command || command === "--help" || command === "help") {
@@ -69,6 +69,6 @@ async function main() {
     );
 }
 main().catch((error) => {
-  console.error("Soft Surface: " + error.message);
+  console.error("SoftSurfaceUI: " + error.message);
   process.exitCode = 1;
 });

@@ -7,7 +7,9 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { loadRegistry, resolveFiles } from "../lib/registry.mjs";
 
-const cli = fileURLToPath(new URL("../bin/softsurface.mjs", import.meta.url));
+const cli = fileURLToPath(
+  new URL("../bin/softsurface-ui.mjs", import.meta.url),
+);
 const generator = fileURLToPath(
   new URL("../scripts/build-registry.mjs", import.meta.url),
 );

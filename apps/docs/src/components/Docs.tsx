@@ -288,7 +288,9 @@ export default function Docs() {
               />
               <h2>Installation</h2>
               <Code
-                code={"npx softsurface@latest add " + (usage?.ids || item.id)}
+                code={
+                  "npx softsurface-ui@latest add " + (usage?.ids || item.id)
+                }
               />
               {usage?.hasIcons && (
                 <p className="note">
@@ -346,9 +348,9 @@ export default function Docs() {
                 project.
               </p>
               <h2>Initialize</h2>
-              <Code code="npx softsurface@latest init" />
+              <Code code="npx softsurface-ui@latest init" />
               <h2>Add components</h2>
-              <Code code="npx softsurface@latest add button input switch" />
+              <Code code="npx softsurface-ui@latest add button input switch" />
               <h2>Import styles and components</h2>
               <Code
                 code={

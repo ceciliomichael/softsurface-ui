@@ -1,10 +1,10 @@
 {
-  "name": "softsurface",
+  "name": "softsurface-ui",
   "version": "0.1.0",
   "description": "Copy editable Soft Surface React components into your project",
   "type": "module",
   "bin": {
-    "softsurface": "bin/softsurface.mjs"
+    "softsurface-ui": "bin/softsurface-ui.mjs"
   },
   "files": [
     "bin",

@@ -45,7 +45,7 @@ export async function openProject(cwd, initialize = false) {
     throw new Error("Run inside a React project with package.json.");
   const configPath = await safePath(root, configName);
   const raw = await readOptional(configPath);
-  if (!raw && !initialize) throw new Error("Run softsurface init first.");
+  if (!raw && !initialize) throw new Error("Run softsurface-ui init first.");
   const config = raw
     ? JSON.parse(raw)
     : { version: 1, directory: "src/components/ui", installed: [], hashes: {} };

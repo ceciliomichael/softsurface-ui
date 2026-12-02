@@ -1,5 +1,5 @@
 {
-  "name": "softsurface",
+  "name": "softsurface-ui-workspace",
   "private": true,
   "packageManager": "pnpm@12.23.0",
   "scripts": {
@@ -7,7 +7,7 @@
     "playground": "pnpm --filter @softsurface/playground dev",
     "build": "pnpm registry && pnpm --filter @softsurface/docs build && pnpm --filter @softsurface/playground build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm --filter @softsurface/source test && pnpm --filter softsurface test",
+    "test": "pnpm --filter @softsurface/source test && pnpm --filter softsurface-ui test",
     "format": "biome format --write .",
     "registry": "node packages/cli/scripts/build-registry.mjs"
   },

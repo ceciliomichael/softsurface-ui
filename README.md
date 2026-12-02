@@ -17,8 +17,8 @@ The CLI copies the source into your project rather than making you depend on a c
 The CLI is designed for React TypeScript projects using Node.js 20 or newer. Once the npm package is published, install components with:
 
 ```sh
-npx softsurface@latest init
-npx softsurface@latest add button input switch
+npx softsurface-ui@latest init
+npx softsurface-ui@latest add button input switch
 ```
 
 Import the tokens once in your app entry point or root layout:
@@ -142,7 +142,11 @@ npm pack --dry-run
 npm publish
 ```
 
-Use a minor version for new compatible features and a major version for breaking changes. Users can run `npx softsurface@latest update` to bring unmodified local files up to date.
+Use a minor version for new compatible features and a major version for breaking changes. Users can run `npx softsurface-ui@latest update` to bring unmodified local files up to date.
+
+## AI coding agents
+
+Give your coding agent [docs/llms.txt](docs/llms.txt) for installation commands, component imports, API conventions, customization and safe updates. The guide uses the current CLI name, `softsurface-ui`; existing projects retain their `softsurface.json` configuration.
 
 ## Project status
 

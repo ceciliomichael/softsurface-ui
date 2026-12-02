@@ -1,13 +1,13 @@
-# Soft Surface CLI
+# SoftSurfaceUI CLI
 
 Copy editable React TSX and CSS Modules into an existing React TypeScript project. Node 20+ required.
 
 ```sh
-npx softsurface@latest init
-npx softsurface@latest add button input switch
-npx softsurface@latest list
-npx softsurface@latest diff
-npx softsurface@latest update
+npx softsurface-ui@latest init
+npx softsurface-ui@latest add button input switch
+npx softsurface-ui@latest list
+npx softsurface-ui@latest diff
+npx softsurface-ui@latest update
 ```
 
 The default directory is `src/components/ui`. Import its `styles/tokens.css` once in the application entry point. Import components directly from the copied `components/<name>/<Component>.tsx` files. React and CSS Modules are provided by the host project. No runtime Soft Surface package or icon dependency is required. Customize the local source freely.
