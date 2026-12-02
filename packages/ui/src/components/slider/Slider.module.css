@@ -19,10 +19,24 @@
   margin: 0;
   accent-color: var(--ss-text);
   cursor: pointer;
-  transition: accent-color var(--ss-motion);
 }
-.group:hover input:not(:disabled) {
-  accent-color: var(--ss-muted);
+.group input::-webkit-slider-thumb {
+  cursor: grab;
+}
+.group input:not(:disabled)::-webkit-slider-thumb:hover {
+  filter: brightness(0.8);
+}
+.group input::-moz-range-thumb {
+  cursor: grab;
+}
+.group input:not(:disabled)::-moz-range-thumb:hover {
+  filter: brightness(0.8);
+}
+.group input:disabled::-webkit-slider-thumb {
+  cursor: not-allowed;
+}
+.group input:disabled::-moz-range-thumb {
+  cursor: not-allowed;
 }
 .group input:focus-visible {
   outline: 2px solid var(--ss-focus);
