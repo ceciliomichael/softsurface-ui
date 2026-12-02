@@ -1,3 +1,4 @@
+import { Chevron } from "../../utilities/Chevron";
 import s from "./Breadcrumb.module.css";
 export interface BreadcrumbItem {
   label: string;
@@ -15,11 +16,7 @@ export function Breadcrumb({
       <ol>
         {items.map((item, i) => (
           <li key={i}>
-            {i > 0 && (
-              <span aria-hidden="true" className={s.separator}>
-                /
-              </span>
-            )}
+            {i > 0 && <Chevron className={s.separator} />}
             {i === items.length - 1 ? (
               <span aria-current="page">{item.label}</span>
             ) : item.href ? (

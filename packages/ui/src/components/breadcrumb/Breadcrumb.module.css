@@ -34,6 +34,9 @@
 }
 .separator {
   opacity: 0.6;
+  width: 14px;
+  height: 14px;
+  transform: rotate(-90deg);
 }
 
 .nav li {
@@ -48,4 +51,8 @@
 }
 .separator {
   flex: none;
+}
+
+.separator:dir(rtl) {
+  transform: rotate(90deg);
 }
