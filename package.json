@@ -1,0 +1,17 @@
+{
+  "name": "softsurface",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "dev": "pnpm --filter @softsurface/docs dev",
+    "playground": "pnpm --filter @softsurface/playground dev",
+    "build": "pnpm --filter @softsurface/ui build && pnpm --filter @softsurface/docs build && pnpm --filter @softsurface/playground build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @softsurface/ui test",
+    "format": "biome format --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.2",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,35 @@
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
+.anchor {
+  display: inline-flex;
+}
+.anchor:focus-visible {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: 2px;
+}
+.tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  white-space: nowrap;
+  max-width: 240px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--ss-panel);
+  color: var(--ss-text);
+  box-shadow: var(--ss-floating-shadow);
+  font: 12px var(--ss-font);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity var(--ss-motion);
+  pointer-events: none;
+}
+.wrap:hover .tip,
+.wrap:focus-within .tip {
+  visibility: visible;
+  opacity: 1;
+}

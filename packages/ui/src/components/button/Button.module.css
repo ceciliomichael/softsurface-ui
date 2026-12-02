@@ -1,0 +1,73 @@
+.button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--ss-control-radius);
+  font: 550 13px var(--ss-font);
+  color: var(--ss-text);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background var(--ss-motion),
+    box-shadow var(--ss-motion);
+}
+.sm {
+  padding: 6px 10px;
+  min-height: 30px;
+}
+.md {
+  padding: 9px 13px;
+  min-height: 36px;
+}
+.lg {
+  padding: 12px 18px;
+  min-height: 44px;
+}
+.primary {
+  background: var(--ss-text);
+  color: var(--ss-bg);
+  box-shadow: var(--ss-field-shadow);
+}
+.primary:hover:not(:disabled) {
+  background: var(--ss-muted);
+}
+.secondary {
+  background: var(--ss-panel);
+  box-shadow: var(--ss-field-shadow);
+}
+.secondary:hover:not(:disabled) {
+  background: var(--ss-hover);
+  box-shadow: var(--ss-hover-shadow);
+}
+.ghost {
+  background: transparent;
+  color: var(--ss-muted);
+}
+.ghost:hover:not(:disabled) {
+  background: var(--ss-hover);
+  color: var(--ss-text);
+}
+.destructive {
+  background: var(--ss-red-bg);
+  color: var(--ss-red);
+  box-shadow: var(--ss-field-shadow);
+}
+.destructive:hover:not(:disabled) {
+  box-shadow: var(--ss-hover-shadow);
+}
+.button:focus-visible {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: 2px;
+}
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.icon {
+  aspect-ratio: 1;
+  padding: 0;
+  flex: none;
+}

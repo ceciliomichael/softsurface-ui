@@ -1,0 +1,21 @@
+{
+  "name": "@softsurface/playground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 3101",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@softsurface/ui": "workspace:*",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "vite": "^7",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5"
+  }
+}

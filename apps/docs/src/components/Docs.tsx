@@ -1,0 +1,386 @@
+"use client";
+import { useEffect, useState } from "react";
+import { Button, IconButton, Input, Card, Badge } from "@softsurface/ui";
+import {
+  LuSun,
+  LuMoon,
+  LuCopy,
+  LuCheck,
+  LuMenu,
+  LuLayers,
+  LuArrowRight,
+} from "react-icons/lu";
+import { examples, Example } from "./examples";
+const foundations = [
+  { id: "introduction", name: "Introduction" },
+  { id: "installation", name: "Installation" },
+  { id: "theming", name: "Theming" },
+  { id: "elevation", name: "Elevation" },
+];
+const groups = [...new Set(examples.map((e) => e.group))];
+function Code({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="code">
+      <IconButton
+        label={copied ? "Copied" : "Copy code"}
+        variant="ghost"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(code);
+            setCopied(true);
+          } catch {
+            setCopied(false);
+          }
+        }}
+      >
+        {copied ? <LuCheck /> : <LuCopy />}
+      </IconButton>
+      <pre>{code}</pre>
+    </div>
+  );
+}
+export default function Docs() {
+  const [page, setPage] = useState("introduction");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<"preview" | "code">("preview");
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    const update = () => {
+      const id = location.hash.slice(1);
+      setPage(
+        [...foundations, ...examples].some((e) => e.id === id)
+          ? id
+          : "introduction",
+      );
+      setTab("preview");
+    };
+    update();
+    window.addEventListener("hashchange", update);
+    const saved = localStorage.getItem("softsurface-theme");
+    if (saved === "dark") {
+      setTheme("dark");
+      document.documentElement.dataset.theme = "dark";
+    }
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  function toggle() {
+    const next = theme === "light" ? "dark" : "light";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("softsurface-theme", next);
+  }
+  const item = examples.find((e) => e.id === page);
+  const link = (id: string, name: string) => (
+    <a
+      key={id}
+      href={"#" + id}
+      aria-current={page === id ? "page" : undefined}
+      onClick={() => {
+        setMobile(false);
+        setPage(id);
+        setTab("preview");
+        window.scrollTo(0, 0);
+      }}
+    >
+      {name}
+    </a>
+  );
+  return (
+    <>
+      <header className="topbar">
+        <div className="brand">
+          <IconButton
+            label="Toggle navigation"
+            className="mobile-toggle"
+            variant="ghost"
+            onClick={() => setMobile(!mobile)}
+          >
+            <LuMenu />
+          </IconButton>
+          <a href="#introduction">
+            <LuLayers size={22} />
+            <strong>Soft Surface</strong>
+          </a>
+          <Badge>v0.1</Badge>
+        </div>
+        <div className="top-actions">
+          <span>React UI library</span>
+          <IconButton
+            label="Toggle color theme"
+            variant="ghost"
+            onClick={toggle}
+          >
+            {theme === "light" ? <LuMoon /> : <LuSun />}
+          </IconButton>
+        </div>
+      </header>
+      <div className="layout">
+        <aside className={"sidebar " + (mobile ? "open" : "")}>
+          <Input
+            aria-label="Find component"
+            placeholder="Find a component..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <nav>
+            <h3>Getting started</h3>
+            {foundations
+              .filter((e) => e.name.toLowerCase().includes(query.toLowerCase()))
+              .map((e) => link(e.id, e.name))}
+            {groups.map((group) => {
+              const entries = examples.filter(
+                (e) =>
+                  e.group === group &&
+                  e.name.toLowerCase().includes(query.toLowerCase()),
+              );
+              return (
+                entries.length > 0 && (
+                  <div key={group}>
+                    <h3>{group}</h3>
+                    {entries.map((e) => link(e.id, e.name))}
+                  </div>
+                )
+              );
+            })}
+          </nav>
+          <div className="sidebar-foot">
+            Designed to be reused.
+            <br />
+            React · TypeScript · CSS Modules
+          </div>
+        </aside>
+        <main className="content" id="main-content">
+          {item ? (
+            <>
+              <div className="eyebrow">Components / {item.group}</div>
+              <h1>{item.name}</h1>
+              <p className="lead">{item.description}</p>
+              <div className="tabs" role="group" aria-label="Example view">
+                <Button
+                  variant={tab === "preview" ? "secondary" : "ghost"}
+                  aria-pressed={tab === "preview"}
+                  onClick={() => setTab("preview")}
+                >
+                  Preview
+                </Button>
+                <Button
+                  variant={tab === "code" ? "secondary" : "ghost"}
+                  aria-pressed={tab === "code"}
+                  onClick={() => setTab("code")}
+                >
+                  Code
+                </Button>
+              </div>
+              <div className="preview">
+                {tab === "preview" ? (
+                  <Example key={item.id} id={item.id} />
+                ) : (
+                  <Code code={item.code} />
+                )}
+              </div>
+              <h2>Usage</h2>
+              <Code
+                code={
+                  "import { " +
+                  (item.id === "icon-button" ? "IconButton" : item.name) +
+                  ' } from "@softsurface/ui";\n\n' +
+                  item.code
+                }
+              />
+              <h2>API reference</h2>
+              <div className="api-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Property</th>
+                      <th>Type</th>
+                      <th>Default</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {item.api.map(([prop, type, def]) => (
+                      <tr key={prop}>
+                        <td>
+                          <code>{prop}</code>
+                        </td>
+                        <td>{type}</td>
+                        <td>{def}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="note">
+                Use descriptive labels for interactive controls. Keyboard focus
+                remains visible in both themes.
+              </p>
+            </>
+          ) : page === "installation" ? (
+            <>
+              <div className="eyebrow">Getting started</div>
+              <h1>Installation</h1>
+              <p className="lead">
+                Use the workspace package during development or install a
+                locally packed release into another React project.
+              </p>
+              <h2>Build and pack</h2>
+              <Code
+                code={
+                  "pnpm --filter @softsurface/ui build\ncd packages/ui\npnpm pack"
+                }
+              />
+              <h2>Install into another application</h2>
+              <Code
+                code={
+                  'pnpm add "D:/templates/softsurface/packages/ui/softsurface-ui-0.1.0.tgz"'
+                }
+              />
+              <h2>Import styles and components</h2>
+              <Code
+                code={
+                  'import "@softsurface/ui/styles.css";\nimport { Button } from "@softsurface/ui";'
+                }
+              />
+              <p className="note">
+                The package is not published to npm yet. Import the CSS once in
+                your root layout or main entry point.
+              </p>
+            </>
+          ) : page === "theming" ? (
+            <>
+              <div className="eyebrow">Foundations</div>
+              <h1>Theming</h1>
+              <p className="lead">
+                Neutral light and near-black dark surfaces, controlled by CSS
+                custom properties.
+              </p>
+              <div className="swatches">
+                {["bg", "panel", "panel-2", "text", "muted", "accent"].map(
+                  (name) => (
+                    <Card key={name}>
+                      <div
+                        style={{ background: "var(--ss-" + name + ")" }}
+                        className="swatch"
+                      />
+                      <code>--ss-{name}</code>
+                    </Card>
+                  ),
+                )}
+              </div>
+              <h2>Switch themes</h2>
+              <Code
+                code={
+                  'document.documentElement.dataset.theme = "dark";\n// Use "light" for light mode.'
+                }
+              />
+              <h2>Customize your brand</h2>
+              <Code
+                code={
+                  ":root {\n  --ss-accent: #2458b7;\n  --ss-card-radius: 14px;\n  --ss-control-radius: 8px;\n}"
+                }
+              />
+            </>
+          ) : page === "elevation" ? (
+            <>
+              <div className="eyebrow">Foundations</div>
+              <h1>Elevation</h1>
+              <p className="lead">
+                Four levels establish hierarchy without heavy outlines.
+              </p>
+              <div className="elevation-grid">
+                {[
+                  ["Flat", "--ss-bg", "none"],
+                  ["Recessed", "--ss-input", "--ss-field-shadow"],
+                  ["Raised", "--ss-panel", "--ss-panel-shadow"],
+                  ["Floating", "--ss-panel", "--ss-floating-shadow"],
+                ].map(([name, bg, shadow]) => (
+                  <div key={name}>
+                    <div
+                      className="elevation-sample"
+                      style={{
+                        background: "var(" + bg + ")",
+                        boxShadow:
+                          shadow === "none" ? "none" : "var(" + shadow + ")",
+                      }}
+                    >
+                      {name}
+                    </div>
+                    <code>{shadow}</code>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="eyebrow">A personal design system</div>
+              <h1>
+                Quiet surfaces.
+                <br />
+                Purposeful details.
+              </h1>
+              <p className="lead">
+                A reusable React component library built around soft elevation,
+                neutral palettes and a consistent interaction language.
+              </p>
+              <div className="hero-actions">
+                <a className="hero-link" href="#installation">
+                  Get started <LuArrowRight />
+                </a>
+                <a href="#button" className="secondary-link">
+                  Browse components
+                </a>
+              </div>
+              <div className="hero-demo">
+                <Example id="card" />
+                <div className="hero-controls">
+                  <Card>
+                    <h3>Workspace settings</h3>
+                    <div className="example-stack">
+                      <Example id="dropdown" />
+                      <Example id="switch" />
+                      <Example id="button" />
+                    </div>
+                  </Card>
+                </div>
+              </div>
+              <h2>Built for your next project</h2>
+              <div className="feature-grid">
+                {[
+                  [
+                    "React first",
+                    "Works in Next.js and ordinary React applications.",
+                  ],
+                  [
+                    "CSS Modules",
+                    "Own the styles and customize with design tokens.",
+                  ],
+                  ["Two themes", "Light and near-black dark mode, by design."],
+                ].map(([name, desc]) => (
+                  <Card key={name}>
+                    <h3>{name}</h3>
+                    <p>{desc}</p>
+                  </Card>
+                ))}
+              </div>
+              <h2>Explore the library</h2>
+              <div className="component-grid">
+                {examples.map((e) => (
+                  <a key={e.id} href={"#" + e.id}>
+                    <Card>
+                      <h3>
+                        {e.name} <LuArrowRight size={14} />
+                      </h3>
+                      <small>{e.group}</small>
+                    </Card>
+                  </a>
+                ))}
+              </div>
+            </>
+          )}
+        </main>
+      </div>
+    </>
+  );
+}

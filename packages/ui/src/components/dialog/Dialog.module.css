@@ -1,0 +1,36 @@
+.dialog {
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ss-card-radius);
+  background: var(--ss-panel);
+  color: var(--ss-text);
+  box-shadow: var(--ss-floating-shadow);
+  font-family: var(--ss-font);
+}
+.dialog::backdrop {
+  background: var(--ss-overlay);
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid var(--ss-line);
+}
+.header h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.header p {
+  font-size: 13px;
+  color: var(--ss-muted);
+  margin: 6px 0 0;
+  line-height: 1.5;
+}
+.body {
+  padding: 20px;
+}

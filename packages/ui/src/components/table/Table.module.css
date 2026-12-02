@@ -1,0 +1,37 @@
+.wrap {
+  overflow: auto;
+  border-radius: var(--ss-card-radius);
+  background: var(--ss-panel);
+  box-shadow: var(--ss-panel-shadow);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+  font: 13px var(--ss-font);
+  color: var(--ss-text);
+}
+.table caption {
+  text-align: left;
+  padding: 16px;
+  font-weight: 600;
+}
+.table th {
+  background: var(--ss-panel-2);
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--ss-muted);
+  font-weight: 600;
+}
+.table th,
+.table td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--ss-line);
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.table tbody tr:hover {
+  background: var(--ss-hover);
+}
