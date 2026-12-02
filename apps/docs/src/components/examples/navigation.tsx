@@ -5,28 +5,30 @@ import type { ComponentExample } from "./types";
 function TabsPreview() {
   const [value, setValue] = useState("overview");
   return (
-    <Tabs
-      label="Project views"
-      value={value}
-      onChange={setValue}
-      items={[
-        {
-          value: "overview",
-          label: "Overview",
-          content: "Monitor your application performance.",
-        },
-        {
-          value: "activity",
-          label: "Activity",
-          content: "Review recent project activity.",
-        },
-        {
-          value: "settings",
-          label: "Settings",
-          content: "Manage project preferences.",
-        },
-      ]}
-    />
+    <div className="example-tabs">
+      <Tabs
+        label="Project views"
+        value={value}
+        onChange={setValue}
+        items={[
+          {
+            value: "overview",
+            label: "Overview",
+            content: "Monitor your application performance.",
+          },
+          {
+            value: "activity",
+            label: "Activity",
+            content: "Review recent project activity.",
+          },
+          {
+            value: "settings",
+            label: "Settings",
+            content: "Manage project preferences.",
+          },
+        ]}
+      />
+    </div>
   );
 }
 function BreadcrumbPreview() {

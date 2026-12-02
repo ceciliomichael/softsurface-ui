@@ -176,6 +176,14 @@ html {
   display: grid;
   gap: 14px;
 }
+.example-tabs {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+.example-tabs [role="tabpanel"] {
+  padding-bottom: 0;
+}
 .example-field-label {
   display: grid;
   gap: 8px;
