@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Button, IconButton, Input, Card, Badge } from "@softsurface/ui";
+import { Button, IconButton, Input, Card } from "@softsurface/ui";
 import {
   LuSun,
   LuMoon,
@@ -9,15 +9,10 @@ import {
   LuMenu,
   LuLayers,
   LuArrowRight,
+  LuSearch,
 } from "react-icons/lu";
 import { examples, Example } from "./examples";
-const foundations = [
-  { id: "introduction", name: "Introduction" },
-  { id: "installation", name: "Installation" },
-  { id: "theming", name: "Theming" },
-  { id: "elevation", name: "Elevation" },
-];
-const groups = [...new Set(examples.map((e) => e.group))];
+import { foundations, groups } from "./navigation";
 function Code({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -39,6 +34,27 @@ function Code({ code }: { code: string }) {
       <pre>{code}</pre>
     </div>
   );
+}
+function makeUsage(name: string, code: string) {
+  const componentNames = new Set([name.replaceAll(" ", "")]);
+  if (/<Button\b/.test(code)) componentNames.add("Button");
+  if (/<Input\b/.test(code)) componentNames.add("Input");
+  const iconNames = [
+    ...new Set(
+      Array.from(
+        code.matchAll(/<(Lu[A-Z][A-Za-z0-9]*)\b/g),
+        (match) => match[1],
+      ),
+    ),
+  ];
+  const imports = [
+    "import { " + [...componentNames].join(", ") + ' } from "@softsurface/ui";',
+  ];
+  if (iconNames.length > 0)
+    imports.push(
+      "import { " + iconNames.join(", ") + ' } from "react-icons/lu";',
+    );
+  return imports.join("\n") + "\n\n" + code;
 }
 export default function Docs() {
   const [page, setPage] = useState("introduction");
@@ -72,6 +88,9 @@ export default function Docs() {
     localStorage.setItem("softsurface-theme", next);
   }
   const item = examples.find((e) => e.id === page);
+  const usage = item ? makeUsage(item.name, item.code) : "";
+  const matches = (name: string) =>
+    name.toLowerCase().includes(query.trim().toLowerCase());
   const link = (id: string, name: string) => (
     <a
       key={id}
@@ -103,10 +122,9 @@ export default function Docs() {
             <LuLayers size={22} />
             <strong>Soft Surface</strong>
           </a>
-          <Badge>v0.1</Badge>
+          <span className="version">v0.1.0</span>
         </div>
         <div className="top-actions">
-          <span>React UI library</span>
           <IconButton
             label="Toggle color theme"
             variant="ghost"
@@ -120,20 +138,21 @@ export default function Docs() {
         <aside className={"sidebar " + (mobile ? "open" : "")}>
           <Input
             aria-label="Find component"
-            placeholder="Find a component..."
+            placeholder="Search components..."
+            leadingIcon={<LuSearch />}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <nav>
-            <h3>Getting started</h3>
+          <nav aria-label="Documentation">
+            {foundations.some((e) => matches(e.name)) && (
+              <h3>Getting started</h3>
+            )}
             {foundations
-              .filter((e) => e.name.toLowerCase().includes(query.toLowerCase()))
+              .filter((e) => matches(e.name))
               .map((e) => link(e.id, e.name))}
             {groups.map((group) => {
               const entries = examples.filter(
-                (e) =>
-                  e.group === group &&
-                  e.name.toLowerCase().includes(query.toLowerCase()),
+                (e) => e.group === group && matches(e.name),
               );
               return (
                 entries.length > 0 && (
@@ -144,12 +163,12 @@ export default function Docs() {
                 )
               );
             })}
+            {![...foundations, ...examples].some((e) => matches(e.name)) && (
+              <p className="search-empty" role="status">
+                No matching components.
+              </p>
+            )}
           </nav>
-          <div className="sidebar-foot">
-            Designed to be reused.
-            <br />
-            React · TypeScript · CSS Modules
-          </div>
         </aside>
         <main className="content" id="main-content">
           {item ? (
@@ -177,18 +196,11 @@ export default function Docs() {
                 {tab === "preview" ? (
                   <Example key={item.id} id={item.id} />
                 ) : (
-                  <Code code={item.code} />
+                  <Code code={usage} />
                 )}
               </div>
               <h2>Usage</h2>
-              <Code
-                code={
-                  "import { " +
-                  (item.id === "icon-button" ? "IconButton" : item.name) +
-                  ' } from "@softsurface/ui";\n\n' +
-                  item.code
-                }
-              />
+              <Code code={usage} />
               <h2>API reference</h2>
               <div className="api-table">
                 <table>
@@ -212,10 +224,6 @@ export default function Docs() {
                   </tbody>
                 </table>
               </div>
-              <p className="note">
-                Use descriptive labels for interactive controls. Keyboard focus
-                remains visible in both themes.
-              </p>
             </>
           ) : page === "installation" ? (
             <>
@@ -314,15 +322,11 @@ export default function Docs() {
             </>
           ) : (
             <>
-              <div className="eyebrow">A personal design system</div>
-              <h1>
-                Quiet surfaces.
-                <br />
-                Purposeful details.
-              </h1>
+              <div className="eyebrow">React component library</div>
+              <h1>A foundation for refined interfaces.</h1>
               <p className="lead">
-                A reusable React component library built around soft elevation,
-                neutral palettes and a consistent interaction language.
+                Build consistent applications with accessible React components,
+                soft elevation and adaptable light and dark themes.
               </p>
               <div className="hero-actions">
                 <a className="hero-link" href="#installation">
@@ -364,7 +368,10 @@ export default function Docs() {
                   </Card>
                 ))}
               </div>
-              <h2>Explore the library</h2>
+              <h2>
+                Components{" "}
+                <span className="component-count">{examples.length}</span>
+              </h2>
               <div className="component-grid">
                 {examples.map((e) => (
                   <a key={e.id} href={"#" + e.id}>

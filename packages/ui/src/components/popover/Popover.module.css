@@ -1,0 +1,23 @@
+.root {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-start: 0;
+  width: min(260px, calc(100vw - 48px));
+  box-sizing: border-box;
+  padding: 16px;
+  background: var(--ss-panel);
+  color: var(--ss-text);
+  border-radius: 12px;
+  box-shadow: var(--ss-floating-shadow);
+  z-index: 40;
+  font: 13px var(--ss-font);
+  outline: none;
+}
+.panel:focus-visible {
+  box-shadow: var(--ss-floating-shadow);
+}

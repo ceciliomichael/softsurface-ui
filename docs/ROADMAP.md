@@ -1,5 +1,5 @@
 # Roadmap
 
-Initial release: design tokens, Button, IconButton, Input, Textarea, Dropdown, Card, Badge, Switch, Dialog, Tooltip and Table; Next.js docs and Vite playground.
+Implemented: design tokens, 33 components across Actions, Forms, Navigation, Data display, Feedback and Overlays; Next.js documentation and Vite playground. The documentation includes live previews, examples and API tables for the exported components.
 
-Next: Checkbox, Radio, Tabs, Pagination, Avatar, Accordion, Popover, Drawer, Toast, Skeleton and application layout patterns. Improve dropdown collision handling, searchable options, tooltip focus semantics, accessibility testing and visual regression coverage. Add source-copy distribution and npm publication only after verifying external installations.
+Next: reproduce the user's prior-project Switch design after receiving the actual reference. Improve dropdown collision handling and searchable options, tooltip focus semantics, browser and accessibility testing, and visual regression coverage. Consider a reusable Sidebar and larger application layout patterns, date pickers and command palettes as subsequent additions. Verify independent external installations and choose licensing/npm scope before public distribution. Source-copy tooling remains a future feature.

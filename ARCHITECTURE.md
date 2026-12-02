@@ -28,15 +28,15 @@ docs/            Design overview and roadmap
 
 ## Package boundaries and build
 
-- `@softsurface/ui` (0.1.0) exports Button, IconButton, Input, Textarea, Dropdown, Card, Badge, Switch, Dialog, Tooltip and Table. No Next.js-specific routing or APIs belong in the package.
+- `@softsurface/ui` (0.1.0) exports 33 components: Button, IconButton, Input, Textarea, Dropdown, Card, Badge, Switch, Dialog, Tooltip, Table, Checkbox, RadioGroup, Slider, NumberInput, FormField, Tabs, Breadcrumb, Pagination, SegmentedControl, Avatar, Accordion, Progress, Skeleton, EmptyState, Alert, Toast, Spinner, Popover, Drawer, AlertDialog, ButtonGroup and DropdownMenu. No Next.js-specific routing or APIs belong in the package.
 - Vite produces ESM JavaScript and a bundled `styles.css`; TypeScript emits declarations. React and React DOM are peer dependencies. The bundler restores the public entry's `"use client"` directive for Next.js compatibility. Source files are also included in the package.
 - Both apps depend on `@softsurface/ui` through pnpm workspaces and consume the built package. Rebuild the package after source changes so consumers see the latest output. Import `@softsurface/ui/styles.css` once at the application entry point. Theme tokens use `data-theme="dark"` on the root element; light is the default.
-- The docs app adapts the user's `D:\templates\template` Next.js 16.4.6 / React 19.3.0 template: App Router, Cache Components, partial prefetching, React Compiler, Geist typography and Biome. The original template remains untouched. The docs use hash navigation and client-side preview state; they are not separate server-rendered routes for each component.
+- The docs app adapts the user's `D:\templates\template` Next.js 16.4.6 / React 19.3.0 template: App Router, Cache Components, partial prefetching, React Compiler, Geist typography and Biome. The original template remains untouched. The docs use hash navigation and client-side preview state; new previews and API metadata are organized by category in `apps/docs/src/components/examples/`. they are not separate server-rendered routes for each component.
 - The playground uses Vite and ordinary React without Next.js. The development ports are 3100 (docs) and 3101 (playground).
 
 ## Workflow and verification
 
-Run `pnpm install`, `pnpm --filter @softsurface/ui build`, then `pnpm dev` or `pnpm playground` from the workspace root. Full verification uses `pnpm build`, `pnpm typecheck`, `pnpm test` and package inspection using `npm pack --dry-run` from `packages/ui`. Vitest/jsdom and Testing Library currently cover disabled button behavior, controlled switch changes, dropdown keyboard selection and Escape dismissal.
+Run `pnpm install`, `pnpm --filter @softsurface/ui build`, then `pnpm dev` or `pnpm playground` from the workspace root. Full verification uses `pnpm build`, `pnpm typecheck`, `pnpm test` and package inspection using `npm pack --dry-run` from `packages/ui`. Vitest/jsdom and Testing Library cover input labeling/ref behavior, checkbox and radio selection, numeric/range controls, segmented selection, tabs and action-menu keyboard navigation, pagination, popover dismissal, toast dismissal, avatar fallback and the original controls. Drawer and AlertDialog reuse the native Dialog implementation. Native modal behavior and full browser accessibility still require browser verification.
 
 The docs and playground have previously passed production builds and TypeScript checks; package dry-run succeeded. Visual browser testing, broader accessibility coverage and installation into a separate external project remain outstanding. Do not infer verification from documentation alone.
 

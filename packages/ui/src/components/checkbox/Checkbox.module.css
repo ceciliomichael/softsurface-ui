@@ -1,0 +1,45 @@
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ss-text);
+  font: 13px var(--ss-font);
+  cursor: pointer;
+}
+.label input {
+  appearance: none;
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: var(--ss-input);
+  box-shadow: var(--ss-field-shadow);
+  display: grid;
+  place-content: center;
+}
+.label input:checked {
+  background: var(--ss-text);
+}
+.label input:checked::after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  border-left: 2px solid var(--ss-bg);
+  border-bottom: 2px solid var(--ss-bg);
+  transform: rotate(-45deg) translateY(-1px);
+}
+.label input:focus-visible {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: 3px;
+}
+.label:has(input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (forced-colors: active) {
+  .label input {
+    appearance: auto;
+  }
+}

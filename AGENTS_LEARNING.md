@@ -10,3 +10,6 @@ description: Use this file for durable information the AI should carry forward: 
 - Keep Soft Surface usable in both Next.js and ordinary React projects. The documentation site is the user's visual review surface; rebuild the package and ensure consumers receive changes.
 - The user wants to eventually install the library on other devices through npm. Local packaging is not the same as publishing; confirm registry scope, licensing and release approval before publishing.
 - After completed work, perform relevant verification and create a local Git commit with a meaningful title and descriptive body. Report actual results and any unverified behavior. Never commit secrets or generated build output.
+
+- Match Relay's input focus treatment: no prominent ordinary focus outline or dark border; use restrained shadow/background changes and preserve validation and high-contrast accessibility. Icons are optional decorative slots, not a mandatory icon-library dependency.
+- Keep the documentation site professional and purposeful: remove redundant slogans, sidebar footer text and technology labels. The user wants their exact prior-project Switch appearance reproduced in CSS Modules when they supply the reference, not a new interpretation.

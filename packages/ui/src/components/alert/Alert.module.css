@@ -1,0 +1,25 @@
+.alert {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 10px;
+  font: 13px var(--ss-font);
+  line-height: 1.5;
+  box-shadow: var(--ss-field-shadow);
+}
+.neutral {
+  background: var(--ss-panel);
+  color: var(--ss-text);
+}
+.success {
+  background: var(--ss-green-bg);
+  color: var(--ss-green);
+}
+.warning {
+  background: var(--ss-amber-bg);
+  color: var(--ss-amber);
+}
+.danger {
+  background: var(--ss-red-bg);
+  color: var(--ss-red);
+}

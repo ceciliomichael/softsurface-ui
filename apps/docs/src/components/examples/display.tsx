@@ -1,0 +1,165 @@
+"use client";
+import {
+  Avatar,
+  Accordion,
+  Progress,
+  Skeleton,
+  EmptyState,
+  Card,
+  Button,
+} from "@softsurface/ui";
+import { LuFolderOpen } from "react-icons/lu";
+import { useState } from "react";
+import type { ComponentExample } from "./types";
+function AvatarPreview() {
+  return (
+    <div className="example-row">
+      <Avatar name="Atlas Commerce" size="sm" />
+      <Avatar name="Alex Morgan" />
+      <Avatar name="Nexus Gateway" size="lg" />
+    </div>
+  );
+}
+function AccordionPreview() {
+  return (
+    <Accordion
+      items={[
+        {
+          id: "first",
+          title: "What is Soft Surface?",
+          content: "A reusable React component library built with CSS Modules.",
+          defaultOpen: true,
+        },
+        {
+          id: "second",
+          title: "Can I customize the theme?",
+          content:
+            "Yes. Override the shared CSS custom properties in your application.",
+        },
+        {
+          id: "third",
+          title: "Does it require Next.js?",
+          content: "No. It works in regular React applications too.",
+        },
+      ]}
+    />
+  );
+}
+function ProgressPreview() {
+  return (
+    <div className="example-fields">
+      <Progress label="Storage used" value={68} />
+      <Progress label="Upload progress" value={24} />
+      <Progress label="Complete" value={100} />
+    </div>
+  );
+}
+function SkeletonPreview() {
+  return (
+    <div className="example-fields">
+      <Card>
+        <div
+          className="example-stack"
+          aria-busy="true"
+          aria-label="Loading project"
+        >
+          <Skeleton style={{ width: 40, height: 40, borderRadius: 10 }} />
+          <Skeleton style={{ width: "60%", height: 20 }} />
+          <Skeleton />
+          <Skeleton style={{ width: "80%" }} />
+        </div>
+      </Card>
+    </div>
+  );
+}
+function EmptyPreview() {
+  const [created, setCreated] = useState(false);
+  return created ? (
+    <div className="example-stack">
+      <Card>
+        <h3>Demo project</h3>
+        <p>Project created in this preview.</p>
+      </Card>
+      <Button onClick={() => setCreated(false)}>Reset preview</Button>
+    </div>
+  ) : (
+    <EmptyState
+      title="No projects yet"
+      description="Create your first project to get started."
+      icon={<LuFolderOpen size={20} />}
+      action={
+        <Button variant="primary" onClick={() => setCreated(true)}>
+          Create project
+        </Button>
+      }
+    />
+  );
+}
+export const displayExamples: ComponentExample[] = [
+  {
+    id: "avatar",
+    name: "Avatar",
+    group: "Data display",
+    description:
+      "Display an identity with an optional image and a fallback to initials.",
+    code: '<Avatar name="Alex Morgan" size="lg" />',
+    api: [
+      ["name", "string", "required"],
+      ["src", "string", "optional"],
+      ["size", "sm | md | lg", "md"],
+    ],
+    Preview: AvatarPreview,
+  },
+  {
+    id: "accordion",
+    name: "Accordion",
+    group: "Data display",
+    description:
+      "Reveal or collapse related content with native disclosure elements.",
+    code: '<Accordion items={[{ id: "faq", title: "What is Soft Surface?", content: "A reusable UI library." }]} />',
+    api: [["items", "AccordionItem[]", "required"]],
+    Preview: AccordionPreview,
+  },
+  {
+    id: "progress",
+    name: "Progress",
+    group: "Data display",
+    description:
+      "Indicate determinate progress with a native progress element.",
+    code: '<Progress label="Upload progress" value={65} />',
+    api: [
+      ["label", "string", "required"],
+      ["value", "number", "required"],
+      ["max", "number", "100"],
+      ["showValue", "boolean", "true"],
+    ],
+    Preview: ProgressPreview,
+  },
+  {
+    id: "skeleton",
+    name: "Skeleton",
+    group: "Data display",
+    description:
+      "Reserve content space while data loads, with reduced-motion support.",
+    code: '<Skeleton style={{ width: "60%", height: 20 }} />',
+    api: [
+      ["className", "string", "optional"],
+      ["style", "CSSProperties", "optional"],
+    ],
+    Preview: SkeletonPreview,
+  },
+  {
+    id: "empty-state",
+    name: "Empty State",
+    group: "Data display",
+    description:
+      "Explain the absence of content and provide an optional next action.",
+    code: '<EmptyState title="No projects" description="Create your first project."\n  action={<Button onClick={createProject}>Create project</Button>} />',
+    api: [
+      ["title", "string", "required"],
+      ["description", "string", "optional"],
+      ["icon / action", "ReactNode", "optional"],
+    ],
+    Preview: EmptyPreview,
+  },
+];

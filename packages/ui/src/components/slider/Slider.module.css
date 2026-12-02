@@ -1,0 +1,30 @@
+.group {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  font: 13px var(--ss-font);
+  color: var(--ss-text);
+}
+.group > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.group output {
+  color: var(--ss-muted);
+  font-variant-numeric: tabular-nums;
+}
+.group input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--ss-text);
+  cursor: pointer;
+}
+.group input:focus-visible {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: 4px;
+}
+.group input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

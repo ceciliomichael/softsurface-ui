@@ -17,13 +17,12 @@
   color: var(--ss-muted);
 }
 .field:hover:not(:disabled) {
-  box-shadow: var(--ss-hover-shadow);
+  box-shadow: var(--ss-field-hover-shadow);
 }
 .field:focus {
   outline: none;
-  background: var(--ss-panel-2);
-  box-shadow: var(--ss-hover-shadow);
-  border-color: var(--ss-focus);
+  background: var(--ss-field-focus);
+  box-shadow: var(--ss-field-hover-shadow);
 }
 .field[aria-invalid="true"] {
   border-color: var(--ss-red);
@@ -38,4 +37,51 @@
 .textarea {
   resize: vertical;
   min-height: 84px;
+}
+
+.field[readonly]:focus {
+  background: var(--ss-panel-2);
+}
+.wrap {
+  position: relative;
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+.wrap .leading {
+  padding-inline-start: 36px;
+}
+.wrap .trailing {
+  padding-inline-end: 36px;
+}
+.icon {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ss-muted);
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+.icon svg {
+  width: 100%;
+  height: 100%;
+}
+.start {
+  inset-inline-start: 12px;
+}
+.end {
+  inset-inline-end: 12px;
+}
+.wrap:has(:disabled) .icon {
+  opacity: 0.45;
+}
+@media (forced-colors: active) {
+  .field:focus {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }

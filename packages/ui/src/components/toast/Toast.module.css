@@ -1,0 +1,26 @@
+.region {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 100;
+  width: min(340px, calc(100% - 40px));
+  font: 13px var(--ss-font);
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--ss-panel);
+  color: var(--ss-text);
+  border-radius: 12px;
+  box-shadow: var(--ss-floating-shadow);
+  padding: 16px;
+  pointer-events: auto;
+}
+.toast p {
+  margin: 5px 0 0;
+  color: var(--ss-muted);
+  line-height: 1.5;
+}

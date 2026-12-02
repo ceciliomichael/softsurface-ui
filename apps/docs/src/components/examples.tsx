@@ -13,8 +13,16 @@ import {
   Tooltip,
   Table,
 } from "@softsurface/ui";
-import { LuPlus, LuSearch, LuSettings, LuArrowUpRight } from "react-icons/lu";
-export const examples = [
+import {
+  LuPlus,
+  LuSearch,
+  LuSettings,
+  LuArrowUpRight,
+  LuMail,
+  LuLock,
+} from "react-icons/lu";
+import { additionalExamples } from "./examples/index";
+const baseExamples = [
   {
     id: "button",
     name: "Button",
@@ -45,9 +53,10 @@ export const examples = [
     group: "Forms",
     description:
       "Recessed fields with quiet edges, validation and native input behavior.",
-    code: `<Input aria-label="Email" type="email" placeholder="you@example.com" />`,
+    code: `<Input aria-label="Email" type="email" placeholder="you@example.com" />\n<Input aria-label="Search" leadingIcon={<LuSearch />} placeholder="Search components..." />\n<Input aria-label="Password" type="password" trailingIcon={<LuLock />} />`,
     api: [
       ["type", "HTML input type", "text"],
+      ["leadingIcon / trailingIcon", "ReactNode (decorative)", "optional"],
       ["aria-invalid", "boolean", "false"],
       ["disabled", "boolean", "false"],
     ],
@@ -149,6 +158,7 @@ export const examples = [
     ],
   },
 ];
+export const examples = [...baseExamples, ...additionalExamples];
 export function Example({ id }: { id: string }) {
   const [value, setValue] = useState("prod");
   const [enabled, setEnabled] = useState(true);
@@ -190,7 +200,26 @@ export function Example({ id }: { id: string }) {
         <div className="example-fields">
           <label>
             Email address
-            <Input type="email" placeholder="you@example.com" />
+            <Input
+              type="email"
+              placeholder="you@example.com"
+              leadingIcon={<LuMail />}
+            />
+          </label>
+          <label>
+            Search
+            <Input
+              leadingIcon={<LuSearch />}
+              placeholder="Search components..."
+            />
+          </label>
+          <label>
+            Password
+            <Input
+              type="password"
+              trailingIcon={<LuLock />}
+              placeholder="Enter password"
+            />
           </label>
           <label>
             Invalid field
@@ -335,7 +364,11 @@ export function Example({ id }: { id: string }) {
           <LuSettings size={22} />
         </Tooltip>
       );
-    default:
-      return null;
+    default: {
+      const Preview = additionalExamples.find(
+        (example) => example.id === id,
+      )?.Preview;
+      return Preview ? <Preview /> : null;
+    }
   }
 }

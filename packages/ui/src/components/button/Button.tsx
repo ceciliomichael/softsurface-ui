@@ -1,10 +1,11 @@
 "use client";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "../../utilities/classes";
 import s from "./Button.module.css";
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "ghost" | "destructive";
   size?: "sm" | "md" | "lg";
+  ref?: Ref<HTMLButtonElement>;
 }
 export function Button({
   variant = "secondary",

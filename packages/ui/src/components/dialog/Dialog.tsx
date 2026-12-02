@@ -9,6 +9,9 @@ export function Dialog({
   description,
   children,
   busy = false,
+  className,
+  role,
+  hideClose = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -16,6 +19,9 @@ export function Dialog({
   description?: string;
   children: ReactNode;
   busy?: boolean;
+  className?: string;
+  role?: "dialog" | "alertdialog";
+  hideClose?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -27,7 +33,8 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className={s.dialog}
+      className={[s.dialog, className].filter(Boolean).join(" ")}
+      role={role}
       aria-labelledby={id}
       aria-describedby={description ? id + "-desc" : undefined}
       onCancel={(e) => {
@@ -40,14 +47,16 @@ export function Dialog({
           <h2 id={id}>{title}</h2>
           {description && <p id={id + "-desc"}>{description}</p>}
         </div>
-        <IconButton
-          label="Close dialog"
-          variant="ghost"
-          disabled={busy}
-          onClick={onClose}
-        >
-          ×
-        </IconButton>
+        {!hideClose && (
+          <IconButton
+            label="Close dialog"
+            variant="ghost"
+            disabled={busy}
+            onClick={onClose}
+          >
+            ×
+          </IconButton>
+        )}
       </header>
       <div className={s.body}>{children}</div>
     </dialog>

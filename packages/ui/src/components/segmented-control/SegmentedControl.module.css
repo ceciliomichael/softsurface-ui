@@ -1,0 +1,40 @@
+.group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--ss-panel-2);
+  box-shadow: var(--ss-field-shadow);
+  font: 13px var(--ss-font);
+}
+.group label {
+  position: relative;
+  cursor: pointer;
+}
+.group input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.group span {
+  display: block;
+  padding: 7px 12px;
+  border-radius: 7px;
+  color: var(--ss-muted);
+}
+.group input:checked + span {
+  background: var(--ss-panel);
+  color: var(--ss-text);
+  box-shadow: var(--ss-panel-shadow);
+  font-weight: 550;
+}
+.group input:focus-visible + span {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: 2px;
+}
+.group input:disabled + span {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

@@ -1,0 +1,90 @@
+"use client";
+import { useState } from "react";
+import { Alert, Toast, Spinner, Button } from "@softsurface/ui";
+import type { ComponentExample } from "./types";
+function AlertPreview() {
+  return (
+    <div className="example-fields">
+      <Alert title="Scheduled maintenance">Services may restart tonight.</Alert>
+      <Alert title="Deployment complete" tone="success">
+        Your application is running.
+      </Alert>
+      <Alert title="Storage nearing capacity" tone="warning">
+        Review your storage usage.
+      </Alert>
+      <Alert title="Connection failed" tone="danger">
+        Check your credentials and retry.
+      </Alert>
+    </div>
+  );
+}
+function ToastPreview() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Show notification</Button>
+      <Toast
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Changes saved"
+        description="Your preferences have been updated."
+      />
+    </>
+  );
+}
+function SpinnerPreview() {
+  return (
+    <div className="example-row">
+      <Spinner size="sm" />
+      <Spinner />
+      <Spinner size="lg" />
+      <Button disabled>
+        <Spinner size="sm" />
+        Saving...
+      </Button>
+    </div>
+  );
+}
+export const feedbackExamples: ComponentExample[] = [
+  {
+    id: "alert",
+    name: "Alert",
+    group: "Feedback",
+    description: "Communicate status or an important issue within the page.",
+    code: '<Alert tone="success" title="Deployment complete">Your application is running.</Alert>',
+    api: [
+      ["title", "string", "required"],
+      ["tone", "neutral | success | warning | danger", "neutral"],
+      ["children", "ReactNode", "optional"],
+    ],
+    Preview: AlertPreview,
+  },
+  {
+    id: "toast",
+    name: "Toast",
+    group: "Feedback",
+    description:
+      "Show a dismissible notification without interrupting the current task.",
+    code: '<Toast open={open} onClose={() => setOpen(false)} title="Changes saved" description="Preferences updated." />',
+    api: [
+      ["open", "boolean", "required"],
+      ["title", "string", "required"],
+      ["description", "string", "optional"],
+      ["onClose", "() => void", "required"],
+      ["duration", "number (milliseconds; 0 keeps it visible)", "0"],
+    ],
+    Preview: ToastPreview,
+  },
+  {
+    id: "spinner",
+    name: "Spinner",
+    group: "Feedback",
+    description: "Indicate ongoing work with an accessible loading status.",
+    code: '<Spinner size="md" label="Loading projects" />',
+    api: [
+      ["size", "sm | md | lg", "md"],
+      ["label", "string", "Loading"],
+    ],
+    Preview: SpinnerPreview,
+  },
+];

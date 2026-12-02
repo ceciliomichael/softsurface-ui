@@ -1,0 +1,43 @@
+.root {
+  width: 100%;
+  font: 13px var(--ss-font);
+  color: var(--ss-text);
+}
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--ss-line);
+  padding-bottom: 8px;
+}
+.list button {
+  border: 1px solid transparent;
+  border-radius: var(--ss-control-radius);
+  background: transparent;
+  padding: 9px 13px;
+  font: inherit;
+  color: var(--ss-muted);
+  cursor: pointer;
+}
+.list button[aria-selected="true"] {
+  background: var(--ss-panel);
+  color: var(--ss-text);
+  box-shadow: var(--ss-field-shadow);
+  font-weight: 550;
+}
+.list button:hover:not(:disabled) {
+  background: var(--ss-hover);
+}
+.list button:focus-visible,
+.panel:focus-visible {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: 2px;
+}
+.list button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.panel {
+  padding: 16px 0;
+  line-height: 1.6;
+}

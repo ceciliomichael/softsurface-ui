@@ -1,0 +1,12 @@
+.nav,
+.item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.item > span {
+  color: var(--ss-muted);
+  padding: 0 4px;
+  font: 13px var(--ss-font);
+}

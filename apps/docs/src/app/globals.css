@@ -41,7 +41,7 @@ html {
 }
 
 .topbar {
-  height: 64px;
+  height: 60px;
   position: sticky;
   top: 0;
   z-index: 50;
@@ -69,13 +69,13 @@ html {
 }
 .layout {
   display: grid;
-  grid-template-columns: 245px minmax(0, 1fr);
-  min-height: calc(100vh - 64px);
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: calc(100vh - 60px);
 }
 .sidebar {
   position: sticky;
-  top: 64px;
-  height: calc(100vh - 64px);
+  top: 60px;
+  height: calc(100vh - 60px);
   overflow: auto;
   padding: 24px 18px;
   background: var(--ss-panel);
@@ -115,17 +115,12 @@ html {
   color: var(--ss-text);
   font-weight: 600;
 }
-.sidebar-foot {
-  font-size: 11px;
-  color: var(--ss-muted);
-  line-height: 1.7;
-  margin-top: auto;
-}
+
 .content {
   max-width: 1000px;
   width: 100%;
   margin: 0 auto;
-  padding: 58px 48px 80px;
+  padding: 44px 48px 80px;
   min-width: 0;
 }
 .eyebrow {
@@ -134,15 +129,15 @@ html {
   margin-bottom: 14px;
 }
 .content h1 {
-  font-size: 44px;
+  font-size: 36px;
   line-height: 1.12;
   letter-spacing: -2px;
   font-weight: 650;
   margin-bottom: 18px;
 }
 .lead {
-  font-size: 17px;
-  line-height: 1.75;
+  font-size: 15px;
+  line-height: 1.7;
   color: var(--ss-muted);
   max-width: 660px;
   margin-bottom: 28px;
@@ -392,9 +387,6 @@ html {
   .topbar {
     padding: 0 12px;
   }
-  .top-actions > span {
-    display: none;
-  }
   .layout {
     display: block;
   }
@@ -402,7 +394,7 @@ html {
     display: none;
     position: fixed;
     left: 0;
-    top: 64px;
+    top: 60px;
     z-index: 45;
     width: 250px;
     box-shadow: var(--ss-floating-shadow);
@@ -435,4 +427,51 @@ html {
 pre,
 code {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+.version,
+.component-count {
+  color: var(--ss-muted);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+.search-empty {
+  font-size: 12px;
+  color: var(--ss-muted);
+  padding: 8px 10px;
+  line-height: 1.6;
+}
+.sidebar nav > div {
+  min-width: 0;
+}
+.preview > .example-stack {
+  max-width: 100%;
+  min-width: 0;
+}
+.preview {
+  overflow: visible;
+}
+.example-fields {
+  max-width: 100%;
+}
+.component-grid a {
+  min-width: 0;
+}
+.component-grid a > div {
+  height: 100%;
+}
+.example-stack p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ss-muted);
+}
+@media (max-width: 600px) {
+  .brand .version {
+    display: none;
+  }
+  .content h1 {
+    font-size: 30px;
+    letter-spacing: -1px;
+  }
 }
