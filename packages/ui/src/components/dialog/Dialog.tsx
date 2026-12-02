@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { IconButton } from "../button/Button";
+import { CloseIcon } from "../../utilities/CloseIcon";
 import s from "./Dialog.module.css";
 
 export interface DialogProps {
@@ -30,7 +31,7 @@ export function Dialog({
   className,
   role,
   hideClose = false,
-  closeOnBackdrop = false,
+  closeOnBackdrop = role !== "alertdialog",
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const backdropPressed = useRef(false);
@@ -84,11 +85,12 @@ export function Dialog({
         {!hideClose && (
           <IconButton
             label="Close dialog"
+            size="sm"
             variant="ghost"
             disabled={busy}
             onClick={onClose}
           >
-            ×
+            <CloseIcon />
           </IconButton>
         )}
       </header>

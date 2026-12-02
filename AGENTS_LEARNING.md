@@ -21,3 +21,5 @@ description: Use this file for durable information the AI should carry forward: 
 - The user prefers drawers without an X, dismissible by backdrop or caller-supplied actions; dialog actions should support right alignment. Use one Tabs component with segmented styling and visible inactive hover. Accordions should animate both directions without hover backgrounds. Apply useful reduced-motion-aware animations consistently, not gratuitously.
 
 - Keep dropdown chevrons vertically centered, and consistently constrain long text in compact controls with ellipsis. Preserve full text and allow descriptive content to wrap rather than clipping it.
+
+- Use consistent SVG X icons with compact hover targets instead of tiny text glyphs. Keep ordinary overlay dismissal intuitive, destructive confirmation intentional, and alert-dialog spacing balanced.

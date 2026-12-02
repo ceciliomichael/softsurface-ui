@@ -148,7 +148,7 @@ const baseExamples = [
       ["busy", "boolean", "false"],
       ["actions", "ReactNode", "optional"],
       ["actionsAlign", "start | center | end", "end"],
-      ["closeOnBackdrop", "boolean", "false"],
+      ["closeOnBackdrop", "boolean", "true"],
       ["hideClose", "boolean", "false"],
     ],
   },

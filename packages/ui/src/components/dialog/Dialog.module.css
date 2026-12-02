@@ -19,7 +19,6 @@
   align-items: start;
   gap: 16px;
   padding: 20px;
-  border-bottom: 1px solid var(--ss-line);
 }
 .header h2 {
   font-size: 17px;
@@ -32,7 +31,7 @@
   line-height: 1.5;
 }
 .body {
-  padding: 20px;
+  padding: 0 20px 20px;
 }
 
 .actions {
@@ -93,4 +92,15 @@
 .body {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.dialog[role="alertdialog"] .header {
+  padding: 24px 24px 20px;
+}
+.dialog[role="alertdialog"] .actions {
+  padding: 0 24px 24px;
+  gap: 10px;
+}
+.dialog[role="alertdialog"] .header p {
+  margin-top: 10px;
 }

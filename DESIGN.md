@@ -38,3 +38,5 @@ See `docs/DESIGN.md` for the short public-facing design overview and `docs/ROADM
 - Use short, reduced-motion-aware transitions for meaningful UI changes: modal fade, drawer slide, floating surface and toast entrance, tooltip fade/translation, tab selection, and accordion expansion. Avoid decorative animation on static content.
 
 - Use a fixed, centered 16px SVG chevron for dropdowns, action menus and accordions. Long single-line control labels use ellipsis with full text retained in the DOM (and title where applicable). Text inputs truncate only when unfocused, so editing remains usable. Descriptions, form labels and body content wrap; tables retain horizontal scrolling rather than hiding data. Indicators and icons must not shrink.
+
+- Close controls use centered 18px SVG icons in compact 30px buttons. Ordinary dialogs and drawers dismiss on outside clicks unless disabled or busy; alert dialogs require deliberate cancellation or confirmation. Toasts use explicit or timed dismissal. Alert dialog content and actions have balanced padding without a divider.

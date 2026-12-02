@@ -28,6 +28,7 @@ export function AlertDialog({
       busy={busy}
       role="alertdialog"
       hideClose
+      closeOnBackdrop={false}
       actions={
         <>
           <Button disabled={busy} autoFocus onClick={onClose}>

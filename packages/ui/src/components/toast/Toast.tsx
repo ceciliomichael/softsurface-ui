@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { IconButton } from "../button/Button";
+import { CloseIcon } from "../../utilities/CloseIcon";
 import s from "./Toast.module.css";
 export interface ToastProps {
   open: boolean;
@@ -35,10 +36,11 @@ export function Toast({
           </div>
           <IconButton
             label="Dismiss notification"
+            size="sm"
             variant="ghost"
             onClick={onClose}
           >
-            ×
+            <CloseIcon />
           </IconButton>
         </div>
       )}
