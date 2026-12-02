@@ -29,14 +29,19 @@ function DrawerPreview() {
         title="Project settings"
         open={open}
         onClose={() => setOpen(false)}
+        actions={
+          <>
+            <Button onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="primary" onClick={() => setOpen(false)}>
+              Done
+            </Button>
+          </>
+        }
       >
         <div className="example-stack">
           <FormField label="Project name" htmlFor="drawer-name">
             <Input id="drawer-name" defaultValue="Atlas Commerce" />
           </FormField>
-          <Button variant="primary" onClick={() => setOpen(false)}>
-            Done
-          </Button>
         </div>
       </Drawer>
     </>
@@ -86,14 +91,18 @@ export const overlayExamples: ComponentExample[] = [
     id: "drawer",
     name: "Drawer",
     group: "Overlays",
-    description: "Open a modal panel along either side of the viewport.",
-    code: '<Drawer title="Settings" open={open} onClose={() => setOpen(false)}><p>Settings content</p></Drawer>',
+    description:
+      "Slide a modal panel in from either side. Dismiss with the backdrop, Escape, or your own actions.",
+    code: '<Drawer title="Settings" open={open} onClose={() => setOpen(false)}\n  actions={<Button onClick={() => setOpen(false)}>Cancel</Button>}>\n  <p>Settings content</p>\n</Drawer>',
     api: [
       ["open", "boolean", "required"],
       ["onClose", "() => void", "required"],
       ["title", "string", "required"],
       ["children", "ReactNode", "required"],
       ["side", "left | right", "right"],
+      ["actions", "ReactNode", "optional"],
+      ["actionsAlign", "start | center | end", "end"],
+      ["busy", "boolean", "false"],
     ],
     Preview: DrawerPreview,
   },

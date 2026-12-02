@@ -150,11 +150,6 @@ html {
   letter-spacing: -0.5px;
   margin: 32px 0 16px;
 }
-.tabs {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 12px;
-}
 .preview {
   min-height: 260px;
   padding: 36px;

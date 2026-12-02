@@ -80,3 +80,12 @@
     visibility: hidden;
   }
 }
+
+.label {
+  min-width: 0;
+  max-width: 100%;
+}
+.label > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

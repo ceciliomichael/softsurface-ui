@@ -5,47 +5,75 @@
   font: 13px var(--ss-font);
   color: var(--ss-text);
 }
-.root details {
+.item {
   background: var(--ss-panel);
   border-radius: 10px;
   box-shadow: var(--ss-panel-shadow);
 }
-.root summary {
+.trigger {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  list-style: none;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
   cursor: pointer;
   padding: 13px;
+  font: inherit;
   font-weight: 550;
+  text-align: start;
   border-radius: 10px;
-  transition:
-    background-color var(--ss-motion),
-    color var(--ss-motion);
 }
-.root summary:hover {
-  background: var(--ss-hover);
-}
-.root details[open] summary {
-  border-radius: 10px 10px 0 0;
-}
-.root summary span {
-  transition: transform var(--ss-motion);
-}
-.root summary::-webkit-details-marker {
-  display: none;
-}
-.root summary:focus-visible {
+.trigger:focus-visible {
   outline: 2px solid var(--ss-focus);
   outline-offset: 2px;
-  border-radius: 10px;
 }
-.root details[open] summary span {
+.chevron {
+  transition: transform var(--ss-motion) ease;
+}
+.item[data-open="true"] .chevron {
   transform: rotate(180deg);
+}
+.content {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--ss-motion) ease,
+    opacity var(--ss-motion) ease;
+}
+.item[data-open="true"] .content {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.clip {
+  min-height: 0;
+  overflow: hidden;
 }
 .body {
   padding: 0 13px 13px;
   color: var(--ss-muted);
   line-height: 1.6;
+}
+
+.item,
+.trigger {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chevron {
+  display: block;
+  flex: none;
+}
+.body {
+  overflow-wrap: anywhere;
 }

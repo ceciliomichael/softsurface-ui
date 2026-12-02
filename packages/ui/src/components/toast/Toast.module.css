@@ -8,6 +8,7 @@
   pointer-events: none;
 }
 .toast {
+  animation: toast-in var(--ss-motion) ease both;
   display: flex;
   align-items: start;
   justify-content: space-between;
@@ -23,4 +24,23 @@
   margin: 5px 0 0;
   color: var(--ss-muted);
   line-height: 1.5;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.toast > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.toast > button {
+  flex: none;
 }

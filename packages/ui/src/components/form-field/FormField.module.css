@@ -16,3 +16,7 @@
 .field .error {
   color: var(--ss-red);
 }
+
+.field {
+  overflow-wrap: anywhere;
+}

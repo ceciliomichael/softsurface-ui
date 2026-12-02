@@ -1,5 +1,10 @@
 "use client";
-import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
+import {
+  Children,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { cx } from "../../utilities/classes";
 import s from "./Button.module.css";
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -12,6 +17,7 @@ export function Button({
   size = "md",
   className,
   type = "button",
+  children,
   ...props
 }: ButtonProps) {
   return (
@@ -19,7 +25,20 @@ export function Button({
       type={type}
       className={cx(s.button, s[variant], s[size], className)}
       {...props}
-    />
+    >
+      {Children.map(children, (child) =>
+        typeof child === "string" || typeof child === "number" ? (
+          <span
+            className={s.label}
+            title={typeof child === "string" ? child : undefined}
+          >
+            {child}
+          </span>
+        ) : (
+          child
+        ),
+      )}
+    </button>
   );
 }
 export function IconButton({

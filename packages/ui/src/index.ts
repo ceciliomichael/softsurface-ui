@@ -17,7 +17,6 @@ export * from "./components/form-field/FormField";
 export * from "./components/tabs/Tabs";
 export * from "./components/breadcrumb/Breadcrumb";
 export * from "./components/pagination/Pagination";
-export * from "./components/segmented-control/SegmentedControl";
 export * from "./components/avatar/Avatar";
 export * from "./components/accordion/Accordion";
 export * from "./components/progress/Progress";

@@ -140,12 +140,16 @@ const baseExamples = [
     group: "Overlays",
     description:
       "A native modal dialog with a focused surface, accessible title and keyboard dismissal.",
-    code: `<Dialog open={open} onClose={() => setOpen(false)} title="Create project">\n  <Input aria-label="Name" />\n</Dialog>`,
+    code: `<Dialog open={open} onClose={() => setOpen(false)} title="Create project"\n  actions={<><Button onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" onClick={save}>Create project</Button></>}\n  actionsAlign="end">\n  <Input aria-label="Name" />\n</Dialog>`,
     api: [
       ["open", "boolean", "required"],
       ["onClose", "() => void", "required"],
       ["title", "string", "required"],
       ["busy", "boolean", "false"],
+      ["actions", "ReactNode", "optional"],
+      ["actionsAlign", "start | center | end", "end"],
+      ["closeOnBackdrop", "boolean", "false"],
+      ["hideClose", "boolean", "false"],
     ],
   },
   {
@@ -258,6 +262,11 @@ export function Example({ id }: { id: string }) {
               { value: "prod", label: "Production" },
               { value: "staging", label: "Staging" },
               { value: "dev", label: "Development" },
+              {
+                value: "long",
+                label:
+                  "Production environment with an exceptionally long display name",
+              },
               { value: "archived", label: "Archived", disabled: true },
             ]}
           />
@@ -351,18 +360,20 @@ export function Example({ id }: { id: string }) {
             onClose={() => setOpen(false)}
             title="Create project"
             description="Add a new project to your workspace."
+            actions={
+              <>
+                <Button onClick={() => setOpen(false)}>Cancel</Button>
+                <Button variant="primary" onClick={() => setOpen(false)}>
+                  Create project
+                </Button>
+              </>
+            }
           >
             <div className="example-stack">
               <label className="example-field-label">
                 Project name
                 <Input placeholder="My project" />
               </label>
-              <div className="example-row">
-                <Button onClick={() => setOpen(false)}>Cancel</Button>
-                <Button variant="primary" onClick={() => setOpen(false)}>
-                  Create project
-                </Button>
-              </div>
             </div>
           </Dialog>
         </>

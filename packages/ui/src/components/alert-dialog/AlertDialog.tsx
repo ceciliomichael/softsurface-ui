@@ -1,7 +1,6 @@
 "use client";
 import { Button } from "../button/Button";
 import { Dialog } from "../dialog/Dialog";
-import s from "./AlertDialog.module.css";
 export interface AlertDialogProps {
   open: boolean;
   onClose: () => void;
@@ -29,15 +28,16 @@ export function AlertDialog({
       busy={busy}
       role="alertdialog"
       hideClose
-    >
-      <div className={s.actions}>
-        <Button disabled={busy} autoFocus onClick={onClose}>
-          Cancel
-        </Button>
-        <Button variant="destructive" disabled={busy} onClick={onConfirm}>
-          {confirmLabel}
-        </Button>
-      </div>
-    </Dialog>
+      actions={
+        <>
+          <Button disabled={busy} autoFocus onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="destructive" disabled={busy} onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    />
   );
 }

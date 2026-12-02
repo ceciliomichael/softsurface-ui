@@ -32,6 +32,18 @@
 .table tbody tr:last-child td {
   border-bottom: 0;
 }
+.table tbody tr {
+  transition: background-color var(--ss-motion);
+}
 .table tbody tr:hover {
   background: var(--ss-hover);
+}
+
+.wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+.table caption {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

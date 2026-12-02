@@ -35,3 +35,17 @@
 .separator {
   opacity: 0.6;
 }
+
+.nav li {
+  min-width: 0;
+  max-width: 100%;
+}
+.nav li > :not(.separator) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.separator {
+  flex: none;
+}

@@ -115,7 +115,7 @@ export const displayExamples: ComponentExample[] = [
     name: "Accordion",
     group: "Data display",
     description:
-      "Reveal or collapse related content with native disclosure elements.",
+      "Reveal or collapse related content with animated panels and accessible disclosure buttons.",
     code: '<Accordion items={[{ id: "faq", title: "What is Soft Surface?", content: "A reusable UI library." }]} />',
     api: [["items", "AccordionItem[]", "required"]],
     Preview: AccordionPreview,

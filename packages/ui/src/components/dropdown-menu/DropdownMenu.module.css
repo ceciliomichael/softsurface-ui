@@ -5,6 +5,7 @@
   font: 13px var(--ss-font);
 }
 .menu {
+  animation: surface-in var(--ss-motion) ease both;
   position: absolute;
   inset-inline-start: 0;
   top: calc(100% + 6px);
@@ -51,4 +52,45 @@
 .menu button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+@keyframes surface-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.root {
+  min-width: 0;
+}
+.root > button {
+  max-width: 100%;
+}
+.label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chevron {
+  display: block;
+  flex: none;
+  transition: transform var(--ss-motion);
+}
+.root > button[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+.menu {
+  box-sizing: border-box;
+  min-width: min(180px, calc(100vw - 32px));
+  overflow-x: hidden;
+}
+.menu button {
+  min-width: 0;
 }

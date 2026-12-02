@@ -32,3 +32,9 @@ Soft Surface UI is the user's reusable signature design system, inspired by Rela
 - Interactive controls use subtle, theme-aware hover feedback, including selected options, with no layout shift. Disabled controls remain visually inert. Passive indicators and non-interactive surfaces should not pretend to be clickable. App-specific label layout must use explicit classes rather than broad descendant selectors that override library components.
 
 See `docs/DESIGN.md` for the short public-facing design overview and `docs/ROADMAP.md` for intended extensions.
+
+- Drawer has no built-in close icon: use outside click, Escape, or caller-provided actions. Dialog/Drawer actions default to end alignment and may be aligned start or center. Destructive AlertDialog does not dismiss on backdrop clicks.
+- Tabs adopts the segmented raised selection design and stronger inactive hover feedback; no separate SegmentedControl. Accordion expands and collapses with motion, rotates its chevron, and has no hover surface.
+- Use short, reduced-motion-aware transitions for meaningful UI changes: modal fade, drawer slide, floating surface and toast entrance, tooltip fade/translation, tab selection, and accordion expansion. Avoid decorative animation on static content.
+
+- Use a fixed, centered 16px SVG chevron for dropdowns, action menus and accordions. Long single-line control labels use ellipsis with full text retained in the DOM (and title where applicable). Text inputs truncate only when unfocused, so editing remains usable. Descriptions, form labels and body content wrap; tables retain horizontal scrolling rather than hiding data. Indicators and icons must not shrink.

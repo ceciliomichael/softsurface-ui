@@ -13,7 +13,7 @@
   position: absolute;
   bottom: calc(100% + 8px);
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, 3px);
   z-index: 20;
   white-space: nowrap;
   max-width: 240px;
@@ -25,11 +25,22 @@
   font: 12px var(--ss-font);
   visibility: hidden;
   opacity: 0;
-  transition: opacity var(--ss-motion);
+  transition:
+    opacity var(--ss-motion),
+    transform var(--ss-motion),
+    visibility var(--ss-motion);
   pointer-events: none;
 }
 .wrap:hover .tip,
 .wrap:focus-within .tip {
   visibility: visible;
   opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.tip {
+  white-space: normal;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
 }

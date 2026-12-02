@@ -1,11 +1,6 @@
 "use client";
 import { useState } from "react";
-import {
-  Tabs,
-  Breadcrumb,
-  Pagination,
-  SegmentedControl,
-} from "@softsurface/ui";
+import { Tabs, Breadcrumb, Pagination } from "@softsurface/ui";
 import type { ComponentExample } from "./types";
 function TabsPreview() {
   const [value, setValue] = useState("overview");
@@ -54,28 +49,13 @@ function PaginationPreview() {
     </div>
   );
 }
-function SegmentedPreview() {
-  const [value, setValue] = useState("week");
-  return (
-    <SegmentedControl
-      label="Time range"
-      value={value}
-      onChange={setValue}
-      options={[
-        { value: "day", label: "Day" },
-        { value: "week", label: "Week" },
-        { value: "month", label: "Month" },
-      ]}
-    />
-  );
-}
 export const navigationExamples: ComponentExample[] = [
   {
     id: "tabs",
     name: "Tabs",
     group: "Navigation",
     description:
-      "Switch between related content panels with accessible keyboard navigation.",
+      "Switch between related content panels with raised segmented tabs and keyboard navigation.",
     code: '<Tabs label="Project" value={value} onChange={setValue} items={[\n  { value: "overview", label: "Overview", content: <p>Overview content</p> },\n  { value: "settings", label: "Settings", content: <p>Settings content</p> },\n]} />',
     api: [
       ["label", "string", "required"],
@@ -111,19 +91,5 @@ export const navigationExamples: ComponentExample[] = [
       ["onChange", "(page: number) => void", "required"],
     ],
     Preview: PaginationPreview,
-  },
-  {
-    id: "segmented-control",
-    name: "Segmented Control",
-    group: "Navigation",
-    description: "Choose one of several compact, visually separated options.",
-    code: '<SegmentedControl label="Range" value={value} onChange={setValue}\n  options={[{ value: "day", label: "Day" }, { value: "week", label: "Week" }]} />',
-    api: [
-      ["label", "string", "required"],
-      ["value", "string", "required"],
-      ["options", "SegmentOption[]", "required"],
-      ["onChange", "(value: string) => void", "required"],
-    ],
-    Preview: SegmentedPreview,
   },
 ];

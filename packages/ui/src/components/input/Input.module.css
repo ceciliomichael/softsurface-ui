@@ -85,3 +85,14 @@
     outline-offset: 2px;
   }
 }
+
+input.field:not(:focus) {
+  text-overflow: ellipsis;
+}
+input.field:focus {
+  text-overflow: clip;
+}
+.textarea {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}

@@ -10,7 +10,7 @@ import {
   Slider,
   Tabs,
   Pagination,
-  SegmentedControl,
+  Accordion,
   DropdownMenu,
   Popover,
   Toast,
@@ -141,21 +141,27 @@ describe("form controls", () => {
     });
     expect(onChange).toHaveBeenCalledWith(50);
   });
-  it("changes segmented selection using native radio controls", async () => {
-    const onChange = vi.fn();
+  it("expands and collapses accordion content with keyboard and updates accessibility", async () => {
     render(
-      <SegmentedControl
-        label="Range"
-        value="day"
-        onChange={onChange}
-        options={[
-          { value: "day", label: "Day" },
-          { value: "week", label: "Week" },
+      <Accordion
+        items={[
+          {
+            id: "one",
+            title: "Details",
+            content: <button type="button">Inside</button>,
+          },
         ]}
       />,
     );
-    await userEvent.click(screen.getByRole("radio", { name: "Week" }));
-    expect(onChange).toHaveBeenCalledWith("week");
+    const trigger = screen.getByRole("button", { name: "Details" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.tab();
+    await userEvent.keyboard("{Enter}");
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "Inside" })).toBeTruthy();
+    await userEvent.keyboard(" ");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Inside" })).toBeNull();
   });
 });
 describe("navigation and overlays", () => {

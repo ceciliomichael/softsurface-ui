@@ -37,6 +37,7 @@
   cursor: not-allowed;
 }
 .menu {
+  animation: surface-in var(--ss-motion) ease both;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -77,4 +78,52 @@
 .option[aria-disabled="true"] {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+@keyframes surface-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.root,
+.trigger {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.trigger {
+  text-align: start;
+}
+.option {
+  align-items: center;
+  min-width: 0;
+}
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chevron,
+.mark {
+  flex: none;
+  display: block;
+}
+.chevron {
+  width: 16px;
+  height: 16px;
+  transition: transform var(--ss-motion);
+}
+.trigger[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+.menu {
+  overflow-x: hidden;
 }

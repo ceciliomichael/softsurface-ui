@@ -72,3 +72,10 @@
     display: none;
   }
 }
+
+.group legend,
+.option {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

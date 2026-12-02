@@ -7,3 +7,5 @@ The documentation site uses the actual library components, not replicas.
 Compact interactive groups use 4px gaps. Inputs and textareas avoid prominent ordinary focus borders and rings, with theme-aware field feedback and red invalid states; inputs accept optional decorative icons. Keep documentation focused on practical examples rather than redundant promotional labels.
 
 The Switch uses a 44×24px pill track with an 21px thumb, equal 1.5px insets and 20px travel. The inset is user-selected, retaining the reference positioning pattern. Original Soft Surface neutral colors and reduced-motion support are provided by theme tokens.
+
+Tabs uses a raised segmented design. Drawers slide and dismiss via backdrop, Escape or custom actions; dialog actions have configurable alignment. Accordions expand and collapse smoothly without hover backgrounds.

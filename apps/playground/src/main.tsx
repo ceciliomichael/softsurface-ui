@@ -50,9 +50,13 @@ function App() {
         <Button variant="primary" onClick={() => setOpen(true)}>
           Save changes
         </Button>
-        <Dialog title="Saved" open={open} onClose={() => setOpen(false)}>
+        <Dialog
+          title="Saved"
+          open={open}
+          onClose={() => setOpen(false)}
+          actions={<Button onClick={() => setOpen(false)}>Close</Button>}
+        >
           <p>Example changes saved locally for this preview.</p>
-          <Button onClick={() => setOpen(false)}>Close</Button>
         </Dialog>
       </Card>
     </main>

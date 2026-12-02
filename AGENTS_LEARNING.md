@@ -17,3 +17,7 @@ description: Use this file for durable information the AI should carry forward: 
 - The user expects optically centered selection indicators, equal switch thumb insets on both ends and smooth hover/toggle feedback across interactive components. Keep dimensions stable and place checkbox/radio labels beside controls, not below them.
 
 - TideCode's `src/components/ui/Switch.tsx` is a reference for Switch spacing and centering only. The user explicitly does not want TideCode's colors copied. Verify both states in a real browser rather than relying on CSS inspection alone.
+
+- The user prefers drawers without an X, dismissible by backdrop or caller-supplied actions; dialog actions should support right alignment. Use one Tabs component with segmented styling and visible inactive hover. Accordions should animate both directions without hover backgrounds. Apply useful reduced-motion-aware animations consistently, not gratuitously.
+
+- Keep dropdown chevrons vertically centered, and consistently constrain long text in compact controls with ellipsis. Preserve full text and allow descriptive content to wrap rather than clipping it.

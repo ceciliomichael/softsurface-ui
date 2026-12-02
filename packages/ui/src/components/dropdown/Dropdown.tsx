@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Chevron } from "../../utilities/Chevron";
 import s from "./Dropdown.module.css";
 export interface DropdownOption {
   value: string;
@@ -23,6 +24,8 @@ export function Dropdown({
   placeholder = "Select option",
 }: DropdownProps) {
   const id = useId();
+  const selectedLabel =
+    options.find((o) => o.value === value)?.label ?? placeholder;
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -109,8 +112,10 @@ export function Dropdown({
           }
         }}
       >
-        {options.find((o) => o.value === value)?.label ?? placeholder}
-        <span aria-hidden="true">⌄</span>
+        <span className={s.label} title={selectedLabel}>
+          {selectedLabel}
+        </span>
+        <Chevron className={s.chevron} />
       </button>
       {open && (
         <div
@@ -137,8 +142,14 @@ export function Dropdown({
               }}
               onClick={() => select(i)}
             >
-              {o.label}
-              {o.value === value && <span aria-hidden="true">✓</span>}
+              <span className={s.label} title={o.label}>
+                {o.label}
+              </span>
+              {o.value === value && (
+                <span className={s.mark} aria-hidden="true">
+                  ✓
+                </span>
+              )}
             </div>
           ))}
         </div>

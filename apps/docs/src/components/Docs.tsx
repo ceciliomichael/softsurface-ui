@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Button, IconButton, Input, Card } from "@softsurface/ui";
+import { Tabs, IconButton, Input, Card } from "@softsurface/ui";
 import {
   LuSun,
   LuMoon,
@@ -176,29 +176,35 @@ export default function Docs() {
               <div className="eyebrow">Components / {item.group}</div>
               <h1>{item.name}</h1>
               <p className="lead">{item.description}</p>
-              <div className="tabs" role="group" aria-label="Example view">
-                <Button
-                  variant={tab === "preview" ? "secondary" : "ghost"}
-                  aria-pressed={tab === "preview"}
-                  onClick={() => setTab("preview")}
-                >
-                  Preview
-                </Button>
-                <Button
-                  variant={tab === "code" ? "secondary" : "ghost"}
-                  aria-pressed={tab === "code"}
-                  onClick={() => setTab("code")}
-                >
-                  Code
-                </Button>
-              </div>
-              <div className="preview">
-                {tab === "preview" ? (
-                  <Example key={item.id} id={item.id} />
-                ) : (
-                  <Code code={usage} />
-                )}
-              </div>
+              <Tabs
+                label="Example view"
+                value={tab}
+                onChange={(value) =>
+                  setTab(value === "code" ? "code" : "preview")
+                }
+                items={[
+                  {
+                    value: "preview",
+                    label: "Preview",
+                    content: (
+                      <div className="preview">
+                        {tab === "preview" && (
+                          <Example key={item.id} id={item.id} />
+                        )}
+                      </div>
+                    ),
+                  },
+                  {
+                    value: "code",
+                    label: "Code",
+                    content: (
+                      <div className="preview">
+                        <Code code={usage} />
+                      </div>
+                    ),
+                  },
+                ]}
+              />
               <h2>Usage</h2>
               <Code code={usage} />
               <h2>API reference</h2>

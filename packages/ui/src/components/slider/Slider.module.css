@@ -32,3 +32,11 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+.group {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.group output {
+  flex: none;
+}

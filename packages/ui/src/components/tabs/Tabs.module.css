@@ -4,21 +4,24 @@
   color: var(--ss-text);
 }
 .list {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
-  border-bottom: 1px solid var(--ss-line);
-  padding-bottom: 8px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--ss-panel-2);
+  box-shadow: var(--ss-field-shadow);
+  max-width: 100%;
 }
 .list button {
-  border: 1px solid transparent;
-  border-radius: var(--ss-control-radius);
+  border: 0;
+  border-radius: 7px;
   background: transparent;
-  padding: 9px 13px;
+  padding: 7px 12px;
   font: inherit;
+  font-weight: 550;
   color: var(--ss-muted);
   cursor: pointer;
-  font-weight: 550;
   transition:
     background-color var(--ss-motion),
     color var(--ss-motion),
@@ -27,11 +30,11 @@
 .list button[aria-selected="true"] {
   background: var(--ss-panel);
   color: var(--ss-text);
-  box-shadow: var(--ss-field-shadow);
-  font-weight: 550;
+  box-shadow: var(--ss-panel-shadow);
 }
-.list button:hover:not(:disabled) {
-  background: var(--ss-hover);
+.list button[aria-selected="false"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ss-panel-2), var(--ss-text) 12%);
+  color: var(--ss-text);
 }
 .list button[aria-selected="true"]:hover:not(:disabled) {
   box-shadow: var(--ss-hover-shadow);
@@ -48,4 +51,32 @@
 .panel {
   padding: 16px 0;
   line-height: 1.6;
+}
+.panel:not([hidden]) {
+  animation: panel-in var(--ss-motion) ease both;
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.root,
+.list {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.list button {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

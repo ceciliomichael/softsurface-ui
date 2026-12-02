@@ -34,3 +34,63 @@
 .body {
   padding: 20px;
 }
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 20px 20px;
+  justify-content: flex-end;
+}
+.actions[data-align="start"] {
+  justify-content: flex-start;
+}
+.actions[data-align="center"] {
+  justify-content: center;
+}
+.dialog {
+  --ss-dialog-offset: translateY(6px) scale(0.985);
+  opacity: 0;
+  transform: var(--ss-dialog-offset);
+  transition:
+    opacity var(--ss-motion) ease,
+    transform var(--ss-motion) ease,
+    display var(--ss-motion) allow-discrete,
+    overlay var(--ss-motion) allow-discrete;
+}
+.dialog[open] {
+  opacity: 1;
+  transform: none;
+}
+.dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity var(--ss-motion) ease,
+    display var(--ss-motion) allow-discrete,
+    overlay var(--ss-motion) allow-discrete;
+}
+.dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: var(--ss-dialog-offset);
+  }
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.header > button {
+  flex: none;
+}
+.body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

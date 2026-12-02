@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "../button/Button";
+import { Chevron } from "../../utilities/Chevron";
 import s from "./DropdownMenu.module.css";
 export interface MenuItem {
   id: string;
@@ -89,8 +90,10 @@ export function DropdownMenu({ label, items }: DropdownMenuProps) {
           }
         }}
       >
-        {label}
-        <span aria-hidden="true">⌄</span>
+        <span className={s.label} title={label}>
+          {label}
+        </span>
+        <Chevron className={s.chevron} />
       </Button>
       {open && (
         <div
@@ -117,7 +120,9 @@ export function DropdownMenu({ label, items }: DropdownMenuProps) {
                 item.onSelect();
               }}
             >
-              {item.label}
+              <span className={s.label} title={item.label}>
+                {item.label}
+              </span>
             </button>
           ))}
         </div>

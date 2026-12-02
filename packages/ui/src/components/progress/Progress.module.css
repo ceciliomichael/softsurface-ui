@@ -35,3 +35,20 @@
   background: var(--ss-text);
   border-radius: 99px;
 }
+
+.root,
+.label {
+  min-width: 0;
+}
+.label span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.label span:nth-child(2) {
+  flex: none;
+}
+.root progress::-webkit-progress-value {
+  transition: width var(--ss-motion) ease;
+}

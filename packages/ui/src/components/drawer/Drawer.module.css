@@ -14,3 +14,11 @@
 .drawer.right {
   inset: 0 0 0 auto;
 }
+
+.drawer.drawer {
+  --ss-dialog-offset: translateX(100%);
+  opacity: 1;
+}
+.drawer.left {
+  --ss-dialog-offset: translateX(-100%);
+}

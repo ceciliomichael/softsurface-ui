@@ -9,3 +9,8 @@
   min-width: 0;
   font-family: var(--ss-font);
 }
+
+.card {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

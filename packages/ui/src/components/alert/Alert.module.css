@@ -23,3 +23,8 @@
   background: var(--ss-red-bg);
   color: var(--ss-red);
 }
+
+.alert {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
