@@ -1,5 +1,5 @@
 "use client";
-import type { InputHTMLAttributes } from "react";
+import type { CSSProperties, InputHTMLAttributes } from "react";
 import s from "./Slider.module.css";
 export interface SliderProps
   extends Omit<
@@ -17,8 +17,14 @@ export function Slider({
   min = 0,
   max = 100,
   step = 1,
+  style,
   ...props
 }: SliderProps) {
+  const range = Number(max) - Number(min);
+  const percent =
+    range > 0
+      ? Math.max(0, Math.min(100, ((value - Number(min)) / range) * 100))
+      : 0;
   return (
     <label className={s.group}>
       <span>
@@ -29,6 +35,9 @@ export function Slider({
         {...props}
         aria-label={label}
         type="range"
+        style={
+          { ...style, "--slider-progress": `${percent}%` } as CSSProperties
+        }
         min={min}
         max={max}
         step={step}
