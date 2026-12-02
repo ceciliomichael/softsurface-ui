@@ -15,3 +15,5 @@ description: Use this file for durable information the AI should carry forward: 
 - Keep the documentation site professional and purposeful: remove redundant slogans, sidebar footer text and technology labels. The user supplied their preferred prior-project Switch: retain the 44×24px pill track, 20px thumb, 2px inset, 20px travel and subtle shadow/slide. Translate to CSS Modules and map colors to the active theme; do not revert to the smaller 36×21px design.
 
 - The user expects optically centered selection indicators, equal 2px switch thumb insets on both ends and smooth hover/toggle feedback across interactive components. Keep dimensions stable and place checkbox/radio labels beside controls, not below them.
+
+- TideCode's `src/components/ui/Switch.tsx` and `src/lib/themeColorTokens.ts` are the preferred reference for Switch geometry and colors. Verify both states in a real browser rather than relying on CSS inspection alone.

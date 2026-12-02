@@ -15,6 +15,12 @@
   --track-height: 24px;
   --thumb-inset: 2px;
   --thumb-size: calc(var(--track-height) - 2 * var(--thumb-inset));
+  --thumb-travel: calc(
+    var(--track-width) -
+    var(--thumb-size) -
+    2 *
+    var(--thumb-inset)
+  );
   position: relative;
   display: block;
   appearance: none;
@@ -38,28 +44,33 @@
 }
 
 .track[aria-checked="true"] {
-  background: var(--ss-text);
+  background: var(--ss-switch-on-track);
 }
 
 .thumb {
   position: absolute;
   box-sizing: border-box;
   inset-inline-start: var(--thumb-inset);
-  inset-block-start: var(--thumb-inset);
+  top: 50%;
   width: var(--thumb-size);
   height: var(--thumb-size);
   border-radius: 9999px;
   background: var(--ss-switch-off-thumb);
-  box-shadow: 0 0 1px #00000018;
+  box-shadow: 0 1px 2px #0000000d;
+  transform: translate(0, -50%);
   transition:
-    inset-inline-start var(--ss-motion) ease,
+    transform var(--ss-motion) ease,
     background-color var(--ss-motion) ease;
   pointer-events: none;
 }
 
 .track[aria-checked="true"] .thumb {
-  inset-inline-start: calc(100% - var(--thumb-size) - var(--thumb-inset));
-  background: var(--ss-bg);
+  transform: translate(var(--thumb-travel), -50%);
+  background: var(--ss-switch-on-thumb);
+}
+
+.track:dir(rtl)[aria-checked="true"] .thumb {
+  transform: translate(calc(-1 * var(--thumb-travel)), -50%);
 }
 
 .label:hover .track:not(:disabled) {
@@ -70,7 +81,7 @@
   );
 }
 .label:hover .track[aria-checked="true"]:not(:disabled) {
-  background: var(--ss-muted);
+  background: var(--ss-switch-on-hover);
 }
 .track:focus-visible {
   box-shadow: inset 0 0 0 1px var(--ss-focus);
@@ -92,8 +103,12 @@
     background: ButtonFace;
   }
 
-  .track[aria-checked="true"] {
+  .track[aria-checked="true"],
+  .label:hover .track[aria-checked="true"]:not(:disabled) {
     background: Highlight;
+  }
+  .label:hover .track[aria-checked="false"]:not(:disabled) {
+    background: ButtonFace;
   }
 
   .thumb {
