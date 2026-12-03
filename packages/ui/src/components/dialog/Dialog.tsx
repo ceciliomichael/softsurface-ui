@@ -6,6 +6,7 @@ import { useControllableState } from "../../utilities/useControllableState";
 import { useMergedRef } from "../../utilities/useMergedRef";
 import { IconButton } from "../button/Button";
 import { CloseIcon } from "../../utilities/CloseIcon";
+import { registerModal } from "../../utilities/modalLayer";
 import s from "./Dialog.module.css";
 
 export interface DialogProps
@@ -59,6 +60,7 @@ export function Dialog({
     if (open && !el?.open) el?.showModal();
     if (!open && el?.open) el.close();
     backdropPressed.current = false;
+    if (open && el?.open) return registerModal(el);
   }, [open]);
 
   return (

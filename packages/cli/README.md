@@ -10,7 +10,7 @@ npx softsurface-ui@latest diff
 npx softsurface-ui@latest update
 ```
 
-The default directory is `src/components/ui`. Import its `styles/tokens.css` once in the application entry point. Import components directly from the copied `components/<name>/<Component>.tsx` files. React and CSS Modules are provided by the host project. No runtime Soft Surface package or icon dependency is required. Customize the local source freely.
+The default directory is `src/components/ui`. `init` detects a single existing global CSS file imported by a recognized entry point (Next.js App/Pages Router, React/Vite, Create React App, Remix or React Router), adds an import of the shared `styles/globals.css`, and records `globalCss` in `softsurface.json`. Existing relative direct or transitive imports are recognized. Detection is conservative: alias imports, custom entry points, and ambiguous stylesheets may require `init --css src/styles/main.css` with your actual project-relative path, or a manual import in the entry point. Existing application CSS is preserved; re-running init does not duplicate a recognized import. Import components directly from the copied `components/<name>/<Component>.tsx` files. React and CSS Modules are provided by the host project. No runtime Soft Surface package or icon dependency is required. Customize the local source freely. The shared globals.css imports tokens.css and provides shared defaults. Existing shared globals.css is preserved unless --overwrite is supplied.
 
 `add --all` copies the complete registry. Updates preserve customized files unless you explicitly pass `--overwrite`; review changes with `diff` first. The CLI stores installation paths and file hashes in `softsurface.json`. Commit this file with the installed components.
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "../../../../packages/ui/src/styles/tokens.css";
+import { Geist, Geist_Mono, Inter } from "next/font/google";
+import "../../../../packages/ui/src/styles/globals.css";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,6 +12,7 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Soft Surface UI",
@@ -28,7 +29,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable}`}
+      className={`${geistSans.variable} ${geistMono.variable} ${inter.variable}`}
     >
       <body>{children}</body>
     </html>

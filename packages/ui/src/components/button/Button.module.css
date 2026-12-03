@@ -6,7 +6,9 @@
   gap: 8px;
   border: 1px solid transparent;
   border-radius: var(--ss-control-radius);
-  font: 550 13px / 16px var(--ss-font);
+  font:
+    var(--ss-weight-medium) var(--ss-font-size-control) / var(--ss-line-control)
+    var(--ss-font);
   color: var(--ss-text);
   cursor: pointer;
   white-space: nowrap;
@@ -77,6 +79,7 @@
   max-width: 100%;
 }
 .label {
+  composes: compact from "../../styles/typography.module.css";
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -112,15 +115,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 1em;
+  height: 1em;
 }
 .slot > svg {
   width: 100%;
   height: 100%;
   display: block;
-}
-.lg .slot {
-  width: 20px;
-  height: 20px;
 }

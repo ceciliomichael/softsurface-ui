@@ -17,7 +17,9 @@
   border-radius: var(--ss-control-radius);
   background: var(--ss-input);
   color: var(--ss-text);
-  font: 400 13px / 16px var(--ss-font);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
   box-shadow: var(--ss-field-shadow);
   text-overflow: ellipsis;
   white-space: nowrap;

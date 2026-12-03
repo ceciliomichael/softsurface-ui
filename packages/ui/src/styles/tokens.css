@@ -29,6 +29,19 @@
   --ss-card-radius: 14px;
   --ss-control-radius: 8px;
   --ss-motion: 150ms;
+  --ss-font-size-control: 13px;
+  --ss-line-control: 16px;
+  --ss-font-size-small: 11px;
+  --ss-line-small: 14px;
+  --ss-font-size-body: 14px;
+  --ss-line-body: 1.5;
+  --ss-weight-regular: 400;
+  --ss-weight-medium: 550;
+  --ss-weight-strong: 600;
+  --ss-z-sticky: 10;
+  --ss-z-floating: 20;
+  --ss-z-tooltip: 30;
+  --ss-z-toast: 40;
   --ss-panel-shadow:
     0 0 0 1px #00000014, 0 1px 3px #00000012, 0 4px 8px #00000006;
   --ss-field-shadow:

@@ -14,6 +14,7 @@ import {
 import { examples, Example } from "./examples";
 import { foundations, groups } from "./navigation";
 import { customizationTargets, additionalApi } from "./apiConventions";
+import { FontSelector } from "./FontSelector";
 function Code({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -206,6 +207,7 @@ export default function Docs() {
           <span className="version">v0.1.0</span>
         </div>
         <div className="top-actions">
+          <FontSelector />
           <IconButton
             label="Toggle color theme"
             variant="ghost"
@@ -302,7 +304,7 @@ export default function Docs() {
               <h2>Usage</h2>
               <p>
                 Save this example in a component file under <code>src</code>.
-                Import the shared tokens once in your app entry point.
+                Ensure the shared global stylesheet is loaded once.
               </p>
               <Code code={usage?.code ?? ""} />
               <h2>API reference</h2>
@@ -351,16 +353,22 @@ export default function Docs() {
               <Code code="npx softsurface-ui@latest init" />
               <h2>Add components</h2>
               <Code code="npx softsurface-ui@latest add button input switch" />
-              <h2>Import styles and components</h2>
+              <p className="note">
+                Init integrates shared styles into a detected global stylesheet.
+                If detection is inconclusive, select your stylesheet with
+                <code> --css src/styles/main.css</code> using its actual path.
+              </p>
+              <h2>Import components</h2>
               <Code
                 code={
-                  'import "@/components/ui/styles/tokens.css";\nimport { Button } from "@/components/ui/components/button/Button";'
+                  'import { Button } from "@/components/ui/components/button/Button";'
                 }
               />
               <p className="note">
-                Import tokens once. Adjust the import paths to your project. The
-                CLI is not published yet. Edit the copied TSX and CSS Modules
-                directly.
+                If init did not integrate styles, import the shared globals.css
+                once from your application entry point. It loads tokens and
+                shared defaults. Customize theme variables in your application
+                stylesheet. Existing global styles are preserved.
               </p>
             </>
           ) : page === "component-api" ? (

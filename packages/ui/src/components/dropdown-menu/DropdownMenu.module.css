@@ -2,9 +2,13 @@
   position: relative;
   display: inline-block;
   max-width: 100%;
-  font: 13px / 16px var(--ss-font);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
 }
 .menu {
+  composes: layer from "../../styles/floating.module.css";
+  --ss-floating-limit: 220px;
   animation: surface-in var(--ss-motion) ease both;
   position: absolute;
   inset-inline-start: 0;
@@ -13,7 +17,7 @@
   max-width: calc(100vw - 32px);
   max-height: 220px;
   overflow: auto;
-  z-index: 40;
+  z-index: var(--ss-z-floating);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -72,6 +76,7 @@
   max-width: 100%;
 }
 .label {
+  composes: compact from "../../styles/typography.module.css";
   display: block;
   min-width: 0;
   overflow: hidden;
@@ -99,6 +104,9 @@
   inset-inline-start: auto;
   inset-inline-end: 0;
 }
+.menu[data-ss-floating] {
+  min-width: min(180px, var(--ss-floating-width, calc(100vw - 16px)));
+}
 .menu button {
   display: flex;
   align-items: center;
@@ -108,8 +116,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 1em;
+  height: 1em;
   flex: none;
 }
 .icon > svg {

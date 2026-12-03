@@ -26,3 +26,5 @@ description: Use this file for durable information the AI should carry forward: 
 
 - The user approved separate native Select and custom Dropdown components, a Questionnaire composing selection controls, a reusable Separator, Toggle and ToggleGroup, and enhancement of the existing Popover rather than duplication.
 - The user requires a consistent, predictable component API that is approachable for beginners and flexible for experienced developers. Follow COMPONENT_API.md for every future component. Prefer useful uncontrolled defaults, explicit typed value callbacks, native events where meaningful, native attributes and refs, and optional caller-owned icons. Do not require application CSS to repair default control geometry.
+
+- Shared globals.css must be installed with components so consumers receive the same baseline as the demos. Keep component alignment in component CSS Modules and preserve consumer global customizations.

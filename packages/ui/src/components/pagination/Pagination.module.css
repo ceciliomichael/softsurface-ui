@@ -8,5 +8,7 @@
 .item > span {
   color: var(--ss-muted);
   padding: 0 4px;
-  font: 13px var(--ss-font);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
 }

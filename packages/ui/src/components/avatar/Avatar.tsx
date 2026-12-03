@@ -33,7 +33,7 @@ export function Avatar({
       {src && failed !== src ? (
         <img src={src} alt="" onError={() => setFailed(src)} />
       ) : (
-        initials
+        <span className={s.initials}>{initials}</span>
       )}
     </span>
   );

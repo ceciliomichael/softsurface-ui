@@ -13,6 +13,7 @@ import { useControllableState } from "../../utilities/useControllableState";
 import { useMergedRef } from "../../utilities/useMergedRef";
 import { Button, IconButton, type ButtonProps } from "../button/Button";
 import { Chevron } from "../../utilities/Chevron";
+import { useFloatingLayer } from "../../utilities/useFloatingLayer";
 import s from "./DropdownMenu.module.css";
 export interface MenuItem {
   id: string;
@@ -54,10 +55,17 @@ export function DropdownMenu({
   const mergedRef = useMergedRef(root, ref);
   const trigger = useRef<HTMLButtonElement>(null);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useControllableState(
     controlled,
     defaultOpen,
     onOpenChange,
+  );
+  useFloatingLayer(
+    trigger,
+    menu,
+    open && !disabled && !triggerProps?.disabled,
+    { align },
   );
   const [active, setActive] = useState(() =>
     items.findIndex((item) => !item.disabled),
@@ -90,6 +98,7 @@ export function DropdownMenu({
   function key(e: KeyboardEvent) {
     if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation();
       close();
       return;
     }
@@ -166,6 +175,7 @@ export function DropdownMenu({
         <div
           id={id}
           role="menu"
+          ref={menu}
           aria-label={label}
           onKeyDown={key}
           className={s.menu}

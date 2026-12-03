@@ -18,6 +18,7 @@ import { useControllableState } from "../../utilities/useControllableState";
 import { useFormReset } from "../../utilities/useFormReset";
 import { useMergedRef } from "../../utilities/useMergedRef";
 import { Chevron } from "../../utilities/Chevron";
+import { useFloatingLayer } from "../../utilities/useFloatingLayer";
 import s from "./Dropdown.module.css";
 export interface DropdownOption {
   value: string;
@@ -77,6 +78,7 @@ export function Dropdown({
     defaultOpen,
     onOpenChange,
   );
+  useFloatingLayer(trigger, list, open && !disabled, { matchWidth: true });
   function selectedIndex(last = false) {
     const selected = options.findIndex((o) => o.value === value && !o.disabled);
     if (selected >= 0) return selected;
@@ -117,6 +119,7 @@ export function Dropdown({
   function key(e: KeyboardEvent) {
     if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation();
       close();
       return;
     }

@@ -7,7 +7,8 @@
   background: var(--ss-panel-2);
   color: var(--ss-text);
   box-shadow: var(--ss-field-shadow);
-  font: 600 13px var(--ss-font);
+  font:
+    var(--ss-weight-strong) var(--ss-font-size-control) / 1.25 var(--ss-font);
 }
 .sm {
   width: 28px;
@@ -22,6 +23,9 @@
   width: 48px;
   height: 48px;
   font-size: 17px;
+}
+.initials {
+  composes: compact from "../../styles/typography.module.css";
 }
 .avatar img {
   width: 100%;

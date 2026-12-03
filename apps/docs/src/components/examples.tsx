@@ -276,23 +276,22 @@ export function Example({ id }: { id: string }) {
     case "switch":
       return (
         <div className="example-stack">
-          <Switch
-            label="Enable notifications"
-            checked={enabled}
-            onCheckedChange={setEnabled}
-          />
-          <Switch
-            label="Disabled off"
-            checked={false}
-            onCheckedChange={() => {}}
-            disabled
-          />
-          <Switch
-            label="Disabled on"
-            checked={true}
-            onCheckedChange={() => {}}
-            disabled
-          />
+          <div className="example-row">
+            <Switch
+              label={!enabled ? "On" : "Off"}
+              checked={!enabled}
+              onCheckedChange={(v) => setEnabled(!v)}
+            />
+            <Switch
+              label={enabled ? "On" : "Off"}
+              checked={enabled}
+              onCheckedChange={setEnabled}
+            />
+          </div>
+          <div className="example-row">
+            <Switch label="Disabled off" checked={false} disabled />
+            <Switch label="Disabled on" checked={true} disabled />
+          </div>
         </div>
       );
     case "card":

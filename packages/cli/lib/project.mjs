@@ -83,7 +83,15 @@ export async function installFiles(
   names,
   { update = false, overwrite = false } = {},
 ) {
-  const plan = await inspectFiles(project, registry, files);
+  const inspected = await inspectFiles(project, registry, files);
+  // The global stylesheet belongs to the consumer once initialized.
+  const plan = inspected.filter(
+    (item) =>
+      item.file !== "styles/globals.css" ||
+      item.previous === null ||
+      item.unchanged ||
+      overwrite,
+  );
   const conflicts = plan.filter(
     (item) =>
       !item.unchanged &&

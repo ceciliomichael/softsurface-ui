@@ -1,0 +1,20 @@
+@import "./tokens.css";
+
+/* Shared baseline. Customize theme variables here. */
+:where(*, *::before, *::after) {
+  box-sizing: border-box;
+}
+:where(body) {
+  margin: 0;
+  background: var(--ss-bg);
+  color: var(--ss-text);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-body) / var(--ss-line-body)
+    var(--ss-font);
+}
+:where(button, input, select, textarea) {
+  font: inherit;
+}
+::selection {
+  background: var(--ss-selected);
+}

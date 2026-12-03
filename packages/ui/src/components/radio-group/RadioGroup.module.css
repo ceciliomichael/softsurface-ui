@@ -6,7 +6,9 @@
   margin: 0;
   min-width: 0;
   color: var(--ss-text);
-  font: 13px var(--ss-font);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
 }
 .group legend {
   font-weight: 550;
@@ -77,6 +79,11 @@
 .option {
   min-width: 0;
   max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  composes: compact from "../../styles/typography.module.css";
   overflow-wrap: anywhere;
 }
 

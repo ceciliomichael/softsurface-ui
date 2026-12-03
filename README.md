@@ -21,10 +21,10 @@ npx softsurface-ui@latest init
 npx softsurface-ui@latest add button input switch
 ```
 
-Import the tokens once in your app entry point or root layout:
+Initialization detects an existing global CSS import in recognized React entry points, inserts the shared stylesheet import, and records the path in `softsurface.json`. If detection is inconclusive, run `npx softsurface-ui@latest init --css src/styles/main.css` with your actual stylesheet path. Alternatively, import the shared stylesheet manually once in your app entry point or root layout:
 
 ```tsx
-import "./components/ui/styles/tokens.css";
+import "./components/ui/styles/globals.css";
 ```
 
 Import components from their local files, adjusting the paths for your project:
@@ -41,14 +41,14 @@ The default installation directory is `src/components/ui`. The CLI resolves shar
 
 | Command | Purpose |
 | --- | --- |
-| `init` | Initialize the configuration and shared styles |
+| `init [--css <path>]` | Initialize configuration, shared styles and stylesheet integration |
 | `list` | List available components |
 | `add button input` | Copy selected components |
 | `add --all` | Copy the entire library |
 | `diff` | Inspect differences from the registry |
 | `update` | Update installed components that have not been customized |
 
-Customized files are protected. Review differences before using the explicit `--overwrite` option.
+The global stylesheet imports tokens.css. Customize theme variables in globals.css; the CLI preserves existing global styles unless explicitly overwritten. Existing consumers can run update and replace their tokens.css import with globals.css. Customized files are protected. Review differences before using the explicit `--overwrite` option.
 
 ## Components
 
@@ -84,6 +84,8 @@ const [enabled, setEnabled] = useState(true);
 Value callbacks use explicit names such as `onValueChange`, `onCheckedChange` and `onOpenChange`. Native `onChange` remains a React event handler on native fields. Icons can come from any React icon library or your own SVGs. See [Component API](COMPONENT_API.md) for the full conventions, customization targets and migration notes.
 
 Change the CSS variables or edit the copied CSS Modules. The default theme is light; setting `data-theme="dark"` on the root element switches to dark mode.
+
+Typography and compact-label alignment are shared across components without requiring a particular font. The docs include a font selector. Custom floating overlays support viewport collision handling and nested dialogs in browsers with native popover support; older browsers use ordinary positioned layers.
 
 ```css
 :root {

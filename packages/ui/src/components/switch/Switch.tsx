@@ -57,7 +57,15 @@ export function Switch({
         }}
         className={cx(s.track, className)}
       >
-        <span className={s.thumb} aria-hidden="true" />
+        <svg
+          className={s.graphic}
+          viewBox="0 0 44 24"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect className={s.surface} width="44" height="24" rx="12" />
+          <circle className={s.thumb} cx="12" cy="12" r="10" />
+        </svg>
       </button>
       {name && checked && (
         <input
@@ -68,7 +76,9 @@ export function Switch({
           disabled={disabled}
         />
       )}
-      <label htmlFor={id}>{label}</label>
+      <label className={s.text} htmlFor={id}>
+        {label}
+      </label>
     </span>
   );
 }

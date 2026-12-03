@@ -67,7 +67,7 @@ export function RadioGroup({
             disabled={option.disabled}
             onChange={() => onValueChange?.(option.value)}
           />
-          {option.label}
+          <span className={s.text}>{option.label}</span>
         </label>
       ))}
     </fieldset>

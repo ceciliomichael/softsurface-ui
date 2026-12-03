@@ -27,11 +27,15 @@ export function Breadcrumb({
           <li key={i}>
             {i > 0 && <Chevron className={s.separator} />}
             {i === items.length - 1 ? (
-              <span aria-current="page">{item.label}</span>
+              <span className={s.text} aria-current="page">
+                {item.label}
+              </span>
             ) : item.href ? (
-              <a href={item.href}>{item.label}</a>
+              <a className={s.text} href={item.href}>
+                {item.label}
+              </a>
             ) : (
-              <span>{item.label}</span>
+              <span className={s.text}>{item.label}</span>
             )}
           </li>
         ))}

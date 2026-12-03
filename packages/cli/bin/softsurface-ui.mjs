@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 import { loadRegistry, resolveFiles } from "../lib/registry.mjs";
 import { openProject, inspectFiles, installFiles } from "../lib/project.mjs";
+import { planStylesheet, applyStylesheet } from "../lib/stylesheet.mjs";
 
 const help =
-  "Usage: softsurface-ui init | list | add <names...> [--all] [--overwrite] | diff [names...] | update [names...] [--overwrite]";
+  "Usage: softsurface-ui init [--css <path>] | list | add <names...> [--all] [--overwrite] | diff [names...] | update [names...] [--overwrite]";
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (!command || command === "--help" || command === "help") {
@@ -17,6 +18,14 @@ async function main() {
   }
   if (!["init", "add", "diff", "update"].includes(command))
     throw new Error(help);
+  let stylesheet;
+  if (command === "init" && args.includes("--css")) {
+    const index = args.indexOf("--css");
+    stylesheet = args[index + 1];
+    if (!stylesheet || stylesheet.startsWith("-"))
+      throw new Error("--css requires a project-relative stylesheet path.");
+    args.splice(index, 2);
+  }
   const allowed =
     command === "add"
       ? ["--all", "--overwrite"]
@@ -37,6 +46,8 @@ async function main() {
   if (command === "add" && !names.length)
     throw new Error("Specify component names or --all.");
   const files = resolveFiles(registry, names);
+  const stylesheetPlan =
+    command === "init" ? await planStylesheet(project, stylesheet) : null;
   if (command === "diff") {
     for (const item of await inspectFiles(project, registry, files)) {
       if (item.unchanged) continue;
@@ -61,12 +72,7 @@ async function main() {
     update: command === "update",
     overwrite: args.includes("--overwrite"),
   });
-  if (command === "init")
-    console.log(
-      "Import " +
-        project.config.directory +
-        "/styles/tokens.css once from your application entry point.",
-    );
+  if (stylesheetPlan) await applyStylesheet(project, stylesheetPlan);
 }
 main().catch((error) => {
   console.error("SoftSurfaceUI: " + error.message);

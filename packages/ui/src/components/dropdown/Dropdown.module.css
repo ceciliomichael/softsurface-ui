@@ -1,7 +1,9 @@
 .root {
   position: relative;
   min-width: 0;
-  font: 13px / 16px var(--ss-font);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
   color: var(--ss-text);
 }
 .trigger {
@@ -37,6 +39,8 @@
   cursor: not-allowed;
 }
 .menu {
+  composes: layer from "../../styles/floating.module.css";
+  --ss-floating-limit: 220px;
   animation: surface-in var(--ss-motion) ease both;
   display: flex;
   flex-direction: column;
@@ -45,7 +49,7 @@
   top: calc(100% + 6px);
   left: 0;
   right: 0;
-  z-index: 30;
+  z-index: var(--ss-z-floating);
   max-height: 220px;
   overflow: auto;
   border-radius: 12px;
@@ -105,6 +109,7 @@
   min-width: 0;
 }
 .label {
+  composes: compact from "../../styles/typography.module.css";
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -127,14 +132,17 @@
 .menu {
   overflow-x: hidden;
 }
+.menu[data-ss-floating] {
+  width: var(--ss-floating-anchor-width);
+}
 
 .icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 1em;
+  height: 1em;
 }
 .icon > svg {
   display: block;

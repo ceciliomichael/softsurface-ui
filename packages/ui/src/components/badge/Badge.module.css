@@ -3,7 +3,9 @@
   align-items: center;
   padding: 3px 8px;
   border-radius: 6px;
-  font: 550 11px var(--ss-font);
+  font:
+    var(--ss-weight-medium) var(--ss-font-size-small) / var(--ss-line-small)
+    var(--ss-font);
   white-space: nowrap;
 }
 .neutral {
@@ -29,6 +31,7 @@
   max-width: 100%;
 }
 .label {
+  composes: compact from "../../styles/typography.module.css";
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

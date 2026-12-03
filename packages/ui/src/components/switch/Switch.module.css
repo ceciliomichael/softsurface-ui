@@ -2,89 +2,90 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font: 400 13px var(--ss-font);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
   color: var(--ss-text);
 }
 
-.label label {
+.text {
+  composes: compact from "../../styles/typography.module.css";
   cursor: pointer;
 }
 
 .track {
-  --track-width: 44px;
-  --track-height: 24px;
-  --thumb-inset: 1.5px;
-  --thumb-size: calc(var(--track-height) - 2 * var(--thumb-inset));
-  --thumb-travel: calc(
-    var(--track-width) -
-    var(--thumb-size) -
-    2 *
-    var(--thumb-inset)
-  );
-  position: relative;
   display: block;
   appearance: none;
   box-sizing: border-box;
-  flex: 0 0 var(--track-width);
-  width: var(--track-width);
-  min-width: var(--track-width);
-  max-width: var(--track-width);
-  height: var(--track-height);
-  min-height: var(--track-height);
-  max-height: var(--track-height);
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  height: 24px;
+  min-height: 24px;
+  max-height: 24px;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 9999px;
-  background: var(--ss-switch-off-track);
+  background: transparent;
+  overflow: visible;
   cursor: pointer;
   outline: none;
-  transition: background-color var(--ss-motion) ease;
-  overflow: hidden;
 }
 
-.track[aria-checked="true"] {
-  background: var(--ss-switch-on-track);
-}
-
-.thumb {
-  position: absolute;
-  box-sizing: border-box;
-  inset-inline-start: var(--thumb-inset);
-  top: 50%;
-  width: var(--thumb-size);
-  height: var(--thumb-size);
-  border-radius: 9999px;
-  background: var(--ss-switch-off-thumb);
-  box-shadow: none;
-  transform: translate(0, -50%);
-  transition:
-    transform var(--ss-motion) ease,
-    background-color var(--ss-motion) ease;
+.graphic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   pointer-events: none;
 }
 
+.surface {
+  fill: var(--ss-switch-off-track);
+  transition: fill var(--ss-motion) ease;
+}
+
+.thumb {
+  fill: var(--ss-switch-off-thumb);
+  transition:
+    cx var(--ss-motion) ease,
+    fill var(--ss-motion) ease;
+}
+
+.track[aria-checked="true"] .surface {
+  fill: var(--ss-switch-on-track);
+}
+
 .track[aria-checked="true"] .thumb {
-  transform: translate(var(--thumb-travel), -50%);
-  background: var(--ss-switch-on-thumb);
+  fill: var(--ss-switch-on-thumb);
 }
 
-.track:dir(rtl)[aria-checked="true"] .thumb {
-  transform: translate(calc(-1 * var(--thumb-travel)), -50%);
+.thumb {
+  cx: calc(22px - var(--thumb-offset, 10px));
+}
+.track[aria-checked="true"] .thumb {
+  --thumb-offset: -10px;
+  cx: calc(22px - var(--thumb-offset));
+}
+:global([dir="rtl"]) .track .thumb {
+  cx: calc(22px + var(--thumb-offset, 10px));
+}
+:global([dir="rtl"]) .track[aria-checked="true"] .thumb {
+  cx: calc(22px + var(--thumb-offset));
 }
 
-.label:hover .track:not(:disabled) {
-  background: color-mix(
-    in srgb,
-    var(--ss-switch-off-track),
-    var(--ss-text) 12%
-  );
+.label:hover .track:not(:disabled) .surface {
+  fill: color-mix(in srgb, var(--ss-switch-off-track), var(--ss-text) 12%);
 }
-.label:hover .track[aria-checked="true"]:not(:disabled) {
-  background: var(--ss-switch-on-hover);
+.label:hover .track[aria-checked="true"]:not(:disabled) .surface {
+  fill: var(--ss-switch-on-hover);
 }
-.track:focus-visible {
-  box-shadow: inset 0 0 0 1px var(--ss-focus);
+
+.track:focus-visible .surface {
+  stroke: var(--ss-focus);
+  stroke-width: 1px;
 }
 
 .track:disabled {
@@ -97,28 +98,24 @@
 }
 
 @media (forced-colors: active) {
-  .track {
-    outline: 1px solid ButtonText;
-    outline-offset: -1px;
-    background: ButtonFace;
+  .graphic {
+    forced-color-adjust: none;
   }
-
-  .track[aria-checked="true"],
-  .label:hover .track[aria-checked="true"]:not(:disabled) {
-    background: Highlight;
+  .surface,
+  .label:hover .track:not(:disabled) .surface {
+    fill: ButtonFace;
+    stroke: ButtonText;
   }
-  .label:hover .track[aria-checked="false"]:not(:disabled) {
-    background: ButtonFace;
+  .track[aria-checked="true"] .surface,
+  .label:hover .track[aria-checked="true"]:not(:disabled) .surface {
+    fill: Highlight;
   }
-
   .thumb {
-    background: ButtonText;
+    fill: ButtonText;
   }
-
   .track[aria-checked="true"] .thumb {
-    background: HighlightText;
+    fill: HighlightText;
   }
-
   .track:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 2px;

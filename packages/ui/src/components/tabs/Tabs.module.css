@@ -1,6 +1,8 @@
 .root {
   width: 100%;
-  font: 13px / 16px var(--ss-font);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
   color: var(--ss-text);
 }
 .list {
@@ -14,6 +16,10 @@
   max-width: 100%;
 }
 .list button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
   border: 0;
   border-radius: 7px;
   background: transparent;
@@ -74,6 +80,10 @@
 .list button {
   min-width: 0;
   max-width: 100%;
+}
+.label {
+  composes: compact from "../../styles/typography.module.css";
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

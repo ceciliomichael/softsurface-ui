@@ -23,8 +23,12 @@ export function Alert({
       className={cx(s.alert, s[tone], className)}
     >
       <strong>
-        {icon && <span aria-hidden="true">{icon}</span>}
-        {title}
+        {icon && (
+          <span className={s.icon} aria-hidden="true">
+            {icon}
+          </span>
+        )}
+        <span className={s.title}>{title}</span>
       </strong>
       {children && <div>{children}</div>}
     </div>

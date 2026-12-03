@@ -74,7 +74,7 @@ export function Tabs({
             onClick={() => setValue(item.value)}
             onKeyDown={(e) => key(e, i)}
           >
-            {item.label}
+            <span className={s.label}>{item.label}</span>
           </button>
         ))}
       </div>

@@ -9,7 +9,9 @@
   border-collapse: collapse;
   text-align: left;
   white-space: nowrap;
-  font: 13px var(--ss-font);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) / var(--ss-line-body)
+    var(--ss-font);
   color: var(--ss-text);
 }
 .table caption {

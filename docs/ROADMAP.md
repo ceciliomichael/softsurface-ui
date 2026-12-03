@@ -6,4 +6,6 @@ Implemented: shared component API conventions, named props and ref/attribute con
 
 Before public distribution: verify independent Next.js and Vite installations from the packed CLI, confirm package name availability and select a license.
 
-Next: improve dropdown collision handling and searchable options, broader accessibility testing and visual regression coverage. Consider reusable sidebar and layout patterns, date pickers and command palettes as subsequent additions.
+Implemented: shared compact typography, a documentation font selector, viewport-aware floating overlays and browser regression checks for typography and nested overlays in a fresh CLI consumer.
+
+Next: searchable dropdown options, broader accessibility testing and cross-browser visual regression coverage. Consider reusable sidebar and layout patterns, date pickers and command palettes as subsequent additions.

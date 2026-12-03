@@ -7,7 +7,9 @@
   border-radius: var(--ss-control-radius);
   background: var(--ss-input);
   color: var(--ss-text);
-  font: 400 13px / 16px var(--ss-font);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
   box-shadow: var(--ss-field-shadow);
   transition:
     background var(--ss-motion),
@@ -21,15 +23,15 @@
 input.field {
   display: block;
   min-height: 36px;
-  padding-block: 8px 10px;
+  padding-block: 9px;
 }
 input.field.sm {
   min-height: 30px;
-  padding-block: 5px 7px;
+  padding-block: 6px;
 }
 input.field.lg {
   min-height: 44px;
-  padding-block: 12px 14px;
+  padding-block: 13px;
 }
 .field:hover:not(:disabled) {
   box-shadow: var(--ss-field-hover-shadow);
@@ -62,12 +64,15 @@ input.field.lg {
   display: block;
   min-width: 0;
   width: 100%;
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
 }
 .wrap .leading {
-  padding-inline-start: 36px;
+  padding-inline-start: calc(20px + 1em);
 }
 .wrap .trailing {
-  padding-inline-end: 36px;
+  padding-inline-end: calc(20px + 1em);
 }
 .icon {
   position: absolute;
@@ -77,8 +82,8 @@ input.field.lg {
   align-items: center;
   justify-content: center;
   color: var(--ss-muted);
-  width: 16px;
-  height: 16px;
+  width: 1em;
+  height: 1em;
   pointer-events: none;
 }
 .icon svg {

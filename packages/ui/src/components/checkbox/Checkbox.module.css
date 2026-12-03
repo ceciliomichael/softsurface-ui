@@ -3,7 +3,9 @@
   align-items: center;
   gap: 9px;
   color: var(--ss-text);
-  font: 13px var(--ss-font);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
   cursor: pointer;
 }
 .control {
@@ -85,7 +87,8 @@
   min-width: 0;
   max-width: 100%;
 }
-.label > span:last-child {
+.text {
+  composes: compact from "../../styles/typography.module.css";
   min-width: 0;
   overflow-wrap: anywhere;
 }

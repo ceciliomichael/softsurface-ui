@@ -5,6 +5,7 @@ import type { RootProps, OpenState } from "../../utilities/types";
 import { useControllableState } from "../../utilities/useControllableState";
 import { useMergedRef } from "../../utilities/useMergedRef";
 import { Button, IconButton, type ButtonProps } from "../button/Button";
+import { useFloatingLayer } from "../../utilities/useFloatingLayer";
 import s from "./Popover.module.css";
 
 export interface PopoverProps extends RootProps<"div", "onChange">, OpenState {
@@ -45,8 +46,14 @@ export function Popover({
     defaultOpen,
     onOpenChange,
   );
+  useFloatingLayer(
+    trigger,
+    panel,
+    open && !disabled && !triggerProps?.disabled,
+    { side, align, gap: 8 },
+  );
   useEffect(() => {
-    if (open) panel.current?.focus();
+    if (open) panel.current?.focus({ preventScroll: true });
   }, [open]);
   useEffect(() => {
     if (!open) return;

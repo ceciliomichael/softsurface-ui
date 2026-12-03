@@ -39,7 +39,7 @@ export function Checkbox({
           </svg>
         </span>
       </span>
-      <span>{label}</span>
+      <span className={s.text}>{label}</span>
     </label>
   );
 }

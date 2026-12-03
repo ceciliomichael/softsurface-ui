@@ -26,6 +26,11 @@ test("registry resolves all component sources and their new shared utilities", a
     "utilities/useMergedRef.ts",
     "utilities/useFormReset.ts",
     "styles/tokens.css",
+    "styles/globals.css",
+    "styles/typography.module.css",
+    "styles/floating.module.css",
+    "utilities/useFloatingLayer.ts",
+    "utilities/modalLayer.ts",
     "css.d.ts",
   ]) {
     assert.ok(files.includes(file), "Missing " + file);
@@ -41,6 +46,17 @@ test("registry resolves all component sources and their new shared utilities", a
   assert.ok(
     resolveFiles(registry, ["dialog"]).includes("utilities/useMergedRef.ts"),
   );
+  for (const name of ["button", "checkbox", "radio-group", "switch"]) {
+    assert.ok(
+      resolveFiles(registry, [name]).includes("styles/typography.module.css"),
+    );
+  }
+  for (const name of ["dropdown", "dropdown-menu", "popover", "tooltip"]) {
+    const dependencies = resolveFiles(registry, [name]);
+    assert.ok(dependencies.includes("styles/floating.module.css"));
+    assert.ok(dependencies.includes("utilities/useFloatingLayer.ts"));
+    assert.ok(dependencies.includes("utilities/modalLayer.ts"));
+  }
 });
 
 test("CLI copies new transitive dependencies, and protects customized files", async () => {
@@ -65,6 +81,20 @@ test("CLI copies new transitive dependencies, and protects customized files", as
         registry.files[relative],
       );
     }
+    const globals = path.join(root, "src/components/ui/styles/globals.css");
+    const customGlobals =
+      (await readFile(globals, "utf8")) + "\n:root { --ss-accent: red; }\n";
+    await writeFile(globals, customGlobals);
+    run("init");
+    run("add", "button");
+    run("update", "button");
+    assert.equal(await readFile(globals, "utf8"), customGlobals);
+    await rm(globals);
+    run("update", "button");
+    assert.equal(
+      await readFile(globals, "utf8"),
+      registry.files["styles/globals.css"],
+    );
     const target = path.join(
       root,
       "src/components/ui/components/button/Button.tsx",

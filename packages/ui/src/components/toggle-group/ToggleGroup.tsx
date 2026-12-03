@@ -69,6 +69,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
             label={item.label}
             pressed={pressed}
             iconOnly={iconOnly && !!item.icon}
+            leadingIcon={iconOnly ? undefined : item.icon}
             size={size}
             variant={variant}
             disabled={disabled || item.disabled}
@@ -82,8 +83,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
               else setValue(next ? item.value : null);
             }}
           >
-            {item.icon}
-            {(!iconOnly || !item.icon) && item.label}
+            {iconOnly && item.icon ? item.icon : item.label}
           </Toggle>
         );
       })}

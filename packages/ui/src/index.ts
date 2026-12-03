@@ -1,5 +1,5 @@
 "use client";
-import "./styles/tokens.css";
+import "./styles/globals.css";
 export * from "./components/button/Button";
 export * from "./components/input/Input";
 export * from "./components/card/Card";

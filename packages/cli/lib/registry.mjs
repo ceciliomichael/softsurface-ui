@@ -7,16 +7,22 @@ export async function loadRegistry() {
   );
 }
 export function resolveFiles(registry, names) {
-  const files = new Set(["styles/tokens.css", "css.d.ts"]);
+  const files = new Set([
+    "styles/tokens.css",
+    "styles/globals.css",
+    "css.d.ts",
+  ]);
   function visit(file) {
     if (files.has(file)) return;
     if (!Object.hasOwn(registry.files, file))
       throw new Error("Missing registry file: " + file);
     files.add(file);
-    if (!/\.tsx?$/.test(file)) return;
+    if (!/\.(?:tsx?|css)$/.test(file)) return;
     const source = registry.files[file];
     for (const match of source.matchAll(
-      /(?:from\s*|import\s*)["'](\.[^"']+)["']/g,
+      file.endsWith(".css")
+        ? /(?:from\s*|@import\s*)["'](\.[^"']+)["']/g
+        : /(?:from\s*|import\s*)["'](\.[^"']+)["']/g,
     )) {
       const base = path.posix.normalize(
         path.posix.join(path.posix.dirname(file), match[1]),

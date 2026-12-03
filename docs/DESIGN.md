@@ -2,12 +2,12 @@
 
 Neutral light and near-black dark themes, 14px raised surfaces, 8px controls, layered contact and ambient shadows, recessed fields, floating overlays, flat table rows and intentional semantic colors. CSS Modules only. Components use namespaced CSS variables and native semantic controls where possible. Keyboard focus must remain distinguishable; avoid saturated focus rings. Respect reduced motion. Use React, not framework-specific routing or APIs, inside the UI package.
 
-The documentation site uses the actual library components, not replicas.
+The documentation site uses the actual library components, not replicas, and defaults to the same font stack as installed components. A font selector demonstrates shared typography and compact-label alignment across five font choices.
 
 Compact interactive groups use 4px gaps. Inputs and textareas avoid prominent ordinary focus borders and rings, with theme-aware field feedback and red invalid states; inputs accept optional decorative icons. Keep documentation focused on practical examples rather than redundant promotional labels.
 
-The Switch uses a 44×24px pill track with an 21px thumb, equal 1.5px insets and 20px travel. The inset is user-selected, retaining the reference positioning pattern. Original Soft Surface neutral colors and reduced-motion support are provided by theme tokens.
+The Switch uses a 44×24px pill track with a 20px thumb, equal 2px insets and 20px travel. Original Soft Surface neutral colors and reduced-motion support are provided by theme tokens.
 
 Tabs uses a raised segmented design. Drawers slide and dismiss via backdrop, Escape or custom actions; dialog actions have configurable alignment. Accordions expand and collapse smoothly without hover backgrounds.
 
-Select preserves native form behavior; Questionnaire reuses choice controls. Toggle and ToggleGroup use consistent pressed surfaces and compact spacing. Separator supports horizontal and vertical layouts. Popover supports configurable placement and controlled visibility.
+Select preserves native form behavior; Questionnaire reuses choice controls. Toggle and ToggleGroup use consistent pressed surfaces and compact spacing. Separator supports horizontal and vertical layouts. Custom floating overlays share collision-aware positioning and use native popovers where supported, keeping nested controls above the active dialog without arbitrary stacking values.

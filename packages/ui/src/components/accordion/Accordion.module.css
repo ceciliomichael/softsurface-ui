@@ -2,7 +2,9 @@
   display: grid;
   gap: 8px;
   width: 100%;
-  font: 13px var(--ss-font);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
   color: var(--ss-text);
 }
 .item {
@@ -64,6 +66,7 @@
   box-sizing: border-box;
 }
 .title {
+  composes: compact from "../../styles/typography.module.css";
   flex: 1;
   min-width: 0;
   overflow: hidden;
