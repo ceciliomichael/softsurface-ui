@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button, IconButton } from "../button/Button";
-import { Select } from "../select/Select";
+import { Dropdown } from "../dropdown/Dropdown";
 import { Chevron } from "../../utilities/Chevron";
 import { cx } from "../../utilities/classes";
 import type { RootProps, ValueState } from "../../utilities/types";
@@ -279,16 +279,18 @@ export function Calendar({
         </IconButton>
         {navigation === "dropdown" ? (
           <div className={s.navigation}>
-            <Select
+            <Dropdown
               label="Month"
+              className={s.navigationTrigger}
               size="sm"
               value={month}
               options={monthOptions}
               disabled={disabled}
               onValueChange={moveMonth}
             />
-            <Select
+            <Dropdown
               label="Year"
+              className={s.navigationTrigger}
               size="sm"
               value={String(year)}
               options={years}

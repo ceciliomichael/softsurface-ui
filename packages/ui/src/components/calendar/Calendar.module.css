@@ -94,14 +94,18 @@
   flex: 1;
   min-width: 0;
 }
-.navigation > span {
+.navigation > div {
   flex: 1;
   min-width: 0;
 }
-.navigation select {
-  padding-inline: 6px 22px;
+.navigation .navigationTrigger {
+  padding-inline: 6px;
+  gap: 4px;
 }
-.navigation svg {
-  inset-inline-end: 4px;
+.navigationTrigger > svg {
   width: 12px;
+  height: 12px;
+}
+.navigation > div > [role="listbox"] {
+  min-width: min(112px, var(--ss-floating-width, calc(100vw - 16px)));
 }

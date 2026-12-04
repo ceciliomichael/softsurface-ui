@@ -19,7 +19,8 @@ import {
   Pagination,
   Breadcrumb,
   DropdownMenu,
-  Select,
+  Dropdown,
+  FormField,
   Checkbox,
   type TabsProps,
   type ControlSize,
@@ -79,9 +80,9 @@ function TabsVariants() {
           gap: 8,
         }}
       >
-        <label className="example-field-label">
-          Variant
-          <Select
+        <FormField label="Variant" htmlFor="tabs-variant">
+          <Dropdown
+            id="tabs-variant"
             label="Variant"
             value={variant}
             onValueChange={(v) => setVariant(v as typeof variant)}
@@ -90,10 +91,10 @@ function TabsVariants() {
               label: value,
             }))}
           />
-        </label>
-        <label className="example-field-label">
-          Selection background
-          <Select
+        </FormField>
+        <FormField label="Selection background" htmlFor="tabs-selection">
+          <Dropdown
+            id="tabs-selection"
             label="Selection background"
             value={selectedStyle}
             onValueChange={(v) => setSelectedStyle(v as typeof selectedStyle)}
@@ -102,10 +103,10 @@ function TabsVariants() {
               label: value,
             }))}
           />
-        </label>
-        <label className="example-field-label">
-          Indicator
-          <Select
+        </FormField>
+        <FormField label="Indicator" htmlFor="tabs-indicator">
+          <Dropdown
+            id="tabs-indicator"
             label="Indicator"
             value={indicator}
             onValueChange={(v) => setIndicator(v as typeof indicator)}
@@ -113,10 +114,10 @@ function TabsVariants() {
               (value) => ({ value, label: value }),
             )}
           />
-        </label>
-        <label className="example-field-label">
-          Icon position
-          <Select
+        </FormField>
+        <FormField label="Icon position" htmlFor="tabs-icon-position">
+          <Dropdown
+            id="tabs-icon-position"
             label="Icon position"
             value={position}
             onValueChange={(v) => setPosition(v as typeof position)}
@@ -125,10 +126,10 @@ function TabsVariants() {
               label: value,
             }))}
           />
-        </label>
-        <label className="example-field-label">
-          Orientation
-          <Select
+        </FormField>
+        <FormField label="Orientation" htmlFor="tabs-orientation">
+          <Dropdown
+            id="tabs-orientation"
             label="Orientation"
             value={orientation}
             onValueChange={(v) => setOrientation(v as typeof orientation)}
@@ -137,10 +138,10 @@ function TabsVariants() {
               label: value,
             }))}
           />
-        </label>
-        <label className="example-field-label">
-          Size
-          <Select
+        </FormField>
+        <FormField label="Size" htmlFor="tabs-size">
+          <Dropdown
+            id="tabs-size"
             label="Size"
             value={size}
             onValueChange={(v) => setSize(v as ControlSize)}
@@ -149,12 +150,14 @@ function TabsVariants() {
               label: value,
             }))}
           />
-        </label>
-        <Checkbox
-          label="Full width"
-          checked={fullWidth}
-          onCheckedChange={setFullWidth}
-        />
+        </FormField>
+        <div className="tabs-width-option">
+          <Checkbox
+            label="Full width"
+            checked={fullWidth}
+            onCheckedChange={setFullWidth}
+          />
+        </div>
       </div>
       <Tabs
         label="Workspace"

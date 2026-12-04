@@ -487,6 +487,15 @@ code {
   min-width: 0;
   max-width: 100%;
 }
+.content > p + .customization-preview {
+  margin-top: 16px;
+}
+.tabs-width-option {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  min-height: 36px;
+}
 @media (max-width: 600px) {
   .customization-preview {
     padding: 12px;

@@ -7,7 +7,8 @@ export const customizationTargets: Record<string, string> = {
   checkbox: "native checkbox input",
   switch: "switch button",
   dropdown: "trigger button",
-  select: "native select",
+  select:
+    "Dropdown trigger button (native select handles form submission and validation internally)",
   "radio-group": "fieldset",
   slider: "range input",
   "range-slider": "outer group (two labeled native range inputs)",
@@ -73,7 +74,12 @@ export const additionalApi: Record<string, string[][]> = {
     ["disabled", "boolean", "false"],
     ...openRows,
   ],
-  select: [sizeRow, nativeChangeRow],
+  select: [
+    sizeRow,
+    ["leadingIcon", "ReactNode", "optional"],
+    nativeChangeRow,
+    ...openRows,
+  ],
   slider: [nativeChangeRow, ["disabled", "boolean", "false"]],
   "number-input": [
     sizeRow,

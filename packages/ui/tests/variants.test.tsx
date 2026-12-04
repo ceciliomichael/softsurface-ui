@@ -195,10 +195,8 @@ it("navigates a multi-month calendar without duplicate dates and selects a cross
     [{ start: "2026-12-31", end: "2027-01-01" }],
   ]);
   expect(screen.getByRole("grid", { name: "January 2027" })).toBeTruthy();
-  await user.selectOptions(
-    screen.getByRole("combobox", { name: "Year" }),
-    "2028",
-  );
+  await user.click(screen.getByRole("button", { name: "Year" }));
+  await user.click(screen.getByRole("option", { name: "2028" }));
   expect(screen.getByRole("grid", { name: "December 2028" })).toBeTruthy();
 });
 it("opens dual calendars and applies a date/time draft", async () => {

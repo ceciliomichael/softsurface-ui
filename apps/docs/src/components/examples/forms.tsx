@@ -125,10 +125,12 @@ function SelectPreview() {
   ];
   return (
     <div className="example-fields">
-      <FormField label="Environment" htmlFor="select-environment">
+      <FormField label="Environment" htmlFor="select-environment" required>
         <Select
           id="select-environment"
           label="Environment"
+          name="environment"
+          required
           placeholder="Select environment"
           options={options}
           value={value}
@@ -205,7 +207,7 @@ export const formExamples: ComponentExample[] = [
     name: "Select",
     group: "Forms",
     description:
-      "A native single-select field with accessible form behavior and Soft Surface styling.",
+      "A single-select form field using SoftSurfaceUI's custom Dropdown menu, with native form submission, required validation and keyboard navigation.",
     code: '<Select label="Environment" name="environment" defaultValue="prod" placeholder="Select environment" options={[{ value: "prod", label: "Production" }, { value: "dev", label: "Development" }]} />',
     api: [
       ["label", "string", "required"],
@@ -213,7 +215,11 @@ export const formExamples: ComponentExample[] = [
       ["value / defaultValue", "string", "optional"],
       ["onValueChange", "(value: string) => void", "optional"],
       ["placeholder", "string", "optional (reserves empty value)"],
-      ["name / required / disabled", "native select attributes", "optional"],
+      [
+        "name / form / required / disabled",
+        "native form attributes",
+        "optional",
+      ],
     ],
     Preview: SelectPreview,
   },

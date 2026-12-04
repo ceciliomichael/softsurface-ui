@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   Separator,
@@ -28,7 +28,8 @@ describe("new components", () => {
     expect(separators[1].getAttribute("aria-orientation")).toBe("vertical");
   });
 
-  it("supports native controlled selection, required validation and form submission", async () => {
+  it("uses the custom menu while preserving controlled selection, native validation and form submission", async () => {
+    const nativeChange = vi.fn();
     const options = [
       { value: "a", label: "Alpha" },
       { value: "b", label: "Beta" },
@@ -44,6 +45,9 @@ describe("new components", () => {
             options={options}
             value={value}
             onValueChange={setValue}
+            onChange={(event) =>
+              nativeChange(event.currentTarget.value, event.type)
+            }
             placeholder="Choose environment"
             required
           />
@@ -51,19 +55,26 @@ describe("new components", () => {
       );
     }
     render(<Example />);
-    const select = screen.getByRole("combobox", {
-      name: "Environment",
-    }) as HTMLSelectElement;
-    expect(select.checkValidity()).toBe(false);
-    await userEvent.selectOptions(select, "b");
-    expect(select.value).toBe("b");
-    expect(select.checkValidity()).toBe(true);
-    await userEvent.selectOptions(select, "c");
-    expect(select.value).toBe("b");
+    const select = screen.getByRole("combobox", { name: "Environment" });
     const form = screen.getByRole("form", {
       name: "Settings",
     }) as HTMLFormElement;
+    expect(select.tagName).toBe("BUTTON");
+    act(() => {
+      expect(form.checkValidity()).toBe(false);
+    });
+    expect(select.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(select);
+    await userEvent.click(select);
+    await userEvent.click(screen.getByRole("option", { name: "Disabled" }));
+    expect(select.getAttribute("aria-expanded")).toBe("true");
+    await userEvent.click(screen.getByRole("option", { name: "Beta" }));
+    expect(select.textContent).toContain("Beta");
+    expect(select.getAttribute("aria-expanded")).toBe("false");
+    expect(form.checkValidity()).toBe(true);
+    expect(select.getAttribute("aria-invalid")).toBeNull();
     expect(new FormData(form).get("environment")).toBe("b");
+    expect(nativeChange).toHaveBeenCalledExactlyOnceWith("b", "change");
   });
 
   it("supports uncontrolled selection and disables interaction", async () => {
@@ -91,14 +102,12 @@ describe("new components", () => {
         />
       </>,
     );
-    await userEvent.selectOptions(
-      screen.getByRole("combobox", { name: "Choice" }),
-      "b",
-    );
+    const choice = screen.getByRole("combobox", { name: "Choice" });
+    await userEvent.click(choice);
+    await userEvent.keyboard("{ArrowDown}{Enter}");
     expect(change).toHaveBeenCalledWith("b");
-    await userEvent.selectOptions(
+    await userEvent.click(
       screen.getByRole("combobox", { name: "Disabled choice" }),
-      "b",
     );
     expect(change).toHaveBeenCalledTimes(1);
   });

@@ -109,7 +109,12 @@ export function Dropdown({
     }
   }
   useEffect(() => {
-    if (open && !disabled) list.current?.focus();
+    if (open && !disabled) {
+      list.current?.focus();
+      list.current
+        ?.querySelector('[data-active="true"]')
+        ?.scrollIntoView?.({ block: "nearest" });
+    }
   }, [open, disabled]);
   useEffect(() => {
     if (!open) return;

@@ -251,9 +251,12 @@ describe("shared component API", () => {
     expect(changed).toHaveBeenLastCalledWith("updated");
     await user.click(screen.getByRole("checkbox", { name: "Checkbox" }));
     await user.click(screen.getByRole("switch", { name: "Switch" }));
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "Select" }),
-      "b",
+    await user.click(screen.getByRole("combobox", { name: "Select" }));
+    await user.click(
+      within(screen.getByRole("listbox", { name: "Select" })).getByRole(
+        "option",
+        { name: "Beta" },
+      ),
     );
     await user.click(
       within(screen.getByRole("group", { name: "Radio" })).getByRole("radio", {

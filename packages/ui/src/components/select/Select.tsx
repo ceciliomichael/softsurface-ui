@@ -1,65 +1,147 @@
 "use client";
-import type { SelectHTMLAttributes, Ref } from "react";
-import type { ControlSize, FieldVariant } from "../../utilities/types";
-import { cx } from "../../utilities/classes";
-import { Chevron } from "../../utilities/Chevron";
+import {
+  useId,
+  useRef,
+  useState,
+  type ChangeEventHandler,
+  type FormEventHandler,
+} from "react";
+import {
+  Dropdown,
+  type DropdownOption,
+  type DropdownProps,
+} from "../dropdown/Dropdown";
+import { useControllableState } from "../../utilities/useControllableState";
+import { useFormReset } from "../../utilities/useFormReset";
+import { useMergedRef } from "../../utilities/useMergedRef";
 import s from "./Select.module.css";
 
-export interface SelectOption {
-  value: string;
-  label: string;
-  disabled?: boolean;
+export type SelectOption = DropdownOption;
+
+export interface SelectProps extends Omit<DropdownProps, "onInvalid"> {
+  required?: boolean;
+  autoComplete?: string;
+  onChange?: ChangeEventHandler<HTMLSelectElement>;
+  onInvalid?: FormEventHandler<HTMLSelectElement>;
 }
-export interface SelectProps
-  extends Omit<
-    SelectHTMLAttributes<HTMLSelectElement>,
-    "children" | "value" | "defaultValue" | "multiple" | "size"
-  > {
-  label: string;
-  size?: ControlSize;
-  variant?: FieldVariant;
-  options: SelectOption[];
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
-  placeholder?: string;
-  ref?: Ref<HTMLSelectElement>;
-}
+
 export function Select({
-  label,
-  size = "md",
-  variant = "default",
-  options,
-  value,
+  value: controlled,
   defaultValue,
+  options,
+  placeholder,
   onChange,
   onValueChange,
-  placeholder,
-  className,
+  onInvalid,
+  required,
+  name,
+  form,
+  disabled,
+  autoComplete,
   ref,
   ...props
 }: SelectProps) {
+  const initial = useRef(
+    defaultValue ??
+      (placeholder !== undefined
+        ? ""
+        : (options.find((option) => !option.disabled)?.value ?? "")),
+  );
+  const [value, setValue, reset] = useControllableState(
+    controlled,
+    initial.current,
+    onValueChange,
+  );
+  const trigger = useRef<HTMLButtonElement>(null);
+  const native = useRef<HTMLSelectElement>(null);
+  const mergedRef = useMergedRef(trigger, ref);
+  const errorId = useId();
+  const [validationMessage, setValidationMessage] = useState("");
+  const selected = options.find((option) => option.value === value);
+  const nativeValue = selected ? value : "";
+  const error = !disabled && required && !nativeValue ? validationMessage : "";
+
+  useFormReset(
+    trigger,
+    () => {
+      reset();
+      setValidationMessage("");
+      if (native.current) {
+        const next = controlled ?? initial.current;
+        native.current.value = options.some((option) => option.value === next)
+          ? next
+          : "";
+      }
+    },
+    form,
+  );
+
+  function change(next: string) {
+    const field = native.current;
+    if (!field || field.value === next) return;
+    field.value = next;
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
   return (
-    <span className={s.wrap}>
-      <select
+    <div className={s.wrap}>
+      <Dropdown
         {...props}
-        ref={ref}
-        className={cx(s.field, s[size], s[variant], className)}
-        aria-label={props["aria-label"] ?? label}
-        value={value}
-        defaultValue={
-          value === undefined
-            ? (defaultValue ?? (placeholder !== undefined ? "" : undefined))
-            : undefined
+        ref={mergedRef}
+        role="combobox"
+        aria-required={required || undefined}
+        aria-invalid={error ? true : props["aria-invalid"]}
+        aria-describedby={
+          [props["aria-describedby"], error ? errorId : undefined]
+            .filter(Boolean)
+            .join(" ") || undefined
         }
-        onChange={(e) => {
-          onChange?.(e);
-          onValueChange?.(e.currentTarget.value);
+        value={nativeValue}
+        options={options}
+        placeholder={placeholder}
+        onValueChange={change}
+        form={form}
+        disabled={disabled}
+      />
+      <select
+        ref={native}
+        className={s.native}
+        hidden
+        aria-hidden="true"
+        tabIndex={-1}
+        name={name}
+        form={form}
+        required={required}
+        disabled={disabled}
+        autoComplete={autoComplete}
+        value={nativeValue}
+        onChange={(event) => {
+          onChange?.(event);
+          setValue(event.currentTarget.value);
+          if (event.currentTarget.validity.valid) setValidationMessage("");
+        }}
+        onInvalid={(event) => {
+          onInvalid?.(event);
+          if (event.defaultPrevented) return;
+          event.preventDefault();
+          const field = event.currentTarget;
+          setValidationMessage(field.validationMessage);
+          const firstInvalid =
+            field.form &&
+            Array.from(field.form.elements).find(
+              (element) =>
+                (element instanceof HTMLInputElement ||
+                  element instanceof HTMLSelectElement ||
+                  element instanceof HTMLTextAreaElement) &&
+                element.willValidate &&
+                !element.validity.valid,
+            );
+          if (!firstInvalid || firstInvalid === field) trigger.current?.focus();
         }}
       >
-        {placeholder !== undefined && (
+        {!options.some((option) => option.value === "") && (
           <option value="" disabled>
-            {placeholder}
+            {placeholder ?? "Select option"}
           </option>
         )}
         {options.map((option) => (
@@ -72,7 +154,11 @@ export function Select({
           </option>
         ))}
       </select>
-      <Chevron className={s.chevron} />
-    </span>
+      {error && (
+        <small id={errorId} role="alert" className={s.error}>
+          {error}
+        </small>
+      )}
+    </div>
   );
 }
