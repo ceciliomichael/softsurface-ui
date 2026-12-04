@@ -8,7 +8,7 @@
   composes: layer from "../../styles/floating.module.css";
   animation: surface-in var(--ss-motion) ease both;
   position: absolute;
-  width: min(260px, calc(100vw - 48px));
+  width: min(var(--ss-popover-width, 260px), calc(100vw - 48px));
   max-height: min(400px, calc(100vh - 32px));
   overflow: hidden;
   display: flex;

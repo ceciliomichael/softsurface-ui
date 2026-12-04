@@ -134,7 +134,7 @@ createRoot(document.getElementById("root")).render(<App/>);
       await evaluate(
         "Number(document.querySelector('#all-exports').dataset.count)",
       ),
-      37,
+      42,
     );
     const visible = (selector) =>
       "!!document.querySelector(" + JSON.stringify(selector) + ")";
@@ -353,7 +353,7 @@ createRoot(document.getElementById("root")).render(<App/>);
     await click("#close-drawer");
     await waitFor("!document.querySelector('dialog[open]')");
     console.log(
-      "Fresh CLI consumer: 37 exports, Vite build, clipped table, viewport flip, dialog, nested popover, tooltip, modal toast, nested confirmation and drawer passed.",
+      "Fresh CLI consumer: 42 exports, Vite build, clipped table, viewport flip, dialog, nested popover, tooltip, modal toast, nested confirmation and drawer passed.",
     );
   });
 } finally {

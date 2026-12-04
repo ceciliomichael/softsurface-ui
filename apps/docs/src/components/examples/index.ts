@@ -4,9 +4,11 @@ import { navigationExamples } from "./navigation";
 import { displayExamples } from "./display";
 import { feedbackExamples } from "./feedback";
 import { overlayExamples } from "./overlays";
+import { dateExamples } from "./dates";
 export const additionalExamples = [
   ...actionExamples,
   ...formExamples,
+  ...dateExamples,
   ...navigationExamples,
   ...displayExamples,
   ...feedbackExamples,
