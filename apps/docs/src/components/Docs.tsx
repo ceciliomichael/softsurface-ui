@@ -15,6 +15,16 @@ import { examples, Example } from "./examples";
 import { foundations, groups } from "./navigation";
 import { customizationTargets, additionalApi } from "./apiConventions";
 import { FontSelector } from "./FontSelector";
+import { actionCustomizations } from "./examples/actionCustomizations";
+import { fieldCustomizations } from "./examples/fieldCustomizations";
+import { displayCustomizations } from "./examples/displayCustomizations";
+import { overlayCustomizations } from "./examples/overlayCustomizations";
+const customizations = {
+  ...actionCustomizations,
+  ...fieldCustomizations,
+  ...displayCustomizations,
+  ...overlayCustomizations,
+};
 function Code({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -37,11 +47,14 @@ function Code({ code }: { code: string }) {
     </div>
   );
 }
-function makeUsage(item: (typeof examples)[number]) {
+function makeUsage(item: (typeof examples)[number], customization = false) {
   let code = item.code;
   let setup = "";
   if (
-    ["dialog", "drawer", "alert-dialog", "popover", "toast"].includes(item.id)
+    ["dialog", "drawer", "alert-dialog", "popover", "toast"].includes(
+      item.id,
+    ) &&
+    code.includes("open={open}")
   ) {
     setup = "  const [open, setOpen] = useState(false);\n";
     if (item.id !== "popover") {
@@ -55,7 +68,7 @@ function makeUsage(item: (typeof examples)[number]) {
         "onConfirm={() => setOpen(false)}",
       );
   }
-  if (item.id === "dropdown-menu") {
+  if (item.id === "dropdown-menu" && !customization) {
     setup = '  const [action, setAction] = useState("");\n';
     code = code
       .replaceAll(
@@ -68,7 +81,7 @@ function makeUsage(item: (typeof examples)[number]) {
       );
     code += '\n<p role="status">{action}</p>';
   }
-  if (item.id === "empty-state") {
+  if (item.id === "empty-state" && !customization) {
     setup = "  const [created, setCreated] = useState(false);\n";
     code = code.replace(
       "onClick={createProject}",
@@ -171,6 +184,20 @@ export default function Docs() {
   }
   const item = examples.find((e) => e.id === page);
   const usage = item ? makeUsage(item) : null;
+  const customization = item ? customizations[item.id] : undefined;
+  const CustomizationPreview = customization?.Preview;
+  const customizationUsage =
+    item && customization
+      ? makeUsage({ ...item, code: customization.code }, true)
+      : null;
+  const installIds = [
+    ...new Set(
+      [
+        ...(usage?.ids ?? "").split(" "),
+        ...(customizationUsage?.ids ?? "").split(" "),
+      ].filter(Boolean),
+    ),
+  ].join(" ");
   const matches = (name: string) =>
     name.toLowerCase().includes(query.trim().toLowerCase());
   const link = (id: string, name: string) => (
@@ -291,10 +318,10 @@ export default function Docs() {
               <h2>Installation</h2>
               <Code
                 code={
-                  "npx softsurface-ui@latest add " + (usage?.ids || item.id)
+                  "npx softsurface-ui@latest add " + (installIds || item.id)
                 }
               />
-              {usage?.hasIcons && (
+              {(usage?.hasIcons || customizationUsage?.hasIcons) && (
                 <p className="note">
                   This example uses optional icons from <code>react-icons</code>
                   . Install them with <code>npm install react-icons</code>, or
@@ -307,6 +334,16 @@ export default function Docs() {
                 Ensure the shared global stylesheet is loaded once.
               </p>
               <Code code={usage?.code ?? ""} />
+              {CustomizationPreview && customization && (
+                <>
+                  <h2>Variants and customization</h2>
+                  {customization.note && <p>{customization.note}</p>}
+                  <div className="customization-preview" key={item.id}>
+                    <CustomizationPreview />
+                  </div>
+                  <Code code={customizationUsage?.code ?? ""} />
+                </>
+              )}
               <h2>API reference</h2>
               <p>
                 Exported type: <code>{item.name.replaceAll(" ", "")}Props</code>
@@ -327,17 +364,23 @@ export default function Docs() {
                       </tr>
                     </thead>
                     <tbody>
-                      {[...item.api, ...(additionalApi[item.id] ?? [])].map(
-                        ([prop, type, def]) => (
-                          <tr key={prop}>
-                            <td>
-                              <code>{prop}</code>
-                            </td>
-                            <td>{type}</td>
-                            <td>{def}</td>
-                          </tr>
-                        ),
-                      )}
+                      {[
+                        ...new Map(
+                          [
+                            ...item.api,
+                            ...(additionalApi[item.id] ?? []),
+                            ...(customization?.api ?? []),
+                          ].map((row) => [row[0], row]),
+                        ).values(),
+                      ].map(([prop, type, def]) => (
+                        <tr key={prop}>
+                          <td>
+                            <code>{prop}</code>
+                          </td>
+                          <td>{type}</td>
+                          <td>{def}</td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
@@ -433,6 +476,13 @@ export default function Docs() {
                 either controlled or default state, not both.
               </p>
               <h2>Customize without rebuilding</h2>
+              <p>
+                Check each component's Variants and customization section before
+                creating a new component. Use variant for appearance, size for
+                dimensions, tone for semantic color and orientation for layout.
+                Compose independent options such as Tabs indicators and icon
+                positions instead of duplicating the component.
+              </p>
               <Code
                 code={
                   '<Button size="sm" variant="primary" leadingIcon={<LuPlus />} className={styles.action}>Create project</Button>\n<Popover label="Filters" triggerProps={{ size: "sm", leadingIcon: <LuSearch /> }}>Filter content</Popover>'
@@ -448,10 +498,13 @@ export default function Docs() {
               <h2>Forms</h2>
               <p>
                 Native fields support browser form submission and validation.
-                Named Switch and Dropdown submit via hidden inputs and support
-                uncontrolled form reset; use Checkbox or Select for native
-                required validation. NumberInput provides native onChange for
-                typing and onValueChange for both typing and step buttons.
+                Named Switch, Dropdown and date/time pickers submit via hidden
+                inputs and support uncontrolled form reset; use Checkbox or
+                Select for native required validation. NumberInput provides
+                native onChange for typing and onValueChange for both typing and
+                step buttons. RangeSlider uses two native range controls with a
+                numeric tuple, and submits separate Min and Max values. Dropdown
+                prevents option clicks from activating a surrounding label.
               </p>
               <h2>Migration</h2>
               <p>

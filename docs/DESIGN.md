@@ -6,8 +6,10 @@ The documentation site uses the actual library components, not replicas, and def
 
 Compact interactive groups use 4px gaps. Inputs and textareas avoid prominent ordinary focus borders and rings, with theme-aware field feedback and red invalid states; inputs accept optional decorative icons. Keep documentation focused on practical examples rather than redundant promotional labels.
 
-The Switch uses a 44×24px pill track with a 20px thumb, equal 2px insets and 20px travel. Original Soft Surface neutral colors and reduced-motion support are provided by theme tokens.
+The Switch defaults to a 44×24px pill track with a 20px thumb, equal 2px insets and 20px travel. Small and large sizes scale the same shape. Original Soft Surface neutral colors and reduced-motion support are provided by theme tokens.
 
-Tabs uses a raised segmented design. Drawers slide and dismiss via backdrop, Escape or custom actions; dialog actions have configurable alignment. Accordions expand and collapse smoothly without hover backgrounds.
+Tabs defaults to a raised segmented design and supports line/ghost variants, independent indicators and selection backgrounds, optional icons and both orientations. Drawers slide from any side and dismiss via backdrop, Escape or custom actions; dialog actions have configurable alignment. Accordions expand and collapse smoothly without hover backgrounds.
 
 Select preserves native form behavior; Questionnaire reuses choice controls. Toggle and ToggleGroup use consistent pressed surfaces and compact spacing. Separator supports horizontal and vertical layouts. Custom floating overlays share collision-aware positioning and use native popovers where supported, keeping nested controls above the active dialog without arbitrary stacking values.
+
+Variants change appearance without duplicating semantics or state logic. Fields share default, outline and ghost styles; surfaces, badges, tables, alerts and other components expose purposeful variations using the same tokens. Use actual docs customization previews to choose variants before adding application styles. Calendar remains independent of its surface, with compact day geometry and optional multiple months. Scrollbars are 4px in Blink/WebKit with square ends, transparent tracks and rounded outer clipping surfaces.

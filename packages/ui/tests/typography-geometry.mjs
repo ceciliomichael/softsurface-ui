@@ -292,6 +292,7 @@ await withBrowser(async ({ send, evaluate, waitFor }) => {
     "[...document.querySelectorAll('.sidebar nav a')].map(a=>a.hash.slice(1))",
   );
   const remaining = [
+    "range-slider",
     "calendar",
     "date-picker",
     "date-range-picker",
@@ -327,9 +328,9 @@ await withBrowser(async ({ send, evaluate, waitFor }) => {
       page,
     );
   }
-  assert.equal(cases.length + remaining.length, 42);
+  assert.equal(cases.length + remaining.length, 43);
   console.log(
-    "All 42 documentation previews visited; " +
+    "All 43 documentation previews visited; " +
       count +
       " geometry measurements; maximum single-line ink offset " +
       maxInk.toFixed(2) +

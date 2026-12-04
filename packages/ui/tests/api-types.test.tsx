@@ -30,6 +30,12 @@ import {
   Separator,
   Skeleton,
   Slider,
+  RangeSlider,
+  Calendar,
+  DatePicker,
+  DateRangePicker,
+  DateTimePicker,
+  TimePicker,
   Spinner,
   Switch,
   Table,
@@ -67,6 +73,13 @@ import {
   type SeparatorProps,
   type SkeletonProps,
   type SliderProps,
+  type RangeSliderProps,
+  type CalendarProps,
+  type DatePickerProps,
+  type DateRangePickerProps,
+  type DateTimePickerProps,
+  type TimePickerProps,
+  type FieldVariant,
   type SpinnerProps,
   type SwitchProps,
   type TableProps,
@@ -143,6 +156,24 @@ it("exports a typed props contract for every component", () => {
     ComponentProps<typeof Skeleton>
   >().toEqualTypeOf<SkeletonProps>();
   expectTypeOf<ComponentProps<typeof Slider>>().toEqualTypeOf<SliderProps>();
+  expectTypeOf<
+    ComponentProps<typeof RangeSlider>
+  >().toEqualTypeOf<RangeSliderProps>();
+  expectTypeOf<
+    ComponentProps<typeof Calendar>
+  >().toEqualTypeOf<CalendarProps>();
+  expectTypeOf<
+    ComponentProps<typeof DatePicker>
+  >().toEqualTypeOf<DatePickerProps>();
+  expectTypeOf<
+    ComponentProps<typeof DateRangePicker>
+  >().toEqualTypeOf<DateRangePickerProps>();
+  expectTypeOf<
+    ComponentProps<typeof DateTimePicker>
+  >().toEqualTypeOf<DateTimePickerProps>();
+  expectTypeOf<
+    ComponentProps<typeof TimePicker>
+  >().toEqualTypeOf<TimePickerProps>();
   expectTypeOf<ComponentProps<typeof Spinner>>().toEqualTypeOf<SpinnerProps>();
   expectTypeOf<ComponentProps<typeof Switch>>().toEqualTypeOf<SwitchProps>();
   expectTypeOf<ComponentProps<typeof Table>>().toEqualTypeOf<TableProps>();
@@ -156,6 +187,15 @@ it("exports a typed props contract for every component", () => {
 });
 
 it("preserves native event types and discriminates value callbacks", () => {
+  expectTypeOf<
+    NonNullable<InputProps["variant"]>
+  >().toEqualTypeOf<FieldVariant>();
+  expectTypeOf<
+    NonNullable<DatePickerProps["variant"]>
+  >().toEqualTypeOf<FieldVariant>();
+  expectTypeOf<NonNullable<RangeSliderProps["onValueChange"]>>().toEqualTypeOf<
+    (value: [number, number]) => void
+  >();
   expectTypeOf<NonNullable<InputProps["onChange"]>>().toEqualTypeOf<
     ChangeEventHandler<HTMLInputElement>
   >();

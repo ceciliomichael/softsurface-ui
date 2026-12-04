@@ -472,6 +472,26 @@ code {
 .preview {
   overflow: visible;
 }
+.customization-preview {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  min-width: 0;
+  background: var(--ss-panel-2);
+  border-radius: var(--ss-card-radius);
+  box-shadow: var(--ss-panel-shadow);
+  margin-bottom: 16px;
+}
+.customization-preview > * {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  .customization-preview {
+    padding: 12px;
+  }
+}
 .example-fields {
   max-width: 100%;
 }

@@ -18,7 +18,7 @@ execFileSync(process.execPath, [generator], { stdio: "pipe" });
 test("registry resolves all component sources and their new shared utilities", async () => {
   const registry = await loadRegistry();
   const names = Object.keys(registry.components);
-  assert.ok(names.length >= 37);
+  assert.equal(names.length, 43);
   const files = resolveFiles(registry, names);
   for (const file of [
     "utilities/types.ts",
@@ -57,6 +57,32 @@ test("registry resolves all component sources and their new shared utilities", a
     assert.ok(dependencies.includes("utilities/useFloatingLayer.ts"));
     assert.ok(dependencies.includes("utilities/modalLayer.ts"));
   }
+  for (const name of [
+    "input",
+    "textarea",
+    "number-input",
+    "select",
+    "dropdown",
+    "date-picker",
+    "date-range-picker",
+    "time-picker",
+    "date-time-picker",
+  ]) {
+    assert.ok(
+      resolveFiles(registry, [name]).includes("styles/fields.module.css"),
+      name,
+    );
+  }
+  assert.ok(
+    resolveFiles(registry, ["date-range-picker"]).includes(
+      "components/calendar/Calendar.tsx",
+    ),
+  );
+  assert.ok(
+    resolveFiles(registry, ["range-slider"]).includes(
+      "utilities/useFormReset.ts",
+    ),
+  );
 });
 
 test("CLI copies new transitive dependencies, and protects customized files", async () => {

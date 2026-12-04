@@ -1,0 +1,385 @@
+"use client";
+import { useState } from "react";
+import {
+  LuWorkflow,
+  LuTarget,
+  LuDatabase,
+  LuActivity,
+  LuPlus,
+  LuBold,
+  LuItalic,
+} from "react-icons/lu";
+import {
+  Tabs,
+  Button,
+  IconButton,
+  ButtonGroup,
+  Toggle,
+  ToggleGroup,
+  Pagination,
+  Breadcrumb,
+  DropdownMenu,
+  Select,
+  Checkbox,
+  type TabsProps,
+  type ControlSize,
+} from "../../../../../packages/ui/src";
+import {
+  buttonVariants,
+  iconPositions,
+  type CustomizationExamples,
+} from "./customizationTypes";
+
+const tabItems = [
+  {
+    value: "workflows",
+    label: "Workflows",
+    icon: <LuWorkflow />,
+    content: "Manage workflows.",
+  },
+  {
+    value: "elements",
+    label: "Elements",
+    icon: <LuTarget />,
+    content: "Inspect elements.",
+  },
+  {
+    value: "data",
+    label: "Data",
+    icon: <LuDatabase />,
+    content: "Review data.",
+  },
+  {
+    value: "log",
+    label: "Run log",
+    icon: <LuActivity />,
+    content: "Review execution history.",
+  },
+];
+function TabsVariants() {
+  const [variant, setVariant] =
+    useState<NonNullable<TabsProps["variant"]>>("line");
+  const [selectedStyle, setSelectedStyle] =
+    useState<NonNullable<TabsProps["selectedStyle"]>>("ghost");
+  const [indicator, setIndicator] =
+    useState<NonNullable<TabsProps["indicator"]>>("auto");
+  const [position, setPosition] =
+    useState<NonNullable<TabsProps["iconPosition"]>>("top");
+  const [orientation, setOrientation] =
+    useState<NonNullable<TabsProps["orientation"]>>("horizontal");
+  const [size, setSize] = useState<ControlSize>("sm");
+  const [fullWidth, setFullWidth] = useState(true);
+  return (
+    <div className="example-stack" style={{ width: "100%", minWidth: 0 }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns:
+            "repeat(auto-fit, minmax(min(100%, 130px), 1fr))",
+          gap: 8,
+        }}
+      >
+        <label className="example-field-label">
+          Variant
+          <Select
+            label="Variant"
+            value={variant}
+            onValueChange={(v) => setVariant(v as typeof variant)}
+            options={["default", "line", "ghost"].map((value) => ({
+              value,
+              label: value,
+            }))}
+          />
+        </label>
+        <label className="example-field-label">
+          Selection background
+          <Select
+            label="Selection background"
+            value={selectedStyle}
+            onValueChange={(v) => setSelectedStyle(v as typeof selectedStyle)}
+            options={["default", "ghost", "none"].map((value) => ({
+              value,
+              label: value,
+            }))}
+          />
+        </label>
+        <label className="example-field-label">
+          Indicator
+          <Select
+            label="Indicator"
+            value={indicator}
+            onValueChange={(v) => setIndicator(v as typeof indicator)}
+            options={["auto", "top", "bottom", "start", "end", "none"].map(
+              (value) => ({ value, label: value }),
+            )}
+          />
+        </label>
+        <label className="example-field-label">
+          Icon position
+          <Select
+            label="Icon position"
+            value={position}
+            onValueChange={(v) => setPosition(v as typeof position)}
+            options={["start", "end", "top", "bottom"].map((value) => ({
+              value,
+              label: value,
+            }))}
+          />
+        </label>
+        <label className="example-field-label">
+          Orientation
+          <Select
+            label="Orientation"
+            value={orientation}
+            onValueChange={(v) => setOrientation(v as typeof orientation)}
+            options={["horizontal", "vertical"].map((value) => ({
+              value,
+              label: value,
+            }))}
+          />
+        </label>
+        <label className="example-field-label">
+          Size
+          <Select
+            label="Size"
+            value={size}
+            onValueChange={(v) => setSize(v as ControlSize)}
+            options={["sm", "md", "lg"].map((value) => ({
+              value,
+              label: value,
+            }))}
+          />
+        </label>
+        <Checkbox
+          label="Full width"
+          checked={fullWidth}
+          onCheckedChange={setFullWidth}
+        />
+      </div>
+      <Tabs
+        label="Workspace"
+        items={tabItems}
+        variant={variant}
+        selectedStyle={selectedStyle}
+        indicator={indicator}
+        iconPosition={position}
+        orientation={orientation}
+        size={size}
+        fullWidth={fullWidth}
+      />
+    </div>
+  );
+}
+const tabsCode =
+  '<Tabs label="Workspace" variant="line" selectedStyle="ghost" indicator="bottom" iconPosition="top" fullWidth items={[\n  { value: "workflows", label: "Workflows", icon: <LuWorkflow />, content: "Manage workflows." },\n  { value: "elements", label: "Elements", icon: <LuTarget />, content: "Inspect elements." },\n  { value: "data", label: "Data", icon: <LuDatabase />, content: "Review data." },\n  { value: "log", label: "Run log", icon: <LuActivity />, content: "Review execution history." },\n]} />';
+const toggleVariants = ["ghost", "outline", "solid"] as const;
+const paginationVariants = ["default", "outline", "ghost"] as const;
+function MenuVariants() {
+  const [action, setAction] = useState("");
+  return (
+    <div className="example-stack">
+      <DropdownMenu
+        label="Project actions"
+        triggerProps={{ variant: "outline" }}
+        items={[
+          {
+            id: "edit",
+            label: "Edit",
+            group: "Manage",
+            onSelect: () => setAction("Edit"),
+          },
+          {
+            id: "duplicate",
+            label: "Duplicate",
+            group: "Manage",
+            onSelect: () => setAction("Duplicate"),
+          },
+          {
+            id: "delete",
+            label: "Delete",
+            group: "Danger zone",
+            danger: true,
+            onSelect: () => setAction("Delete"),
+          },
+        ]}
+      />
+      <small role="status">{action}</small>
+    </div>
+  );
+}
+export const actionCustomizations: CustomizationExamples = {
+  tabs: {
+    api: [
+      ["variant", "default | line | ghost", "default"],
+      ["selectedStyle", "default | ghost | none", "default"],
+      ["indicator", "auto | top | bottom | start | end | none", "auto"],
+      iconPositions,
+      ["orientation", "horizontal | vertical", "horizontal"],
+      ["size", "sm | md | lg", "sm"],
+      ["fullWidth", "boolean", "false"],
+      ["TabItem.icon", "ReactNode (decorative)", "optional"],
+    ],
+    code: tabsCode,
+    Preview: TabsVariants,
+    note: "Compose the tab background, selection treatment, indicator, icons and orientation. Arrow keys follow the tab orientation; Home and End jump between enabled tabs.",
+  },
+  button: {
+    api: [
+      [
+        "variant",
+        "primary | secondary | ghost | destructive | outline | link",
+        "secondary",
+      ],
+    ],
+    code: buttonVariants
+      .map((v) => '<Button variant="' + v + '">' + v + "</Button>")
+      .join("\n"),
+    Preview: () => (
+      <div className="example-row">
+        {buttonVariants.map((v) => (
+          <Button key={v} variant={v}>
+            {v}
+          </Button>
+        ))}
+      </div>
+    ),
+  },
+  "icon-button": {
+    api: [
+      [
+        "variant",
+        "primary | secondary | ghost | destructive | outline | link",
+        "secondary",
+      ],
+    ],
+    code: buttonVariants
+      .map(
+        (v) =>
+          '<IconButton label="Add" variant="' + v + '"><LuPlus /></IconButton>',
+      )
+      .join("\n"),
+    Preview: () => (
+      <div className="example-row">
+        {buttonVariants.map((v) => (
+          <div
+            key={v}
+            className="example-stack"
+            style={{ gap: 6, justifyItems: "center" }}
+          >
+            <IconButton label={"Add (" + v + ")"} variant={v}>
+              <LuPlus />
+            </IconButton>
+            <small>{v}</small>
+          </div>
+        ))}
+      </div>
+    ),
+  },
+  "button-group": {
+    api: [["layout", "separated | attached", "separated"]],
+    code: '<ButtonGroup label="View" layout="attached"><Button>List</Button><Button>Grid</Button></ButtonGroup>\n<ButtonGroup label="Actions" orientation="vertical"><Button>Edit</Button><Button>Save</Button></ButtonGroup>',
+    Preview: () => (
+      <div className="example-row">
+        <ButtonGroup label="View" layout="attached">
+          <Button>List</Button>
+          <Button>Grid</Button>
+        </ButtonGroup>
+        <ButtonGroup label="Actions" orientation="vertical">
+          <Button>Edit</Button>
+          <Button>Save</Button>
+        </ButtonGroup>
+      </div>
+    ),
+  },
+  toggle: {
+    api: [["variant", "ghost | outline | solid", "ghost"], iconPositions],
+    code: toggleVariants
+      .map(
+        (v) =>
+          '<Toggle variant="' +
+          v +
+          '" defaultPressed leadingIcon={<LuBold />}>Bold</Toggle>',
+      )
+      .join("\n"),
+    Preview: () => (
+      <div className="example-row">
+        {toggleVariants.map((v) => (
+          <Toggle key={v} variant={v} defaultPressed leadingIcon={<LuBold />}>
+            {v}
+          </Toggle>
+        ))}
+      </div>
+    ),
+  },
+  "toggle-group": {
+    api: [["variant", "ghost | outline | solid", "ghost"], iconPositions],
+    code: '<ToggleGroup label="Formatting" type="multiple" variant="solid" iconPosition="top" defaultValue={["bold"]} items={[{value:"bold",label:"Bold",icon:<LuBold />},{value:"italic",label:"Italic",icon:<LuItalic />}]} />',
+    Preview: () => (
+      <div className="example-stack">
+        {toggleVariants.map((v) => (
+          <ToggleGroup
+            key={v}
+            label={v}
+            type="multiple"
+            variant={v}
+            iconPosition="top"
+            defaultValue={["bold"]}
+            items={[
+              { value: "bold", label: "Bold", icon: <LuBold /> },
+              { value: "italic", label: "Italic", icon: <LuItalic /> },
+            ]}
+          />
+        ))}
+      </div>
+    ),
+  },
+  pagination: {
+    api: [
+      ["variant", "default | outline | ghost", "default"],
+      ["size", "sm | md | lg", "sm"],
+    ],
+    code: paginationVariants
+      .map(
+        (v) =>
+          '<Pagination totalPages={12} defaultPage={3} variant="' + v + '" />',
+      )
+      .join("\n"),
+    Preview: () => (
+      <div className="example-stack">
+        {paginationVariants.map((v) => (
+          <div key={v}>
+            <small>{v}</small>
+            <Pagination totalPages={12} defaultPage={3} variant={v} />
+          </div>
+        ))}
+      </div>
+    ),
+  },
+  breadcrumb: {
+    api: [
+      ["separator", "ReactNode", "Chevron"],
+      ["maxItems", "number", "all (minimum 3 when provided)"],
+    ],
+    code: '<Breadcrumb separator="/" maxItems={3} items={[{label:"Home",href:"/"},{label:"Projects",href:"/projects"},{label:"Atlas",href:"/projects/atlas"},{label:"Settings"}]} />',
+    Preview: () => (
+      <Breadcrumb
+        separator="/"
+        maxItems={3}
+        items={[
+          { label: "Home", href: "#introduction" },
+          { label: "Projects", href: "#button" },
+          { label: "Atlas", href: "#card" },
+          { label: "Settings" },
+        ]}
+      />
+    ),
+  },
+  "dropdown-menu": {
+    api: [
+      ["MenuItem.group", "string", "optional"],
+      ["MenuItem.separatorBefore", "boolean", "false"],
+    ],
+    code: '<DropdownMenu label="Project actions" triggerProps={{ variant: "outline" }} items={[{id:"edit",label:"Edit",group:"Manage",onSelect:()=>{}},{id:"delete",label:"Delete",group:"Danger zone",separatorBefore:true,danger:true,onSelect:()=>{}}]} />',
+    Preview: MenuVariants,
+  },
+};

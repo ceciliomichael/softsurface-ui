@@ -2,7 +2,7 @@
 
 > Editable React 19 and TypeScript components with CSS Modules and shared CSS variables. The softsurface-ui CLI copies component source into your project. No runtime SSUI package, required icon library or Tailwind dependency.
 
-This guide describes the softsurface-ui v0.1.0 source API. Installed source and exported props are authoritative when versions differ or components have been customized.
+This guide describes the current SoftSurfaceUI source API (43 components). New source capabilities are available from the CLI after a release containing them is installed. Installed source and exported props are authoritative when versions differ or components have been customized.
 
 ## Install
 
@@ -13,7 +13,7 @@ npx softsurface-ui@latest init
 npx softsurface-ui@latest add button input switch select
 ```
 
-Pin softsurface-ui@0.1.0 for reproducibility. The npm name changed from softsurface to softsurface-ui. Verify registry availability if installation fails.
+Pin a published softsurface-ui version for reproducibility. The npm name changed from softsurface to softsurface-ui. Verify registry availability if installation fails.
 
 The CLI writes softsurface.json and copies editable source into src/components/ui by default, including transitive dependencies. During init it detects a single global CSS file imported by a recognized entry point, adds the shared stylesheet import and records globalCss. It does not install React or icons or modify application entry points. For custom or ambiguous setups use init --css <project-relative-existing-css-path>, or manually import the stylesheet once. Check the init output before adding an import.
 
@@ -66,8 +66,8 @@ IDs use kebab-case and are space-separated. Only add accepts --all. Both add and
 ## Agent workflow
 
 1. Inspect the host project's package.json, layout, installed components and softsurface.json.
-2. Reuse installed components when appropriate; add only the components needed.
-3. Read the copied TSX props and CSS Modules before using or customizing them.
+2. Reuse installed components; add only the components needed. Inspect their supported variants, sizes, tones, orientation, alignment and icon slots before creating any alternative UI.
+3. Read the copied TSX props, CSS Modules and documentation examples. Prefer supported props and composition over overrides; do not create a duplicate component solely for appearance (for example LineTabs, OutlineInput or StripedTable). Never invent unsupported props. Customize copied source only when existing options cannot satisfy an actual requirement, while preserving the shared visual and interaction conventions.
 4. Verify the shared globals.css is loaded once and use local named component imports. Do not require Geist or add font-specific alignment overrides.
 5. Preserve accessibility, existing customization and host design requirements.
 6. Run the project's typecheck, tests and build. Verify visible interactions in a browser where possible.
@@ -89,8 +89,12 @@ Paths below are relative to the configured directory, normally src/components/ui
 | breadcrumb | Breadcrumb | components/breadcrumb/Breadcrumb.tsx |
 | button | Button | components/button/Button.tsx |
 | button-group | ButtonGroup | components/button-group/ButtonGroup.tsx |
+| calendar | Calendar | components/calendar/Calendar.tsx |
 | card | Card | components/card/Card.tsx |
 | checkbox | Checkbox | components/checkbox/Checkbox.tsx |
+| date-picker | DatePicker | components/date-picker/DatePicker.tsx |
+| date-range-picker | DateRangePicker | components/date-range-picker/DateRangePicker.tsx |
+| date-time-picker | DateTimePicker | components/date-time-picker/DateTimePicker.tsx |
 | dialog | Dialog | components/dialog/Dialog.tsx |
 | drawer | Drawer | components/drawer/Drawer.tsx |
 | dropdown | Dropdown | components/dropdown/Dropdown.tsx |
@@ -105,6 +109,7 @@ Paths below are relative to the configured directory, normally src/components/ui
 | progress | Progress | components/progress/Progress.tsx |
 | questionnaire | Questionnaire | components/questionnaire/Questionnaire.tsx |
 | radio-group | RadioGroup | components/radio-group/RadioGroup.tsx |
+| range-slider | RangeSlider | components/range-slider/RangeSlider.tsx |
 | select | Select | components/select/Select.tsx |
 | separator | Separator | components/separator/Separator.tsx |
 | skeleton | Skeleton | components/skeleton/Skeleton.tsx |
@@ -114,6 +119,7 @@ Paths below are relative to the configured directory, normally src/components/ui
 | table | Table | components/table/Table.tsx |
 | tabs | Tabs | components/tabs/Tabs.tsx |
 | textarea | Textarea | components/input/Input.tsx |
+| time-picker | TimePicker | components/time-picker/TimePicker.tsx |
 | toast | Toast | components/toast/Toast.tsx |
 | toggle | Toggle | components/toggle/Toggle.tsx |
 | toggle-group | ToggleGroup | components/toggle-group/ToggleGroup.tsx |
@@ -181,7 +187,62 @@ Every component exports a named ComponentNameProps type. Use meaningful defaults
 
 Native onChange is a React event on Input, Textarea, Checkbox, Select, Slider and NumberInput. Use explicit value callbacks for state setters. NumberInput returns number or null; its value callback also covers step buttons. Slider returns number. ToggleGroup single selection is string or null; multiple is string[]. Accordion uses an array of expanded item IDs. Questionnaire uses an answer record. Pagination defaults to 1; Tabs defaults to the first enabled tab.
 
-Button defaults to type="button"; use type="submit" for form submission. Its variants are primary, secondary, ghost and destructive. Toggle variants are ghost and outline. Standard sized controls use sm/md/lg (30/36/44px). Input htmlSize is the native character-width hint, not the visual size. Badge and Alert tone values are neutral, success, warning and danger.
+Button defaults to type="button"; use type="submit" for form submission. Its variants are primary, secondary, ghost, destructive, outline and link. Toggle variants are ghost, outline and solid. Standard sized controls use sm/md/lg (30/36/44px). Input htmlSize is the native character-width hint, not the visual size. Tone values are neutral, success, warning and danger.
+
+## Supported customization
+
+All new variants preserve established defaults. Use the following properties instead of recreating existing components. Check the actual installed props and the docs' Variants and customization sections for examples and defaults.
+
+| Component(s) | Properties |
+| --- | --- |
+| Button, IconButton | variant: primary/secondary/ghost/destructive/outline/link; size |
+| Tabs | variant: default/line/ghost; selectedStyle: default/ghost/none; indicator: auto/top/bottom/start/end/none; iconPosition: start/end/top/bottom; orientation, size, fullWidth; TabItem.icon |
+| ButtonGroup | layout: separated/attached; orientation |
+| Toggle, ToggleGroup | variant: ghost/outline/solid; iconPosition; size; group orientation/iconOnly |
+| Input, Textarea, NumberInput, Dropdown, Select, DatePicker, DateRangePicker, DateTimePicker, TimePicker | variant: default/outline/ghost |
+| Card | variant: default/outline/flat/recessed |
+| Badge | variant: soft/solid/outline/ghost; tone; leadingIcon/trailingIcon |
+| Checkbox, RadioGroup | variant: default/card; RadioOption.description |
+| Questionnaire | Question.variant: default/card |
+| Switch | size: sm/md/lg (36x20, 44x24, 52x28px) |
+| FormField | orientation: horizontal/vertical |
+| Table | variant: default/striped/outline/flat; density: default/compact; cellAlign: start/center/end |
+| Avatar | shape: circle/rounded/square; size |
+| Accordion | variant: default/separated/flush; AccordionItem.icon; indicatorPosition: start/end |
+| Separator | variant: solid/dashed; orientation |
+| Skeleton | shape: rectangle/circle/text |
+| EmptyState | size: default/compact |
+| Alert | variant: soft/outline/solid; tone; icon |
+| Toast | variant: default/soft/outline; tone; icon |
+| Progress | variant: default/segmented; size; tone |
+| Pagination | variant: default/outline/ghost; size |
+| Breadcrumb | separator: ReactNode; maxItems (minimum 3) |
+| Dialog, AlertDialog, Drawer | size: sm/md/lg/xl/full; AlertDialog.confirmTone: neutral/danger; Drawer.side: left/right/top/bottom |
+| Popover | panelWidth; triggerProps.variant; side; align |
+| DropdownMenu | triggerProps.variant; MenuItem.group and separatorBefore |
+| Tooltip | side; align |
+| Calendar | navigation: buttons/dropdown; numberOfMonths (1-3); mode: single/multiple/range |
+| DatePicker, DateRangePicker, DateTimePicker | navigation: buttons/dropdown; DateRangePicker.numberOfMonths: 1/2 |
+| TimePicker, DateTimePicker | format: 12h/24h; minuteStep |
+| RangeSlider | tuple value/defaultValue; min/max/step; lowerLabel/upperLabel |
+| Spinner | existing size options; no variants |
+
+Example: compose a line-style navigation tab with a ghost selection background and stacked icons. Supply React nodes from your own icon set; do not import a required library.
+
+```tsx
+<Tabs
+  label="Workspace"
+  variant="line"
+  selectedStyle="ghost"
+  indicator="bottom"
+  iconPosition="top"
+  fullWidth
+  items={[
+    { value: "workflows", label: "Workflows", icon: <WorkflowIcon />, content: <Workflows /> },
+    { value: "data", label: "Data", icon: <DataIcon />, content: <Data /> },
+  ]}
+/>
+```
 
 ## Customize and compose
 
@@ -205,7 +266,7 @@ Button and Input accept leadingIcon and trailingIcon. Dropdown accepts leadingIc
 
 ## Forms and overlays
 
-Use native Input, Textarea, Checkbox, Select, RadioGroup, Slider and NumberInput for form values. Named Switch and Dropdown submit hidden inputs; Switch submits its value (default "on") only when checked. Disabled controls do not submit. Use native Checkbox or Select for required validation; hidden inputs do not validate required constraints. Uncontrolled custom form values support reset. Questionnaire answers must be serialized explicitly. FormField supplies labeling and description/error IDs; connect htmlFor/id and aria-describedby, and set required/aria-invalid on the actual control.
+Use native Input, Textarea, Checkbox, Select, RadioGroup, Slider and NumberInput for form values. Named Switch and Dropdown submit hidden inputs; Switch submits its value (default "on") only when checked. Dropdown has built-in protection against unintended label activation when selecting options. Named date/time pickers submit YYYY-MM-DD, HH:mm, local YYYY-MM-DDTHH:mm or complete DateRange JSON as applicable. RangeSlider uses a [number, number] tuple and submits nameMin and nameMax through native range inputs. Disabled controls do not submit. Use native Checkbox or Select for required validation; hidden inputs do not validate required constraints. Uncontrolled custom form values support reset. Questionnaire answers must be serialized explicitly. FormField supplies labeling and description/error IDs; connect htmlFor/id and aria-describedby, and set required/aria-invalid on the actual control.
 
 Dialog, Drawer, AlertDialog and Toast use open/defaultOpen/onOpenChange. Controlled AlertDialog leaves closing to the caller after onConfirm; uncontrolled confirmation closes automatically. Use busy for asynchronous confirmation. Drawer has no close icon. AlertDialog does not dismiss on backdrop clicks. Popover and DropdownMenu have built-in triggers. Custom anchored overlays use shared viewport-aware placement and native manual popovers where supported. Keep floating layers inside their active modal context; avoid arbitrary z-index escalation. Toast can render within an active library modal. Older browsers retain ordinary positioning. Preserve keyboard behavior and visible focus states; do not assume comprehensive accessibility certification.
 

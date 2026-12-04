@@ -7,6 +7,7 @@ import {
   type QuestionnaireAnswers,
   RadioGroup,
   Slider,
+  RangeSlider,
   NumberInput,
   FormField,
   Input,
@@ -48,6 +49,21 @@ function SliderPreview() {
   return (
     <div className="example-fields">
       <Slider label="Volume" value={value} onValueChange={setValue} />
+    </div>
+  );
+}
+function RangeSliderPreview() {
+  const [value, setValue] = useState<[number, number]>([20, 80]);
+  return (
+    <div className="example-fields">
+      <RangeSlider
+        label="Budget range"
+        min={0}
+        max={100}
+        step={5}
+        value={value}
+        onValueChange={setValue}
+      />
     </div>
   );
 }
@@ -166,6 +182,24 @@ function QuestionnairePreview() {
 }
 
 export const formExamples: ComponentExample[] = [
+  {
+    id: "range-slider",
+    name: "Range Slider",
+    group: "Forms",
+    description:
+      "Select a bounded numeric interval with two independently focusable native range controls. Drag either thumb or click the track; arrow keys adjust the focused thumb. Thumbs cannot cross. Named fields submit nameMin and nameMax.",
+    code: '<RangeSlider label="Budget range" name="budget" min={0} max={100} step={5} defaultValue={[20, 80]} />',
+    api: [
+      ["label", "string", "required"],
+      ["value / defaultValue", "[number, number]", "[min, max]"],
+      ["onValueChange", "(value: [number, number]) => void", "optional"],
+      ["min / max / step", "number", "0 / 100 / 1"],
+      ["disabled", "boolean", "false"],
+      ["name / form", "string", "optional"],
+      ["lowerLabel / upperLabel", "string", "Minimum / Maximum"],
+    ],
+    Preview: RangeSliderPreview,
+  },
   {
     id: "select",
     name: "Select",

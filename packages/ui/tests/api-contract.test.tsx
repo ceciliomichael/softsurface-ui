@@ -39,6 +39,12 @@ import {
   Separator,
   Skeleton,
   Slider,
+  RangeSlider,
+  Calendar,
+  DatePicker,
+  DateRangePicker,
+  DateTimePicker,
+  TimePicker,
   Spinner,
   Switch,
   Table,
@@ -72,7 +78,7 @@ const questions = [
 ];
 
 describe("shared component API", () => {
-  it("forwards className, style, id, data attributes and refs on all 37 documented targets", () => {
+  it("forwards className, style, id, data attributes and refs on all 43 documented targets", () => {
     const nodes = new Map<string, HTMLElement>();
     function attributes(id: string) {
       return {
@@ -150,6 +156,12 @@ describe("shared component API", () => {
         <Separator {...attributes("separator")} />
         <Skeleton {...attributes("skeleton")} />
         <Slider {...attributes("slider")} label="Slider" />
+        <RangeSlider {...attributes("range-slider")} label="Range" />
+        <Calendar {...attributes("calendar")} />
+        <DatePicker {...attributes("date-picker")} label="Date" />
+        <DateRangePicker {...attributes("date-range-picker")} label="Dates" />
+        <DateTimePicker {...attributes("date-time-picker")} label="Schedule" />
+        <TimePicker {...attributes("time-picker")} label="Time" />
         <Spinner {...attributes("spinner")} />
         <Switch {...attributes("switch")} label="Switch" />
         <Table {...attributes("table")} columns={["Name"]}>
@@ -170,7 +182,7 @@ describe("shared component API", () => {
         </Tooltip>
       </>,
     );
-    expect(nodes.size).toBe(37);
+    expect(nodes.size).toBe(43);
     for (const [id, node] of nodes) {
       expect(node).toBe(screen.getByTestId(id));
       expect(node.id).toBe(id);

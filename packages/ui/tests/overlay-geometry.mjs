@@ -66,6 +66,9 @@ function App() {
   const [confirm,setConfirm]=useState(false);
   const [toast,setToast]=useState(false);
   const [selected,setSelected]=useState("");
+  const [labelSelections,setLabelSelections]=useState(0);
+  const [labelClicks,setLabelClicks]=useState(0);
+  const [bottomDrawer,setBottomDrawer]=useState(false);
   const items=[{id:"edit",label:"Edit item",onSelect:()=>setSelected("edited")}, ...options.map(o=>({id:o.value,label:o.label,onSelect:()=>setSelected(o.value)}))];
   return <>
     <Button id="open-dialog" onClick={()=>setModal(true)}>Open dialog</Button>
@@ -96,6 +99,24 @@ function App() {
     <Drawer title="Side drawer" open={drawer} onOpenChange={setDrawer}><DropdownMenu label="Drawer menu" items={items}/><div style={{height:1200}}/><Button id="close-drawer" onClick={()=>setDrawer(false)}>Close drawer</Button></Drawer>
     <Toast title="Notification" open={toast} onOpenChange={setToast}/>
     <output id="selected">{selected}</output>
+    <section id="variant-fixtures" style={{width:480,maxWidth:"100%",marginTop:40,display:"grid",gap:12}}>
+      <label>Protected dropdown <Dropdown id="protected-dropdown" label="Protected dropdown" variant="outline" defaultValue="0" options={options} onClick={()=>setLabelClicks(n=>n+1)} onValueChange={()=>setLabelSelections(n=>n+1)}/></label>
+      <output id="label-counts">{labelClicks}:{labelSelections}</output>
+      <Input id="outline-input" aria-label="Outline input" variant="outline"/>
+      <Textarea id="ghost-textarea" aria-label="Ghost textarea" variant="ghost" rows={2}/>
+      <Select id="outline-select" label="Outline select" variant="outline" options={options}/>
+      <DatePicker id="outline-date" label="Outline date" variant="outline"/>
+      <TimePicker id="outline-time" label="Outline time" variant="outline"/>
+      <Tabs id="variant-tabs" label="Variant tabs" variant="line" indicator="bottom" selectedStyle="ghost" iconPosition="top" fullWidth items={[{value:"first",label:"Workflows",icon:<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/></svg>,content:"First tab"},{value:"second",label:"Data",content:"Second tab"}]}/>
+      <Card id="flat-card" variant="flat">Flat surface</Card>
+      <Badge id="solid-badge" variant="solid" tone="success">Active</Badge>
+      <Switch id="small-switch" label="Small" size="sm"/>
+      <Switch id="large-switch" label="Large" size="lg"/>
+      <RangeSlider id="range-fixture" label="Budget" defaultValue={[20,80]} step={5}/>
+      <Calendar id="multi-calendar" numberOfMonths={2} defaultMonth="2026-12-01" navigation="dropdown" locale="en-US"/>
+      <Button id="open-bottom-drawer" onClick={()=>setBottomDrawer(true)}>Bottom drawer</Button>
+      <Drawer title="Bottom drawer" open={bottomDrawer} onOpenChange={setBottomDrawer} side="bottom" size="lg"><Button onClick={()=>setBottomDrawer(false)}>Done</Button></Drawer>
+    </section>
     <div id="all-exports" data-count={${[...new Set([...imports.values()].flat())].join(",") ? "[" + [...new Set([...imports.values()].flat())].join(",") + "].length" : "0"}}/>
   </>;
 }
@@ -134,7 +155,7 @@ createRoot(document.getElementById("root")).render(<App/>);
       await evaluate(
         "Number(document.querySelector('#all-exports').dataset.count)",
       ),
-      42,
+      43,
     );
     const visible = (selector) =>
       "!!document.querySelector(" + JSON.stringify(selector) + ")";
@@ -352,8 +373,89 @@ createRoot(document.getElementById("root")).render(<App/>);
     );
     await click("#close-drawer");
     await waitFor("!document.querySelector('dialog[open]')");
+    await click("#protected-dropdown");
+    await waitFor("!!document.querySelector('[role=listbox]:popover-open')");
+    await click("[role=option]:nth-child(2)");
+    await waitFor("!document.querySelector('[role=listbox]')");
+    assert.equal(
+      await evaluate("document.querySelector('#label-counts').textContent"),
+      "1:1",
+    );
+    assert.equal(
+      await evaluate("document.activeElement.id"),
+      "protected-dropdown",
+    );
+    await evaluate("document.activeElement.blur()");
+    for (const theme of ["light", "dark"]) {
+      await evaluate(
+        "document.documentElement.dataset.theme=" + JSON.stringify(theme),
+      );
+      await pause(180);
+      const measurements = await evaluate(`(()=>{
+        const style = (selector,pseudo) => getComputedStyle(document.querySelector(selector),pseudo);
+        const fieldSelectors = ["#outline-input","#outline-select","#protected-dropdown","#outline-date button","#outline-time button"];
+        const fields = fieldSelectors.map(selector=>({selector,background:style(selector).backgroundColor,shadow:style(selector).boxShadow,border:style(selector).borderTopColor,height:document.querySelector(selector).getBoundingClientRect().height}));
+        const tab = document.querySelector('#variant-tabs [role=tab][aria-selected=true]');
+        const tabStyle = getComputedStyle(tab);
+        return {fields,textarea:{background:style("#ghost-textarea").backgroundColor,shadow:style("#ghost-textarea").boxShadow},tab:{direction:tabStyle.flexDirection,background:tabStyle.backgroundColor,indicator: getComputedStyle(tab,"::after").height,icon:tab.querySelector("svg").getBoundingClientRect().height},flat:style("#flat-card").boxShadow,badge:style("#solid-badge").backgroundColor,switches:["#small-switch","#large-switch"].map(selector=>document.querySelector(selector).getBoundingClientRect().height),months:document.querySelectorAll('#multi-calendar [role=grid]').length};
+      })()`);
+      for (const field of measurements.fields) {
+        assert.equal(
+          field.background,
+          "rgba(0, 0, 0, 0)",
+          JSON.stringify(field),
+        );
+        assert.equal(field.shadow, "none", JSON.stringify(field));
+        assert.notEqual(
+          field.border,
+          "rgba(0, 0, 0, 0)",
+          JSON.stringify(field),
+        );
+        assert.ok(Math.abs(field.height - 36) < 1, JSON.stringify(field));
+      }
+      assert.equal(measurements.textarea.background, "rgba(0, 0, 0, 0)");
+      assert.equal(measurements.textarea.shadow, "none");
+      assert.equal(measurements.tab.direction, "column");
+      assert.equal(measurements.tab.indicator, "2px");
+      assert.equal(measurements.tab.icon, 18);
+      assert.notEqual(measurements.tab.background, "rgba(0, 0, 0, 0)");
+      assert.equal(measurements.flat, "none");
+      assert.notEqual(measurements.badge, "rgba(0, 0, 0, 0)");
+      assert.deepEqual(measurements.switches, [20, 28]);
+      assert.equal(measurements.months, 2);
+    }
+    await evaluate("document.querySelector('#range-fixture input').focus()");
+    await send("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      key: "ArrowRight",
+      code: "ArrowRight",
+      windowsVirtualKeyCode: 39,
+    });
+    await send("Input.dispatchKeyEvent", {
+      type: "keyUp",
+      key: "ArrowRight",
+      code: "ArrowRight",
+      windowsVirtualKeyCode: 39,
+    });
+    await waitFor(
+      "document.querySelector('#range-fixture input').value==='25'",
+    );
+    await click("#open-bottom-drawer");
+    await waitFor("!!document.querySelector('dialog[open]')");
+    const drawerBounds = await evaluate(
+      "(()=>{const r=document.querySelector('dialog[open]').getBoundingClientRect();return {left:r.left,width:r.width,bottom:r.bottom,height:r.height,viewport:[document.documentElement.clientWidth,document.documentElement.clientHeight]}})()",
+    );
+    assert.ok(
+      Math.abs(drawerBounds.left) < 1 &&
+        Math.abs(drawerBounds.width - drawerBounds.viewport[0]) < 1 &&
+        Math.abs(drawerBounds.bottom - drawerBounds.viewport[1]) < 1,
+      JSON.stringify(drawerBounds),
+    );
+    assert.equal(drawerBounds.height, 480);
+    await escape();
+    await waitFor("!document.querySelector('dialog[open]')");
     console.log(
-      "Fresh CLI consumer: 42 exports, Vite build, clipped table, viewport flip, dialog, nested popover, tooltip, modal toast, nested confirmation and drawer passed.",
+      "Fresh CLI consumer: 43 exports, Vite build, nested overlays, label activation protection, field variants in both themes, tab icons/indicators, compact switch sizes, multi-month calendar, range slider keyboard interaction and bottom drawer passed.",
     );
   });
 } finally {

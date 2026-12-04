@@ -12,6 +12,7 @@ export * from "./components/table/Table";
 export * from "./components/checkbox/Checkbox";
 export * from "./components/radio-group/RadioGroup";
 export * from "./components/slider/Slider";
+export * from "./components/range-slider/RangeSlider";
 export * from "./components/number-input/NumberInput";
 export * from "./components/form-field/FormField";
 export * from "./components/tabs/Tabs";
@@ -43,6 +44,7 @@ export * from "./components/time-picker/TimePicker";
 export * from "./components/date-time-picker/DateTimePicker";
 export type {
   ControlSize,
+  FieldVariant,
   Tone,
   ValueState,
   CheckedState,
