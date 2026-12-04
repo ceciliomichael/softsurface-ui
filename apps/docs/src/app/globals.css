@@ -246,11 +246,21 @@ html {
   line-height: 1.7;
   margin: 0;
 }
+.code {
+  display: flow-root;
+  overflow: hidden;
+}
 .api-table {
-  overflow: auto;
+  overflow: hidden;
+  display: flow-root;
   background: var(--ss-panel);
   border-radius: 12px;
   box-shadow: var(--ss-panel-shadow);
+}
+.api-table-scroll {
+  overflow: auto;
+  margin: 0;
+  min-width: 0;
 }
 .api-table table {
   border-collapse: collapse;

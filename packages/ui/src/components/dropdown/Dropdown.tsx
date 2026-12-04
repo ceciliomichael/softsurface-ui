@@ -203,35 +203,37 @@ export function Dropdown({
           onKeyDown={key}
           className={s.menu}
         >
-          {options.map((o, i) => (
-            <div
-              key={o.value}
-              id={id + "-" + i}
-              role="option"
-              aria-selected={o.value === value}
-              aria-disabled={o.disabled}
-              className={s.option}
-              data-active={active === i}
-              onPointerMove={() => {
-                if (!o.disabled) setActive(i);
-              }}
-              onClick={() => select(i)}
-            >
-              {o.icon && (
-                <span className={s.icon} aria-hidden="true">
-                  {o.icon}
+          <div className={s.scroll} role="presentation">
+            {options.map((o, i) => (
+              <div
+                key={o.value}
+                id={id + "-" + i}
+                role="option"
+                aria-selected={o.value === value}
+                aria-disabled={o.disabled}
+                className={s.option}
+                data-active={active === i}
+                onPointerMove={() => {
+                  if (!o.disabled) setActive(i);
+                }}
+                onClick={() => select(i)}
+              >
+                {o.icon && (
+                  <span className={s.icon} aria-hidden="true">
+                    {o.icon}
+                  </span>
+                )}
+                <span className={s.label} title={o.label}>
+                  {o.label}
                 </span>
-              )}
-              <span className={s.label} title={o.label}>
-                {o.label}
-              </span>
-              {o.value === value && (
-                <span className={s.mark} aria-hidden="true">
-                  ✓
-                </span>
-              )}
-            </div>
-          ))}
+                {o.value === value && (
+                  <span className={s.mark} aria-hidden="true">
+                    ✓
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

@@ -261,7 +261,7 @@ describe("navigation and overlays", () => {
     const trigger = screen.getByRole("button", { name: "Preferences" });
     await userEvent.click(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    const panel = screen.getByText("Preferences content").parentElement;
+    const panel = screen.getByText("Preferences content").closest("[data-side]");
     expect(panel?.getAttribute("data-side")).toBe("top");
     expect(panel?.getAttribute("data-align")).toBe("end");
     await userEvent.click(screen.getByRole("button", { name: "Outside" }));

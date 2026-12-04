@@ -3,6 +3,7 @@
   width: min(440px, calc(100% - 32px));
   max-height: calc(100% - 32px);
   padding: 0;
+  overflow: hidden;
   border: 0;
   border-radius: var(--ss-card-radius);
   background: var(--ss-panel);
@@ -59,8 +60,16 @@
     overlay var(--ss-motion) allow-discrete;
 }
 .dialog[open] {
+  display: flex;
+  flex-direction: column;
   opacity: 1;
   transform: none;
+}
+.scroll {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  flex: 1 1 auto;
 }
 .dialog::backdrop {
   opacity: 0;

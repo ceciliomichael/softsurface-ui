@@ -115,29 +115,31 @@ export function Dialog({
         backdropPressed.current = false;
       }}
     >
-      <header className={s.header}>
-        <div>
-          <h2 id={id}>{title}</h2>
-          {description && <p id={id + "-desc"}>{description}</p>}
-        </div>
-        {!hideClose && (
-          <IconButton
-            label="Close dialog"
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            onClick={close}
-          >
-            <CloseIcon />
-          </IconButton>
+      <div className={s.scroll}>
+        <header className={s.header}>
+          <div>
+            <h2 id={id}>{title}</h2>
+            {description && <p id={id + "-desc"}>{description}</p>}
+          </div>
+          {!hideClose && (
+            <IconButton
+              label="Close dialog"
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={close}
+            >
+              <CloseIcon />
+            </IconButton>
+          )}
+        </header>
+        {children != null && <div className={s.body}>{children}</div>}
+        {actions != null && (
+          <footer className={s.actions} data-align={actionsAlign}>
+            {actions}
+          </footer>
         )}
-      </header>
-      {children != null && <div className={s.body}>{children}</div>}
-      {actions != null && (
-        <footer className={s.actions} data-align={actionsAlign}>
-          {actions}
-        </footer>
-      )}
+      </div>
     </dialog>
   );
 }

@@ -18,19 +18,21 @@ export function Table({
 }: TableProps) {
   return (
     <div className={cx(s.wrap, wrapperClassName)}>
-      <table {...props} className={cx(s.table, className)}>
-        {caption && <caption>{caption}</caption>}
-        <thead>
-          <tr>
-            {columns.map((column, i) => (
-              <th scope="col" key={i}>
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
+      <div className={s.scroll}>
+        <table {...props} className={cx(s.table, className)}>
+          {caption && <caption>{caption}</caption>}
+          <thead>
+            <tr>
+              {columns.map((column, i) => (
+                <th scope="col" key={i}>
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>{children}</tbody>
+        </table>
+      </div>
     </div>
   );
 }

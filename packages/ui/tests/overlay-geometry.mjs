@@ -66,10 +66,14 @@ function App() {
   const [confirm,setConfirm]=useState(false);
   const [toast,setToast]=useState(false);
   const [selected,setSelected]=useState("");
-  const items=[{id:"edit",label:"Edit item",onSelect:()=>setSelected("edited")}];
+  const items=[{id:"edit",label:"Edit item",onSelect:()=>setSelected("edited")}, ...options.map(o=>({id:o.value,label:o.label,onSelect:()=>setSelected(o.value)}))];
   return <>
     <Button id="open-dialog" onClick={()=>setModal(true)}>Open dialog</Button>
     <Button id="open-drawer" onClick={()=>setDrawer(true)}>Open drawer</Button>
+    <div id="wide-table" style={{width:220}}><Table columns={["Wide column","Another column"]}><tr><td style={{minWidth:400}}>Wide content</td><td>End</td></tr></Table></div>
+    <Popover label="Long popover"><div style={{height:650}}>Long content</div></Popover>
+    <Card id="scroll-card" style={{height:100,width:200,overflow:"auto"}}><div style={{height:300}}>Card content</div></Card>
+    <Textarea aria-label="Long text" rows={3} defaultValue={Array.from({length:20},(_,i)=>"Line "+i).join("\\n")}/>
     <div id="table-clip" style={{width:240,height:95,overflow:"auto",transform:"translateZ(0)",marginTop:30}}>
       <Table columns={["Actions"]}><tr><td><DropdownMenu label="Table menu" items={items}/></td></tr></Table>
       <div style={{height:250}}/>
@@ -87,9 +91,9 @@ function App() {
       <Tooltip content="Modal tooltip"><Button>Modal help</Button></Tooltip>
       <Button id="show-toast" onClick={()=>setToast(true)}>Notify</Button>
       <Button id="open-confirm" onClick={()=>setConfirm(true)}>Confirm</Button>
-      <AlertDialog title="Confirm dialog" description="Continue?" open={confirm} onOpenChange={setConfirm} onConfirm={()=>setConfirm(false)}/>
+      <AlertDialog title="Confirm dialog" description="Continue?" open={confirm} onOpenChange={setConfirm} onConfirm={()=>setConfirm(false)} style={{maxHeight:180}}><div style={{height:300}}>Long confirmation</div></AlertDialog>
     </Dialog>
-    <Drawer title="Side drawer" open={drawer} onOpenChange={setDrawer}><DropdownMenu label="Drawer menu" items={items}/><Button id="close-drawer" onClick={()=>setDrawer(false)}>Close drawer</Button></Drawer>
+    <Drawer title="Side drawer" open={drawer} onOpenChange={setDrawer}><DropdownMenu label="Drawer menu" items={items}/><div style={{height:1200}}/><Button id="close-drawer" onClick={()=>setDrawer(false)}>Close drawer</Button></Drawer>
     <Toast title="Notification" open={toast} onOpenChange={setToast}/>
     <output id="selected">{selected}</output>
     <div id="all-exports" data-count={${[...new Set([...imports.values()].flat())].join(",") ? "[" + [...new Set([...imports.values()].flat())].join(",") + "].length" : "0"}}/>
@@ -135,6 +139,67 @@ createRoot(document.getElementById("root")).render(<App/>);
     const visible = (selector) =>
       "!!document.querySelector(" + JSON.stringify(selector) + ")";
     const layer = (selector) => selector + ":popover-open";
+    async function checkInset(selector, axis = "vertical") {
+      const data = await evaluate(
+        "(" +
+          function inspectInset(selector, axis) {
+            const outer = document.querySelector(selector);
+            const inner = outer.firstElementChild;
+            const a = outer.getBoundingClientRect(),
+              b = inner.getBoundingClientRect();
+            return {
+              inset: [b.left - a.left, a.right - b.right, a.bottom - b.bottom],
+              overflow:
+                axis === "horizontal"
+                  ? inner.scrollWidth > inner.clientWidth
+                  : inner.scrollHeight > inner.clientHeight,
+              outer: getComputedStyle(outer).overflowY,
+              inner: getComputedStyle(inner).overflowY,
+            };
+          }.toString() +
+          ")(" +
+          JSON.stringify(selector) +
+          "," +
+          JSON.stringify(axis) +
+          ")",
+      );
+      assert.ok(
+        data.inset.every((n) => Math.abs(n) < 0.8) &&
+          data.overflow &&
+          data.outer === "hidden" &&
+          data.inner === "auto",
+        JSON.stringify({ selector, data }),
+      );
+    }
+    await checkInset("#wide-table > div", "horizontal");
+    for (const theme of ["light", "dark"]) {
+      await evaluate(
+        "document.documentElement.dataset.theme=" + JSON.stringify(theme),
+      );
+      for (const selector of ["#scroll-card", "textarea"]) {
+        const data = await evaluate(
+          "(" +
+            function inspectTrack(selector) {
+              const el = document.querySelector(selector);
+              return {
+                overflow: el.scrollHeight > el.clientHeight,
+                margin: getComputedStyle(el, "::-webkit-scrollbar-track")
+                  .marginTop,
+              };
+            }.toString() +
+            ")(" +
+            JSON.stringify(selector) +
+            ")",
+        );
+        assert.ok(data.overflow, JSON.stringify(data));
+      }
+    }
+    await click('button[aria-label="Long popover"]');
+    await waitFor(
+      "!!document.querySelector('[data-ss-floating]:popover-open')",
+    );
+    await checkInset("[data-ss-floating]:popover-open");
+    await escape();
     async function check(selector, outside) {
       await waitFor(visible(layer(selector)), selector + " top layer");
       await pause(80);
@@ -162,6 +227,22 @@ createRoot(document.getElementById("root")).render(<App/>);
                     2
                 : true,
               placement: panel.dataset.ssPlacement,
+              scroll: (() => {
+                const scroller = panel.firstElementChild;
+                if (!panel.matches("[role=menu],[role=listbox]")) return null;
+                const s = scroller.getBoundingClientRect();
+                return {
+                  inset: [
+                    s.left - r.left,
+                    s.top - r.top,
+                    r.right - s.right,
+                    r.bottom - s.bottom,
+                  ],
+                  overflow: scroller.scrollHeight > scroller.clientHeight,
+                  outerOverflow: getComputedStyle(panel).overflowY,
+                  innerOverflow: getComputedStyle(scroller).overflowY,
+                };
+              })(),
             };
           }.toString() +
           ")(" +
@@ -178,6 +259,15 @@ createRoot(document.getElementById("root")).render(<App/>);
         JSON.stringify(data),
       );
       assert.ok(data.hit && data.outside, JSON.stringify(data));
+      if (data.scroll) {
+        assert.ok(
+          data.scroll.inset.every((n) => Math.abs(n) < 0.8),
+          JSON.stringify(data),
+        );
+        assert.ok(data.scroll.overflow, JSON.stringify(data));
+        assert.equal(data.scroll.outerOverflow, "hidden");
+        assert.equal(data.scroll.innerOverflow, "auto");
+      }
       return data;
     }
     await click('button[aria-label="Table menu"]');
@@ -187,6 +277,16 @@ createRoot(document.getElementById("root")).render(<App/>);
     await click('button[aria-label="Edge dropdown"]');
     const edge = await check("[role=listbox]");
     assert.equal(edge.placement, "top");
+    await send("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      key: "End",
+      code: "End",
+      windowsVirtualKeyCode: 35,
+    });
+    await waitFor(
+      "document.querySelector('[role=listbox]').firstElementChild.scrollTop>0",
+      "keyboard scrolling",
+    );
     await escape();
     await waitFor("!document.querySelector('[role=listbox]')");
     await click("#open-dialog");
@@ -236,12 +336,14 @@ createRoot(document.getElementById("root")).render(<App/>);
     );
     await click("#open-confirm");
     await waitFor("document.querySelectorAll('dialog[open]').length===2");
+    await checkInset('dialog[role="alertdialog"]');
     await escape();
     await waitFor("document.querySelectorAll('dialog[open]').length===1");
     await escape();
     await waitFor("!document.querySelector('dialog[open]')");
     await click("#open-drawer");
     await waitFor("!!document.querySelector('dialog[open]')");
+    await checkInset("dialog[open]");
     await click('button[aria-label="Drawer menu"]');
     await check("[role=menu]");
     await escape();

@@ -152,6 +152,7 @@ function measure(test, zoom) {
           el.innerText ||
           el.value,
         height: rect.height / zoom,
+        width: rect.width / zoom,
         font: style.fontFamily,
         iconOffset: icon
           ? (center(icon.getBoundingClientRect()) - center(rect)) / zoom
@@ -270,6 +271,8 @@ await withBrowser(async ({ send, evaluate, waitFor }) => {
             );
           if (row.labelOffset !== undefined)
             assert.ok(Math.abs(row.labelOffset) < 0.8, context);
+          if (test.page === "pagination" && /^\d+$/.test(row.text))
+            assert.ok(Math.abs(row.width - row.height) < 0.6, context);
           if (row.iconOffset !== undefined)
             assert.ok(Math.abs(row.iconOffset) < 0.8, context);
           if (row.inkOffset !== undefined) {

@@ -181,33 +181,35 @@ export function DropdownMenu({
           className={s.menu}
           data-align={align}
         >
-          {items.map((item, i) => (
-            <button
-              key={item.id}
-              ref={(el) => {
-                refs.current[i] = el;
-              }}
-              type="button"
-              role="menuitem"
-              disabled={item.disabled}
-              tabIndex={-1}
-              data-danger={item.danger}
-              onFocus={() => setActive(i)}
-              onClick={() => {
-                close();
-                item.onSelect();
-              }}
-            >
-              {item.icon && (
-                <span className={s.icon} aria-hidden="true">
-                  {item.icon}
+          <div className={s.scroll} role="presentation">
+            {items.map((item, i) => (
+              <button
+                key={item.id}
+                ref={(el) => {
+                  refs.current[i] = el;
+                }}
+                type="button"
+                role="menuitem"
+                disabled={item.disabled}
+                tabIndex={-1}
+                data-danger={item.danger}
+                onFocus={() => setActive(i)}
+                onClick={() => {
+                  close();
+                  item.onSelect();
+                }}
+              >
+                {item.icon && (
+                  <span className={s.icon} aria-hidden="true">
+                    {item.icon}
+                  </span>
+                )}
+                <span className={s.label} title={item.label}>
+                  {item.label}
                 </span>
-              )}
-              <span className={s.label} title={item.label}>
-                {item.label}
-              </span>
-            </button>
-          ))}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

@@ -317,28 +317,30 @@ export default function Docs() {
                 <a href="#component-api">component API conventions</a>.
               </p>
               <div className="api-table">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Property</th>
-                      <th>Type</th>
-                      <th>Default</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...item.api, ...(additionalApi[item.id] ?? [])].map(
-                      ([prop, type, def]) => (
-                        <tr key={prop}>
-                          <td>
-                            <code>{prop}</code>
-                          </td>
-                          <td>{type}</td>
-                          <td>{def}</td>
-                        </tr>
-                      ),
-                    )}
-                  </tbody>
-                </table>
+                <div className="api-table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Property</th>
+                        <th>Type</th>
+                        <th>Default</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[...item.api, ...(additionalApi[item.id] ?? [])].map(
+                        ([prop, type, def]) => (
+                          <tr key={prop}>
+                            <td>
+                              <code>{prop}</code>
+                            </td>
+                            <td>{type}</td>
+                            <td>{def}</td>
+                          </tr>
+                        ),
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </>
           ) : page === "installation" ? (
@@ -392,36 +394,38 @@ export default function Docs() {
                 }
               />
               <div className="api-table">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>State</th>
-                      <th>Default</th>
-                      <th>Callback</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[
-                      ["value", "defaultValue", "onValueChange"],
-                      ["checked", "defaultChecked", "onCheckedChange"],
-                      ["pressed", "defaultPressed", "onPressedChange"],
-                      ["open", "defaultOpen", "onOpenChange"],
-                      ["page", "defaultPage", "onPageChange"],
-                    ].map(([state, initial, callback]) => (
-                      <tr key={state}>
-                        <td>
-                          <code>{state}</code>
-                        </td>
-                        <td>
-                          <code>{initial}</code>
-                        </td>
-                        <td>
-                          <code>{callback}</code>
-                        </td>
+                <div className="api-table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>State</th>
+                        <th>Default</th>
+                        <th>Callback</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {[
+                        ["value", "defaultValue", "onValueChange"],
+                        ["checked", "defaultChecked", "onCheckedChange"],
+                        ["pressed", "defaultPressed", "onPressedChange"],
+                        ["open", "defaultOpen", "onOpenChange"],
+                        ["page", "defaultPage", "onPageChange"],
+                      ].map(([state, initial, callback]) => (
+                        <tr key={state}>
+                          <td>
+                            <code>{state}</code>
+                          </td>
+                          <td>
+                            <code>{initial}</code>
+                          </td>
+                          <td>
+                            <code>{callback}</code>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
               <p>
                 Native onChange is still a React event handler on native fields.

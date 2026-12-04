@@ -16,15 +16,25 @@
   min-width: 180px;
   max-width: calc(100vw - 32px);
   max-height: 220px;
-  overflow: auto;
+  overflow: hidden;
   z-index: var(--ss-z-floating);
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 5px;
+  padding: 0;
   border-radius: 12px;
   background: var(--ss-panel);
   box-shadow: var(--ss-floating-shadow);
+}
+.scroll {
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overflow-x: hidden;
 }
 .menu button {
   flex-shrink: 0;

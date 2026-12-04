@@ -29,6 +29,9 @@
   --ss-card-radius: 14px;
   --ss-control-radius: 8px;
   --ss-motion: 150ms;
+  --ss-scrollbar-size: 4px;
+  --ss-scrollbar-thumb: #888;
+  --ss-scrollbar-thumb-hover: #666;
   --ss-font-size-control: 13px;
   --ss-line-control: 16px;
   --ss-font-size-small: 11px;
@@ -54,6 +57,8 @@
 }
 [data-theme="dark"] {
   color-scheme: dark;
+  --ss-scrollbar-thumb: #707070;
+  --ss-scrollbar-thumb-hover: #999;
   --ss-bg: #090909;
   --ss-panel: #111;
   --ss-panel-2: #181818;

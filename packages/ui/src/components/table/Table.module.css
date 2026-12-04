@@ -1,8 +1,17 @@
 .wrap {
-  overflow: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   border-radius: var(--ss-card-radius);
   background: var(--ss-panel);
   box-shadow: var(--ss-panel-shadow);
+}
+.scroll {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  flex: 1 1 auto;
 }
 .table {
   width: 100%;

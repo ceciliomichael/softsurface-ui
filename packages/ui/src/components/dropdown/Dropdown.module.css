@@ -51,12 +51,22 @@
   right: 0;
   z-index: var(--ss-z-floating);
   max-height: 220px;
-  overflow: auto;
+  overflow: hidden;
   border-radius: 12px;
-  padding: 5px;
+  padding: 0;
   background: var(--ss-panel);
   box-shadow: var(--ss-floating-shadow);
   outline: none;
+}
+.scroll {
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overflow-x: hidden;
 }
 .option {
   display: flex;

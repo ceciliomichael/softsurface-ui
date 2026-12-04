@@ -114,7 +114,7 @@ export function Popover({
           data-side={side}
           data-align={align}
         >
-          {children}
+          <div className={s.scroll}>{children}</div>
         </div>
       )}
     </div>

@@ -10,10 +10,12 @@
   position: absolute;
   width: min(260px, calc(100vw - 48px));
   max-height: min(400px, calc(100vh - 32px));
-  overflow: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   overflow-wrap: anywhere;
   box-sizing: border-box;
-  padding: 16px;
+  padding: 0;
   background: var(--ss-panel);
   color: var(--ss-text);
   border-radius: 12px;
@@ -28,6 +30,12 @@
   --popover-enter-x: 0px;
   --popover-enter-y: -4px;
   transform: translate(var(--popover-x), var(--popover-y));
+}
+.scroll {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding: 16px;
 }
 .panel[data-side="bottom"] {
   top: calc(100% + 8px);
