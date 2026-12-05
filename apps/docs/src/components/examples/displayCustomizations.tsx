@@ -14,6 +14,9 @@ import {
   Skeleton,
   EmptyState,
   Button,
+  Dropdown,
+  FormField,
+  Input,
 } from "../../../../../packages/ui/src";
 import { tones, sizes, type CustomizationExamples } from "./customizationTypes";
 const cardVariants = ["default", "outline", "flat", "recessed"] as const;
@@ -22,6 +25,57 @@ const tableVariants = ["default", "striped", "outline", "flat"] as const;
 const accordionVariants = ["default", "separated", "flush"] as const;
 const alertVariants = ["soft", "outline", "solid"] as const;
 const toastVariants = ["default", "soft", "outline"] as const;
+const cardBackgrounds = [
+  "variant",
+  "default",
+  "secondary",
+  "transparent",
+  "custom",
+];
+function CardVariants() {
+  const [background, setBackground] = useState("variant");
+  const [customColor, setCustomColor] = useState("var(--ss-panel-2)");
+  const color =
+    background === "variant"
+      ? undefined
+      : background === "custom"
+        ? customColor
+        : background;
+  return (
+    <div className="example-stack" style={{ width: "100%", minWidth: 0 }}>
+      <FormField label="Background" htmlFor="card-background">
+        <Dropdown
+          id="card-background"
+          label="Background"
+          value={background}
+          onValueChange={setBackground}
+          options={cardBackgrounds.map((value) => ({
+            value,
+            label: value === "variant" ? "Variant default" : value,
+          }))}
+        />
+      </FormField>
+      {background === "custom" && (
+        <FormField label="Custom CSS color" htmlFor="card-custom-color">
+          <Input
+            id="card-custom-color"
+            value={customColor}
+            onValueChange={setCustomColor}
+            placeholder="#f0f0f0"
+          />
+        </FormField>
+      )}
+      <div className="example-cards">
+        {cardVariants.map((variant) => (
+          <Card key={variant} variant={variant} background={color}>
+            <h3>{variant}</h3>
+            <p>Workspace settings</p>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
 function ToastVariants() {
   const [open, setOpen] = useState(false);
   const [variant, setVariant] =
@@ -53,25 +107,26 @@ function ToastVariants() {
 }
 export const displayCustomizations: CustomizationExamples = {
   card: {
-    api: [["variant", "default | outline | flat | recessed", "default"]],
-    code: cardVariants
-      .map(
-        (v) =>
-          '<Card variant="' +
-          v +
-          '"><h3>Project details</h3><p>Workspace settings</p></Card>',
-      )
-      .join("\n"),
-    Preview: () => (
-      <div className="example-cards">
-        {cardVariants.map((v) => (
-          <Card key={v} variant={v}>
-            <h3>{v}</h3>
-            <p>Workspace settings</p>
-          </Card>
-        ))}
-      </div>
-    ),
+    api: [
+      ["variant", "default | outline | flat | recessed", "default"],
+      [
+        "background",
+        "default | secondary | transparent | CSS color string",
+        "variant background",
+      ],
+    ],
+    code:
+      cardVariants
+        .map(
+          (v) =>
+            '<Card variant="' +
+            v +
+            '"><h3>Project details</h3><p>Workspace settings</p></Card>',
+        )
+        .join("\n") +
+      '\n<Card variant="outline" background="secondary">Content</Card>\n<Card variant="outline" background="#f0f0f0">Content</Card>',
+    Preview: CardVariants,
+    note: "Background is independent of the card variant. Omit it to retain the original appearance; presets follow the theme. Custom CSS colors and variables are supported. Ensure sufficient contrast when supplying custom colors.",
   },
   badge: {
     api: [

@@ -18,6 +18,8 @@ import {
   DateRangePicker,
   DateTimePicker,
   DropdownMenu,
+  Breadcrumb,
+  type MenuLinkProps,
   Button,
   Input,
   Card,
@@ -27,6 +29,130 @@ import {
 } from "../src";
 
 afterEach(cleanup);
+it("keeps Card background independent from its variant and preserves native styles", () => {
+  const { rerender } = render(
+    <Card
+      variant="recessed"
+      data-testid="background-card"
+      style={{ padding: 12 }}
+    />,
+  );
+  const card = screen.getByTestId("background-card");
+  expect(card.hasAttribute("data-background")).toBe(false);
+  expect(card.dataset.variant).toBe("recessed");
+  rerender(
+    <Card
+      variant="outline"
+      background="secondary"
+      data-testid="background-card"
+      style={{ padding: 12 }}
+    />,
+  );
+  expect(card.dataset.variant).toBe("outline");
+  expect(card.dataset.background).toBe("secondary");
+  expect(card.hasAttribute("background")).toBe(false);
+  expect(card.style.padding).toBe("12px");
+  rerender(
+    <Card
+      variant="outline"
+      background="#f0f0f0"
+      data-testid="background-card"
+    />,
+  );
+  expect(card.dataset.background).toBe("custom");
+  expect(card.style.backgroundColor).toBe("rgb(240, 240, 240)");
+  rerender(
+    <Card
+      variant="outline"
+      background="transparent"
+      data-testid="background-card"
+    />,
+  );
+  expect(card.dataset.background).toBe("transparent");
+  expect(card.style.backgroundColor).toBe("");
+  rerender(
+    <Card variant="flat" background="default" data-testid="background-card" />,
+  );
+  expect(card.dataset.background).toBe("default");
+  expect(card.dataset.variant).toBe("flat");
+});
+it("keeps collapsed breadcrumb links navigable and preserves the current page", async () => {
+  const user = userEvent.setup();
+  const renderLink = vi.fn((props: MenuLinkProps) => (
+    <a {...props} data-router-link="true" />
+  ));
+  const { rerender } = render(
+    <Breadcrumb
+      variant="soft"
+      underline="none"
+      size="sm"
+      separatorStyle="none"
+      maxItems={3}
+      collapseMode="dropdown"
+      items={[
+        {
+          label: "Home",
+          href: "#home",
+          icon: <svg data-testid="crumb-icon" />,
+        },
+        { label: "Projects", href: "#projects", renderLink },
+        { label: "Group" },
+        { label: "Settings", href: "#settings" },
+      ]}
+    />,
+  );
+  const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
+  expect(nav.dataset.variant).toBe("soft");
+  expect(nav.dataset.underline).toBe("none");
+  expect(nav.dataset.size).toBe("sm");
+  expect(within(nav).getAllByRole("listitem")).toHaveLength(3);
+  expect(
+    screen
+      .getByText("Settings")
+      .closest("[aria-current]")
+      ?.getAttribute("aria-current"),
+  ).toBe("page");
+  expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+  expect(
+    screen.getByTestId("crumb-icon").parentElement?.getAttribute("aria-hidden"),
+  ).toBe("true");
+  const trigger = screen.getByRole("button", {
+    name: "Show intermediate pages",
+  });
+  await user.click(trigger);
+  const link = screen.getByRole("menuitem", { name: "Projects" });
+  expect(link.tagName).toBe("A");
+  expect(link.getAttribute("href")).toBe("#projects");
+  expect(link.getAttribute("data-router-link")).toBe("true");
+  expect(document.activeElement).toBe(link);
+  await user.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(link);
+  expect(
+    (screen.getByRole("menuitem", { name: "Group" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+  await user.click(trigger);
+  await user.keyboard("{Enter}");
+  expect(screen.queryByRole("menu")).toBeNull();
+  rerender(
+    <Breadcrumb
+      underline="always"
+      separatorStyle="none"
+      separator="|"
+      items={[
+        { label: "Home", href: "#home", renderLink },
+        { label: "Settings" },
+      ]}
+    />,
+  );
+  expect(
+    screen.getByRole("link", { name: "Home" }).getAttribute("data-router-link"),
+  ).toBe("true");
+  expect(screen.getByText("|").getAttribute("aria-hidden")).toBe("true");
+});
 it("combines tab appearance and icon positions with vertical keyboard navigation", async () => {
   const user = userEvent.setup();
   const change = vi.fn();

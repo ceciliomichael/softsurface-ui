@@ -8,6 +8,9 @@ import {
   LuPlus,
   LuBold,
   LuItalic,
+  LuHouse,
+  LuFolder,
+  LuSettings,
 } from "react-icons/lu";
 import {
   Tabs,
@@ -23,6 +26,7 @@ import {
   FormField,
   Checkbox,
   type TabsProps,
+  type BreadcrumbProps,
   type ControlSize,
 } from "../../../../../packages/ui/src";
 import {
@@ -210,6 +214,117 @@ function MenuVariants() {
     </div>
   );
 }
+function BreadcrumbVariants() {
+  const [variant, setVariant] =
+    useState<NonNullable<BreadcrumbProps["variant"]>>("default");
+  const [underline, setUnderline] =
+    useState<NonNullable<BreadcrumbProps["underline"]>>("none");
+  const [separatorStyle, setSeparatorStyle] =
+    useState<NonNullable<BreadcrumbProps["separatorStyle"]>>("chevron");
+  const [size, setSize] = useState<ControlSize>("md");
+  const [collapse, setCollapse] = useState("none");
+  const [icons, setIcons] = useState(true);
+  const options = (values: string[]) =>
+    values.map((value) => ({ value, label: value }));
+  return (
+    <div className="example-stack" style={{ width: "100%", minWidth: 0 }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns:
+            "repeat(auto-fit, minmax(min(100%, 130px), 1fr))",
+          gap: 8,
+        }}
+      >
+        <FormField label="Variant" htmlFor="breadcrumb-variant">
+          <Dropdown
+            id="breadcrumb-variant"
+            label="Variant"
+            value={variant}
+            onValueChange={(v) => setVariant(v as typeof variant)}
+            options={options(["default", "ghost", "outline", "soft"])}
+          />
+        </FormField>
+        <FormField label="Underline" htmlFor="breadcrumb-underline">
+          <Dropdown
+            id="breadcrumb-underline"
+            label="Underline"
+            value={underline}
+            onValueChange={(v) => setUnderline(v as typeof underline)}
+            options={options(["none", "hover", "always"])}
+          />
+        </FormField>
+        <FormField label="Separator" htmlFor="breadcrumb-separator">
+          <Dropdown
+            id="breadcrumb-separator"
+            label="Separator"
+            value={separatorStyle}
+            onValueChange={(v) => setSeparatorStyle(v as typeof separatorStyle)}
+            options={options(["chevron", "slash", "dot", "none"])}
+          />
+        </FormField>
+        <FormField label="Size" htmlFor="breadcrumb-size">
+          <Dropdown
+            id="breadcrumb-size"
+            label="Size"
+            value={size}
+            onValueChange={(v) => setSize(v as ControlSize)}
+            options={options(["sm", "md", "lg"])}
+          />
+        </FormField>
+        <FormField label="Collapse" htmlFor="breadcrumb-collapse">
+          <Dropdown
+            id="breadcrumb-collapse"
+            label="Collapse"
+            value={collapse}
+            onValueChange={setCollapse}
+            options={options(["none", "ellipsis", "dropdown"])}
+          />
+        </FormField>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            alignSelf: "end",
+            minHeight: 36,
+          }}
+        >
+          <Checkbox
+            label="Show icons"
+            checked={icons}
+            onCheckedChange={setIcons}
+          />
+        </div>
+      </div>
+      <Breadcrumb
+        variant={variant}
+        underline={underline}
+        separatorStyle={separatorStyle}
+        size={size}
+        maxItems={collapse === "none" ? undefined : 3}
+        collapseMode={collapse === "dropdown" ? "dropdown" : "ellipsis"}
+        items={[
+          {
+            label: "Home",
+            href: "#introduction",
+            icon: icons ? <LuHouse /> : undefined,
+          },
+          {
+            label: "Projects",
+            href: "#button",
+            icon: icons ? <LuFolder /> : undefined,
+          },
+          {
+            label: "Atlas",
+            href: "#card",
+            icon: icons ? <LuDatabase /> : undefined,
+          },
+          { label: "Settings", icon: icons ? <LuSettings /> : undefined },
+        ]}
+      />
+    </div>
+  );
+}
 export const actionCustomizations: CustomizationExamples = {
   tabs: {
     api: [
@@ -360,25 +475,36 @@ export const actionCustomizations: CustomizationExamples = {
   },
   breadcrumb: {
     api: [
+      ["variant", "default | ghost | outline | soft", "default"],
+      ["underline", "none | hover | always", "none"],
+      ["size", "sm | md | lg", "md"],
+      ["separatorStyle", "chevron | slash | dot | none", "chevron"],
       ["separator", "ReactNode", "Chevron"],
       ["maxItems", "number", "all (minimum 3 when provided)"],
+      ["collapseMode", "ellipsis | dropdown", "ellipsis"],
+      ["BreadcrumbItem.icon", "ReactNode (decorative)", "optional"],
+      [
+        "BreadcrumbItem.renderLink",
+        "(props: MenuLinkProps) => ReactNode",
+        "optional",
+      ],
     ],
-    code: '<Breadcrumb separator="/" maxItems={3} items={[{label:"Home",href:"/"},{label:"Projects",href:"/projects"},{label:"Atlas",href:"/projects/atlas"},{label:"Settings"}]} />',
-    Preview: () => (
-      <Breadcrumb
-        separator="/"
-        maxItems={3}
-        items={[
-          { label: "Home", href: "#introduction" },
-          { label: "Projects", href: "#button" },
-          { label: "Atlas", href: "#card" },
-          { label: "Settings" },
-        ]}
-      />
-    ),
+    code: '<Breadcrumb variant="soft" underline="none" separatorStyle="slash" size="md" maxItems={3} collapseMode="dropdown" items={[{label:"Home",href:"/"},{label:"Projects",href:"/projects"},{label:"Atlas",href:"/projects/atlas"},{label:"Settings"}]} />',
+    Preview: BreadcrumbVariants,
+    note: "Combine appearance, underline, size, icons and separator independently. A custom separator overrides the preset. Dropdown collapse keeps hidden ancestor links navigable; renderLink can render a router link when it forwards the supplied anchor props and ref.",
   },
   "dropdown-menu": {
     api: [
+      [
+        "MenuLinkItem.href",
+        "string (navigation item instead of onSelect)",
+        "optional",
+      ],
+      [
+        "MenuLinkItem.renderLink",
+        "(props: MenuLinkProps) => ReactNode",
+        "optional",
+      ],
       ["MenuItem.group", "string", "optional"],
       ["MenuItem.separatorBefore", "boolean", "false"],
     ],

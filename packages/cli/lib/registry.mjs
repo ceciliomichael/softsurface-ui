@@ -22,7 +22,7 @@ export function resolveFiles(registry, names) {
     for (const match of source.matchAll(
       file.endsWith(".css")
         ? /(?:from\s*|@import\s*)["'](\.[^"']+)["']/g
-        : /(?:from\s*|import\s*)["'](\.[^"']+)["']/g,
+        : /(?:from\s*|import\s*(?:\(\s*)?)["'](\.[^"']+)["']/g,
     )) {
       const base = path.posix.normalize(
         path.posix.join(path.posix.dirname(file), match[1]),
@@ -41,4 +41,10 @@ export function resolveFiles(registry, names) {
     visit(registry.components[name].entry);
   }
   return [...files].sort();
+}
+
+export function resolveDependencies(registry, files) {
+  const dependencies = {};
+  for (const file of files) Object.assign(dependencies, registry.dependencies?.[file] ?? {});
+  return Object.fromEntries(Object.entries(dependencies).sort(([a], [b]) => a.localeCompare(b)));
 }

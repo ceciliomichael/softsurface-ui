@@ -120,7 +120,7 @@ html {
   color: var(--ss-muted);
   margin-bottom: 14px;
 }
-.content h1 {
+.content > h1 {
   font-size: 36px;
   line-height: 1.12;
   letter-spacing: -2px;
@@ -226,29 +226,40 @@ html {
   width: 100%;
   min-width: 0;
 }
-.code {
-  position: relative;
-  background: var(--ss-panel);
-  border-radius: 12px;
-  box-shadow: var(--ss-panel-shadow);
+.doc-code {
   width: 100%;
   min-width: 0;
 }
-.code button {
-  position: absolute;
-  right: 8px;
-  top: 8px;
+.markdown-playground {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
 }
-.code pre {
-  padding: 20px 48px 20px 18px;
-  overflow: auto;
-  font-size: 12px;
-  line-height: 1.7;
-  margin: 0;
+.markdown-playground-toolbar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
 }
-.code {
-  display: flow-root;
-  overflow: hidden;
+.markdown-playground-toolbar > :first-child {
+  flex: 1 1 170px;
+  max-width: 220px;
+}
+.markdown-playground-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.markdown-playground-editor,
+.markdown-playground-preview {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.markdown-playground-preview > :last-child {
+  padding: 12px;
 }
 .api-table {
   overflow: hidden;
@@ -399,7 +410,7 @@ html {
   .swatches {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .content h1 {
+  .content > h1 {
     font-size: 36px;
   }
   .preview {
@@ -487,7 +498,10 @@ code {
   min-width: 0;
   max-width: 100%;
 }
-.content > p + .customization-preview {
+.content
+  > :is(p, .doc-code, .api-table)
+  + :is(.customization-preview, .api-table, .doc-code),
+.content > :is(.api-table, .doc-code) + p:not(.note) {
   margin-top: 16px;
 }
 .tabs-width-option {

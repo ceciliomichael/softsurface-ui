@@ -5,6 +5,7 @@ import { displayExamples } from "./display";
 import { feedbackExamples } from "./feedback";
 import { overlayExamples } from "./overlays";
 import { dateExamples } from "./dates";
+import { markdownExamples } from "./markdown";
 export const additionalExamples = [
   ...actionExamples,
   ...formExamples,
@@ -13,4 +14,5 @@ export const additionalExamples = [
   ...displayExamples,
   ...feedbackExamples,
   ...overlayExamples,
+  ...markdownExamples,
 ];

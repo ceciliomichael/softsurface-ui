@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { loadRegistry, resolveFiles } from "../lib/registry.mjs";
+import { loadRegistry, resolveFiles, resolveDependencies } from "../lib/registry.mjs";
 import { openProject, inspectFiles, installFiles } from "../lib/project.mjs";
 import { planStylesheet, applyStylesheet } from "../lib/stylesheet.mjs";
 
@@ -73,6 +73,14 @@ async function main() {
     overwrite: args.includes("--overwrite"),
   });
   if (stylesheetPlan) await applyStylesheet(project, stylesheetPlan);
+  const dependencies = Object.entries(resolveDependencies(registry, files));
+  if (dependencies.length) {
+    console.log("Install these rendering dependencies in your project (your package.json was not modified):");
+    for (const dev of [false, true]) {
+      const packages = dependencies.filter(([, item]) => Boolean(item.dev) === dev).map(([name, item]) => name + "@" + item.version);
+      if (packages.length) console.log("npm install " + (dev ? "-D " : "") + packages.join(" "));
+    }
+  }
 }
 main().catch((error) => {
   console.error("SoftSurfaceUI: " + error.message);

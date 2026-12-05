@@ -6,6 +6,7 @@ import {
   useState,
   type KeyboardEvent,
   type ReactNode,
+  type ComponentPropsWithRef,
 } from "react";
 import { cx } from "../../utilities/classes";
 import type { RootProps, OpenState } from "../../utilities/types";
@@ -25,11 +26,16 @@ export interface MenuItem {
   group?: string;
   separatorBefore?: boolean;
 }
+export type MenuLinkProps = ComponentPropsWithRef<"a"> & { href: string };
+export interface MenuLinkItem extends Omit<MenuItem, "onSelect"> {
+  href: string;
+  renderLink?: (props: MenuLinkProps) => ReactNode;
+}
 export interface DropdownMenuProps
   extends RootProps<"div", "onChange">,
     OpenState {
   label: string;
-  items: MenuItem[];
+  items: (MenuItem | MenuLinkItem)[];
   disabled?: boolean;
   triggerContent?: ReactNode;
   iconOnly?: boolean;
@@ -56,7 +62,7 @@ export function DropdownMenu({
   const root = useRef<HTMLDivElement>(null);
   const mergedRef = useMergedRef(root, ref);
   const trigger = useRef<HTMLButtonElement>(null);
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const refs = useRef<(HTMLButtonElement | HTMLAnchorElement | null)[]>([]);
   const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useControllableState(
     controlled,
@@ -123,7 +129,7 @@ export function DropdownMenu({
   const iconTrigger = iconOnly && triggerContent != null;
   const groups: {
     label?: string;
-    entries: { item: MenuItem; index: number }[];
+    entries: { item: MenuItem | MenuLinkItem; index: number }[];
   }[] = [];
   items.forEach((item, index) => {
     const previous = groups[groups.length - 1];
@@ -217,32 +223,72 @@ export function DropdownMenu({
                       !(groupIndex > 0 && i === group.entries[0].index) && (
                         <div role="separator" className={s.separator} />
                       )}
-                    <button
-                      key={item.id}
-                      ref={(el) => {
-                        refs.current[i] = el;
-                      }}
-                      type="button"
-                      role="menuitem"
-                      disabled={item.disabled}
-                      tabIndex={-1}
-                      data-danger={item.danger}
-                      onFocus={() => setActive(i)}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        close();
-                        item.onSelect();
-                      }}
-                    >
-                      {item.icon && (
-                        <span className={s.icon} aria-hidden="true">
-                          {item.icon}
-                        </span>
-                      )}
-                      <span className={s.label} title={item.label}>
-                        {item.label}
-                      </span>
-                    </button>
+                    {(() => {
+                      const common = {
+                        ref: (
+                          el: HTMLButtonElement | HTMLAnchorElement | null,
+                        ) => {
+                          refs.current[i] = el;
+                        },
+                        role: "menuitem",
+                        tabIndex: -1,
+                        className: s.menuItem,
+                        "data-danger": item.danger,
+                        onFocus: () => setActive(i),
+                        children: (
+                          <>
+                            {item.icon && (
+                              <span className={s.icon} aria-hidden="true">
+                                {item.icon}
+                              </span>
+                            )}
+                            <span className={s.label} title={item.label}>
+                              {item.label}
+                            </span>
+                          </>
+                        ),
+                      };
+                      if ("href" in item && !item.disabled) {
+                        const link: MenuLinkProps = {
+                          ...common,
+                          href: item.href,
+                          onClick: (event) => {
+                            if (
+                              event.defaultPrevented ||
+                              event.metaKey ||
+                              event.ctrlKey ||
+                              event.shiftKey ||
+                              event.altKey
+                            )
+                              return;
+                            close();
+                          },
+                          onKeyDown: (event) => {
+                            if (event.key === " ") {
+                              event.preventDefault();
+                              event.currentTarget.click();
+                            }
+                          },
+                        };
+                        return item.renderLink ? (
+                          item.renderLink(link)
+                        ) : (
+                          <a {...link} />
+                        );
+                      }
+                      return (
+                        <button
+                          {...common}
+                          type="button"
+                          disabled={item.disabled}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            close();
+                            if (!("href" in item)) item.onSelect();
+                          }}
+                        />
+                      );
+                    })()}
                   </div>
                 ))}
               </div>

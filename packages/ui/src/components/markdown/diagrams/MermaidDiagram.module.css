@@ -1,0 +1,30 @@
+.diagram {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.header strong {
+  flex: 1;
+  font-size: var(--ss-font-size-control);
+}
+.svg {
+  max-width: 100%;
+  overflow: auto;
+  text-align: center;
+}
+.svg img {
+  display: block;
+  margin: auto;
+  max-width: 100%;
+  height: auto;
+}
+.placeholder {
+  min-height: 120px;
+}

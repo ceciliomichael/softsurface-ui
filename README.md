@@ -52,7 +52,7 @@ The global stylesheet imports tokens.css. Customize theme variables in globals.c
 
 ## Components
 
-37 components for application interfaces:
+Application interface components:
 
 | Category | Components |
 | --- | --- |
@@ -62,6 +62,25 @@ The global stylesheet imports tokens.css. Customize theme variables in globals.c
 | Navigation | Tabs, Breadcrumb, Pagination |
 | Overlays | Dialog, AlertDialog, Drawer, Tooltip, Popover |
 | Feedback | Alert, Toast, Spinner |
+
+### Markdown and rich content
+
+Use the existing CLI to copy the complete Markdown renderer or individual components:
+
+```sh
+npx softsurface-ui add markdown
+# Or install just code-block, markdown-callout, etc.
+```
+
+Follow the dependency commands printed by the CLI. There is no separate Markdown UI package.
+
+```tsx
+import { Markdown } from "./components/ui/components/markdown/Markdown";
+
+<Markdown content={"# Project notes\n\n- [x] Ready\n- [ ] Review"} />
+```
+
+CommonMark, GFM, syntax-highlighted code, callouts, media, math, diagrams and safe rich directives use the same SoftSurfaceUI tokens and reusable controls. See the [complete Markdown syntax and API guide](docs/MARKDOWN.md).
 
 ## Make it yours
 

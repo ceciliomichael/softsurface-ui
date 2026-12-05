@@ -11,3 +11,5 @@ Implemented: shared compact typography, a documentation font selector, viewport-
 Implemented: calendar and date/time pickers, dual-thumb RangeSlider, composable Tabs and component-wide customization options, shared field variants, Dropdown label activation protection, and live customization examples with API references.
 
 Next: searchable dropdown options, broader accessibility testing and cross-browser visual regression coverage. Consider reusable sidebar and layout patterns and command palettes as subsequent additions.
+
+Implemented: Markdown source-copy components, CommonMark/GFM, safe rich directives, lazy code highlighting, math and diagrams, shared component composition, CLI dependency instructions and a live documentation editor. The existing CLI remains the distribution package; no separate Markdown package.

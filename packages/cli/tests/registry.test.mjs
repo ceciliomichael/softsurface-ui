@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { loadRegistry, resolveFiles } from "../lib/registry.mjs";
+import { loadRegistry, resolveFiles, resolveDependencies } from "../lib/registry.mjs";
 
 const cli = fileURLToPath(
   new URL("../bin/softsurface-ui.mjs", import.meta.url),
@@ -18,7 +18,9 @@ execFileSync(process.execPath, [generator], { stdio: "pipe" });
 test("registry resolves all component sources and their new shared utilities", async () => {
   const registry = await loadRegistry();
   const names = Object.keys(registry.components);
-  assert.equal(names.length, 43);
+  assert.ok(names.includes("markdown"));
+  assert.ok(names.includes("code-block"));
+  assert.ok(names.includes("mermaid-diagram"));
   const files = resolveFiles(registry, names);
   for (const file of [
     "utilities/types.ts",
@@ -83,6 +85,29 @@ test("registry resolves all component sources and their new shared utilities", a
       "utilities/useFormReset.ts",
     ),
   );
+});
+
+test("Markdown resolves lazy imports, nested source components and external dependencies without changing consumer manifests", async () => {
+  const registry = await loadRegistry();
+  const markdown = resolveFiles(registry, ["markdown"]);
+  for (const file of ["components/markdown/code/highlight.ts", "components/markdown/parser/renderers.tsx", "components/markdown/extensions/index.ts", "components/table/Table.tsx", "components/tabs/Tabs.tsx"]) assert.ok(markdown.includes(file), file);
+  const deps = resolveDependencies(registry, markdown);
+  for (const name of ["react-markdown", "remark-gfm", "remark-directive", "remark-math", "katex", "shiki", "mermaid", "dompurify", "@shikijs/langs", "@shikijs/themes", "@types/hast"]) assert.ok(deps[name], name);
+  assert.deepEqual(resolveDependencies(registry, resolveFiles(registry, ["button"])), {});
+  const code = resolveDependencies(registry, resolveFiles(registry, ["code-block"]));
+  assert.ok(code.shiki);
+  assert.equal(code.mermaid, undefined);
+  assert.equal(code["react-markdown"], undefined);
+  const root = await mkdtemp(path.join(tmpdir(), "softsurface-markdown-"));
+  try {
+    const manifest = JSON.stringify({ name: "consumer", private: true });
+    await writeFile(path.join(root, "package.json"), manifest);
+    execFileSync(process.execPath, [cli, "init"], { cwd: root, stdio: "pipe" });
+    const output = execFileSync(process.execPath, [cli, "add", "markdown"], { cwd: root, encoding: "utf8" });
+    assert.match(output, /npm install .*react-markdown/);
+    assert.equal(await readFile(path.join(root, "package.json"), "utf8"), manifest);
+    for (const file of markdown) assert.equal(await readFile(path.join(root, "src/components/ui", file), "utf8"), registry.files[file]);
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
 
 test("CLI copies new transitive dependencies, and protects customized files", async () => {

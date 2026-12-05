@@ -2,9 +2,11 @@
 
 > Editable React 19 and TypeScript components with CSS Modules and shared CSS variables. The softsurface-ui CLI copies component source into your project. No runtime SSUI package, required icon library or Tailwind dependency.
 
-This guide describes the current SoftSurfaceUI source API (43 components). New source capabilities are available from the CLI after a release containing them is installed. Installed source and exported props are authoritative when versions differ or components have been customized.
+This guide describes the current SoftSurfaceUI source API, including the original application controls and Markdown group. New source capabilities are available from the CLI after a release containing them is installed. Installed source and exported props are authoritative when versions differ or components have been customized.
 
 ## Install
+
+For Markdown, run `npx softsurface-ui add markdown` and install the external dependencies printed by the CLI. Import Markdown from the copied `components/markdown/Markdown` file. Smaller named entries such as code-block resolve only their own source/dependency closure. There is no separate Markdown UI package. See docs/MARKDOWN.md for directive syntax, all standalone exports and customization props. Use content, components, extensions, codeOptions, tableOptions and taskListMode/onTaskChange rather than recreating renderer logic. Raw HTML/JSX execution is unsupported; previews must be explicitly registered trusted React nodes.
 
 Requires Node.js 20+, React 19, TypeScript and CSS Modules support (Next.js or Vite, for example). Run commands in the consumer project root containing package.json.
 

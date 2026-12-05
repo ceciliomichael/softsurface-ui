@@ -72,7 +72,7 @@ export const navigationExamples: ComponentExample[] = [
     name: "Breadcrumb",
     group: "Navigation",
     description:
-      "Show the current location within a page hierarchy using ordinary links.",
+      "Show the current location in a page hierarchy with customizable links, separators, icons and collapsed navigation.",
     code: '<Breadcrumb items={[{ label: "Projects", href: "/projects" }, { label: "Atlas Commerce" }]} />',
     api: [
       ["items", "BreadcrumbItem[]", "required"],

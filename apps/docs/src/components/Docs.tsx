@@ -1,11 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Tabs, IconButton, Input, Card } from "../../../../packages/ui/src";
+import { Tabs, IconButton, Input, Card, CodeBlock } from "../../../../packages/ui/src";
 import {
   LuSun,
   LuMoon,
-  LuCopy,
-  LuCheck,
   LuMenu,
   LuLayers,
   LuArrowRight,
@@ -19,33 +17,17 @@ import { actionCustomizations } from "./examples/actionCustomizations";
 import { fieldCustomizations } from "./examples/fieldCustomizations";
 import { displayCustomizations } from "./examples/displayCustomizations";
 import { overlayCustomizations } from "./examples/overlayCustomizations";
+import { markdownCustomizations } from "./examples/markdownCustomizations";
+import { markdownSourcePaths } from "./examples/markdown";
 const customizations = {
   ...actionCustomizations,
   ...fieldCustomizations,
   ...displayCustomizations,
   ...overlayCustomizations,
+  ...markdownCustomizations,
 };
 function Code({ code }: { code: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="code">
-      <IconButton
-        label={copied ? "Copied" : "Copy code"}
-        variant="ghost"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(code);
-            setCopied(true);
-          } catch {
-            setCopied(false);
-          }
-        }}
-      >
-        {copied ? <LuCheck /> : <LuCopy />}
-      </IconButton>
-      <pre>{code}</pre>
-    </div>
-  );
+  return <CodeBlock code={code} language={code.trimStart().startsWith("npx ") || code.trimStart().startsWith("npm ") || code.trimStart().startsWith("pnpm ") ? "bash" : "tsx"} showHeader={false} className="doc-code"/>;
 }
 function makeUsage(item: (typeof examples)[number], customization = false) {
   let code = item.code;
@@ -92,6 +74,9 @@ function makeUsage(item: (typeof examples)[number], customization = false) {
   const symbols = new Map(
     examples.map((example) => [example.name.replaceAll(" ", ""), example.id]),
   );
+  for (const symbol of Object.keys(markdownSourcePaths)) {
+    symbols.set(symbol, symbol.replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2").replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase());
+  }
   const componentNames = new Set(
     Array.from(
       code.matchAll(/<([A-Z][A-Za-z0-9]*)\b/g),
@@ -107,6 +92,9 @@ function makeUsage(item: (typeof examples)[number], customization = false) {
     ),
   ];
   const imports = [...componentNames].map((symbol) => {
+    if (Object.hasOwn(markdownSourcePaths, symbol)) {
+      return 'import { ' + symbol + ' } from "./components/ui/components/' + markdownSourcePaths[symbol] + '";';
+    }
     const name = symbol.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
     const folder =
       symbol === "IconButton"
@@ -160,6 +148,7 @@ export default function Docs() {
   useEffect(() => {
     const update = () => {
       const id = location.hash.slice(1);
+      if (id && ![...foundations, ...examples].some(e => e.id === id) && document.getElementById(id)) return;
       setPage(
         [...foundations, ...examples].some((e) => e.id === id)
           ? id
@@ -321,6 +310,9 @@ export default function Docs() {
                   "npx softsurface-ui@latest add " + (installIds || item.id)
                 }
               />
+              {item.group === "Markdown" && (
+                <p className="note">The existing CLI prints the rendering dependency installation commands after copying the selected source. No separate UI package is required. Media examples use local demonstration assets; replace their paths with your own files.</p>
+              )}
               {(usage?.hasIcons || customizationUsage?.hasIcons) && (
                 <p className="note">
                   This example uses optional icons from <code>react-icons</code>
@@ -346,7 +338,7 @@ export default function Docs() {
               )}
               <h2>API reference</h2>
               <p>
-                Exported type: <code>{item.name.replaceAll(" ", "")}Props</code>
+                {item.id === "markdown-playground" ? "Playground uses " : "Exported type: "}<code>{item.id === "markdown-playground" ? "MarkdownProps" : item.name.replaceAll(" ", "") + "Props"}</code>
                 . Every component supports <code>className</code>,{" "}
                 <code>style</code>, <code>ref</code>, <code>id</code>, and
                 native ARIA/data attributes on its documented target:{" "}

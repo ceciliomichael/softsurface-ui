@@ -1,56 +1,112 @@
-.customSeparator {
-  color: var(--ss-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
 .nav {
+  --crumb-gap: 8px;
+  --crumb-padding: 0px;
+  --crumb-height: 0px;
   font:
     var(--ss-weight-regular) var(--ss-font-size-control) /
     var(--ss-line-control) var(--ss-font);
   color: var(--ss-muted);
+  min-width: 0;
+  max-width: 100%;
 }
-.nav ol {
+.nav[data-size="sm"] {
+  --crumb-gap: 6px;
+  font-size: var(--ss-font-size-small);
+  line-height: var(--ss-line-small);
+}
+.nav[data-size="lg"] {
+  --crumb-gap: 10px;
+  font-size: var(--ss-font-size-body);
+  line-height: 20px;
+}
+.nav:not([data-variant="default"]) {
+  --crumb-padding: 8px;
+  --crumb-height: 28px;
+}
+.nav:not([data-variant="default"])[data-size="sm"] {
+  --crumb-padding: 6px;
+  --crumb-height: 24px;
+}
+.nav:not([data-variant="default"])[data-size="lg"] {
+  --crumb-padding: 10px;
+  --crumb-height: 32px;
+}
+.nav > ol {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: var(--crumb-gap);
   padding: 0;
   margin: 0;
 }
-.nav li {
+.nav > ol > li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--crumb-gap);
+  min-width: 0;
+  max-width: 100%;
 }
-.nav a {
+.crumb,
+.nav .overflowTrigger {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: var(--crumb-height);
+  padding: 0 var(--crumb-padding);
+  border-radius: var(--ss-control-radius);
+  font: inherit;
   color: inherit;
   text-decoration: none;
-  transition: color var(--ss-motion);
+  transition:
+    background-color var(--ss-motion),
+    color var(--ss-motion);
 }
-.nav a:hover {
+.nav .overflowTrigger {
+  border: 0;
+  min-width: 24px;
+  min-height: max(24px, var(--crumb-height));
+  justify-content: center;
+}
+a.crumb:hover,
+.nav .overflowTrigger:hover {
   color: var(--ss-text);
-  text-decoration: underline;
 }
-.nav a:focus-visible {
+a.crumb:focus-visible {
   outline: 2px solid var(--ss-focus);
   outline-offset: 3px;
 }
-.nav [aria-current] {
+.nav[data-underline="always"] a.crumb .text,
+.nav[data-underline="hover"] a.crumb:is(:hover, :focus-visible) .text {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.crumb[aria-current] {
   color: var(--ss-text);
-  font-weight: 550;
+  font-weight: var(--ss-weight-medium);
 }
-.separator {
-  opacity: 0.6;
-  width: 14px;
-  height: 14px;
-  transform: rotate(-90deg);
+.nav[data-variant="ghost"] a.crumb:hover,
+.nav[data-variant="ghost"] .overflowTrigger:hover,
+.nav[data-variant="ghost"] .crumb[aria-current] {
+  background: var(--ss-hover);
 }
-
-.nav li {
-  min-width: 0;
-  max-width: 100%;
+.nav[data-variant="outline"] :is(.crumb, .overflowTrigger) {
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+}
+.nav[data-variant="soft"] :is(.crumb, .overflowTrigger) {
+  background: var(--ss-panel-2);
+}
+.nav[data-variant="soft"] .crumb[aria-current] {
+  background: var(--ss-panel);
+  box-shadow: var(--ss-field-shadow);
+}
+.nav[data-variant="outline"] a.crumb:hover,
+.nav[data-variant="outline"] .overflowTrigger:hover,
+.nav[data-variant="soft"] a.crumb:hover,
+.nav[data-variant="soft"] .overflowTrigger:hover {
+  background: var(--ss-hover);
 }
 .text {
   composes: compact from "../../styles/typography.module.css";
@@ -59,10 +115,40 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.separator {
+.icon,
+.customSeparator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
 }
-
+.icon {
+  width: 1em;
+  height: 1em;
+}
+.icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.customSeparator {
+  color: var(--ss-muted);
+}
+.separator {
+  display: block;
+  flex: none;
+  opacity: 0.6;
+  width: 14px;
+  height: 14px;
+  transform: rotate(-90deg);
+}
+:where([dir="rtl"]) .separator,
 .separator:dir(rtl) {
   transform: rotate(90deg);
+}
+.nav[dir="ltr"] .separator {
+  transform: rotate(-90deg);
+}
+.collapsed {
+  flex: none;
 }

@@ -36,7 +36,7 @@
   overflow: auto;
   overflow-x: hidden;
 }
-.menu button {
+.menuItem {
   flex-shrink: 0;
   display: block;
   text-align: start;
@@ -46,24 +46,25 @@
   padding: 9px;
   background: transparent;
   color: var(--ss-text);
+  text-decoration: none;
   font: inherit;
   cursor: pointer;
   transition:
     background-color var(--ss-motion),
     color var(--ss-motion);
 }
-.menu button:hover:not(:disabled) {
+.menuItem:hover:not(:disabled) {
   background: var(--ss-hover);
 }
-.menu button:focus-visible {
+.menuItem:focus-visible {
   background: var(--ss-hover);
   outline: 1px solid var(--ss-focus);
   outline-offset: -1px;
 }
-.menu button[data-danger="true"] {
+.menuItem[data-danger="true"] {
   color: var(--ss-red);
 }
-.menu button:disabled {
+.menuItem:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -106,7 +107,7 @@
   min-width: min(180px, calc(100vw - 32px));
   overflow-x: hidden;
 }
-.menu button {
+.menuItem {
   min-width: 0;
 }
 
@@ -117,7 +118,7 @@
 .menu[data-ss-floating] {
   min-width: min(180px, var(--ss-floating-width, calc(100vw - 16px)));
 }
-.menu button {
+.menuItem {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -149,7 +150,7 @@
   min-width: 0;
   flex-shrink: 0;
 }
-.entry > button {
+.entry > .menuItem {
   width: 100%;
 }
 .separator {
