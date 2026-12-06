@@ -112,7 +112,15 @@ function DiagramViewport({
     if (!element) return;
     const sync = () => {
       const width = element.clientWidth;
-      const maxHeight = parseFloat(getComputedStyle(element).maxHeight) || 0;
+      const style = getComputedStyle(element);
+      // A growing, zero-basis viewport receives its height from the parent
+      // panel rather than its content or the standalone max-height limit.
+      const fillsPanel =
+        Number.parseFloat(style.flexGrow) > 0 &&
+        Number.parseFloat(style.flexBasis) === 0;
+      const maxHeight = fillsPanel
+        ? element.clientHeight
+        : Number.parseFloat(style.maxHeight) || 0;
       setViewportSize((previous) =>
         previous.width === width && previous.maxHeight === maxHeight
           ? previous

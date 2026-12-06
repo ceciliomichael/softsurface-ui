@@ -2,7 +2,7 @@
   display: inline-flex;
   align-items: center;
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--ss-small-radius, 6px);
   font:
     var(--ss-weight-medium) var(--ss-font-size-small) / var(--ss-line-small)
     var(--ss-font);

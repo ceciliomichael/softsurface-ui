@@ -60,11 +60,16 @@ export const fieldCustomizations: CustomizationExamples = {
     ),
   },
   textarea: {
-    api: [fieldVariant],
-    code: variantsCode(
-      "Textarea",
-      'aria-label="Description" placeholder="Describe your project"',
-    ),
+    api: [
+      fieldVariant,
+      ["lineNumbers", "boolean (logical lines; no soft wrapping)", "false"],
+    ],
+    code:
+      variantsCode(
+        "Textarea",
+        'aria-label="Description" placeholder="Describe your project"',
+      ) +
+      '\n<Textarea aria-label="Source" lineNumbers rows={5} defaultValue={"# Project notes\\n\\n- Initialize\\n- Build\\n- Ship"} />',
     Preview: () => (
       <div className="example-fields">
         {fieldVariants.map((v) => (
@@ -77,6 +82,15 @@ export const fieldCustomizations: CustomizationExamples = {
             />
           </FormField>
         ))}
+        <FormField label="Numbered source" htmlFor="textarea-numbered">
+          <Textarea
+            id="textarea-numbered"
+            lineNumbers
+            rows={5}
+            defaultValue={"# Project notes\n\n- Initialize\n- Build\n- Ship"}
+            spellCheck={false}
+          />
+        </FormField>
       </div>
     ),
   },

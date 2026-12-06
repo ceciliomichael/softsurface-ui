@@ -61,7 +61,7 @@
   z-index: var(--ss-z-floating);
   max-height: 220px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--ss-menu-radius, 12px);
   padding: 0;
   background: var(--ss-panel);
   box-shadow: var(--ss-floating-shadow);
@@ -83,7 +83,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 9px;
-  border-radius: 6px;
+  border-radius: var(--ss-small-radius, 6px);
   cursor: pointer;
   transition: background-color var(--ss-motion);
 }

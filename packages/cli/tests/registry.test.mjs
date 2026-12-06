@@ -76,6 +76,8 @@ test("registry resolves all component sources and their new shared utilities", a
       name,
     );
   }
+  assert.ok(resolveFiles(registry, ["textarea"]).includes("components/input/internal/NumberedTextarea.tsx"));
+  assert.deepEqual(resolveDependencies(registry, resolveFiles(registry, ["textarea"])), {});
   assert.ok(
     resolveFiles(registry, ["date-range-picker"]).includes(
       "components/calendar/Calendar.tsx",

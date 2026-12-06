@@ -1,7 +1,7 @@
 .skeleton {
   width: 100%;
   height: 16px;
-  border-radius: 6px;
+  border-radius: var(--ss-small-radius, 6px);
   background: var(--ss-selected);
   animation: pulse 1.6s ease-in-out infinite;
 }
@@ -12,7 +12,7 @@
 }
 .skeleton[data-shape="text"] {
   height: 1em;
-  border-radius: 4px;
+  border-radius: var(--ss-detail-radius, 4px);
 }
 @keyframes pulse {
   50% {

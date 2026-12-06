@@ -18,7 +18,7 @@
   padding: 0;
   background: var(--ss-panel);
   color: var(--ss-text);
-  border-radius: 12px;
+  border-radius: var(--ss-menu-radius, 12px);
   box-shadow: var(--ss-floating-shadow);
   z-index: var(--ss-z-floating);
   font:

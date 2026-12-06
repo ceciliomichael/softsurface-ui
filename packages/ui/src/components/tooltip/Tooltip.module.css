@@ -19,7 +19,7 @@
   white-space: nowrap;
   max-width: 240px;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: var(--ss-control-radius, 8px);
   background: var(--ss-panel);
   color: var(--ss-text);
   box-shadow: var(--ss-floating-shadow);

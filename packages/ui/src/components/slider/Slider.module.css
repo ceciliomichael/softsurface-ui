@@ -34,7 +34,7 @@
 }
 .group input::-webkit-slider-runnable-track {
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--ss-track-radius, 999px);
   background: linear-gradient(
     var(--slider-direction),
     var(--ss-text) var(--slider-progress),
@@ -44,7 +44,7 @@
 }
 .group input::-moz-range-track {
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--ss-track-radius, 999px);
   background: linear-gradient(
     var(--slider-direction),
     var(--ss-text) var(--slider-progress),

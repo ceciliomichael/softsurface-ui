@@ -4,7 +4,9 @@ import { useEffect, type RefObject } from "react";
 
 /** Custom uncontrolled controls reset with their associated native form. */
 export function useFormReset(
-  ref: RefObject<HTMLInputElement | HTMLButtonElement | null>,
+  ref: RefObject<
+    HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement | null
+  >,
   reset: () => void,
   formId?: string,
 ) {

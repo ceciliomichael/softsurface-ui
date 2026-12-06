@@ -25,7 +25,7 @@
   width: 42px;
   height: 42px;
   background: var(--ss-panel);
-  border-radius: 12px;
+  border-radius: var(--ss-menu-radius, 12px);
   box-shadow: var(--ss-panel-shadow);
   color: var(--ss-muted);
   margin-bottom: 4px;

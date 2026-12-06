@@ -1,0 +1,137 @@
+// Run against the documentation server. All samples are actual library components.
+import assert from "node:assert/strict";
+import { withBrowser, pause } from "./browser.mjs";
+
+const url = process.env.DOCS_URL || "http://localhost:3100";
+await withBrowser(async ({ send, evaluate, waitFor, click }) => {
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await send("Page.navigate", { url: url + "/#theming" });
+  await waitFor("!!document.querySelector('[data-radius-preview]')");
+  const geometry = () =>
+    evaluate(`(()=>{
+    const root=document.querySelector('[data-radius-preview]');
+    const measure=selector=>getComputedStyle(root.querySelector(selector)).borderTopLeftRadius;
+    return {control:measure('button'),card:measure(':scope > div'),input:measure('input[aria-label="Sample project"]'),textarea:measure('textarea'),group:measure('[role=tablist]'),tab:measure('[role=tab]'),badge:measure('[data-radius-badge]'),checkbox:measure('input[type=checkbox] + span'),progress:measure('progress')};
+  })()`);
+  const defaultGeometry = await geometry();
+  assert.deepEqual(defaultGeometry, {
+    control: "8px",
+    card: "14px",
+    input: "8px",
+    textarea: "8px",
+    group: "10px",
+    tab: "7px",
+    badge: "6px",
+    checkbox: "5px",
+    progress: "99px",
+  });
+  const setRadius = async (value) => {
+    await evaluate(`(()=>{
+      const input=document.querySelector('input[aria-label="Corner radius"]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(String(value))});
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    await waitFor(
+      "document.querySelector('[data-radius-preview]').style.getPropertyValue('--ss-control-radius')===" +
+        JSON.stringify(value + "px"),
+    );
+  };
+  await setRadius(0);
+  assert.ok(Object.values(await geometry()).every((value) => value === "0px"));
+  await evaluate("document.querySelector('[data-radius-preview] button[aria-label=\"Sample environment\"]').scrollIntoView({block:'center',behavior:'instant'})");
+  await pause(100);
+  await click('[data-radius-preview] button[aria-label="Sample environment"]');
+  await waitFor(
+    "!!document.querySelector('[role=listbox][aria-label=\"Sample environment\"]')",
+  );
+  assert.equal(
+    await evaluate(
+      "getComputedStyle(document.querySelector('[role=listbox][aria-label=\"Sample environment\"]')).borderTopLeftRadius",
+    ),
+    "0px",
+  );
+  assert.equal(
+    await evaluate(
+      "getComputedStyle(document.querySelector('[role=listbox][aria-label=\"Sample environment\"] [role=option]')).borderTopLeftRadius",
+    ),
+    "0px",
+  );
+  await click('[role=listbox][aria-label="Sample environment"] [role=option]');
+  await setRadius(16);
+  assert.deepEqual(await geometry(), {
+    control: "16px",
+    card: "28px",
+    input: "16px",
+    textarea: "16px",
+    group: "20px",
+    tab: "14px",
+    badge: "12px",
+    checkbox: "10px",
+    progress: "99px",
+  });
+  assert.equal(
+    await evaluate(
+      "getComputedStyle(document.documentElement).getPropertyValue('--ss-control-radius').trim()",
+    ),
+    "8px",
+  );
+  await evaluate("document.documentElement.dataset.theme='dark'");
+  assert.equal((await geometry()).control, "16px");
+  await evaluate("location.hash='textarea'");
+  await waitFor("!!document.querySelector('#textarea-numbered')");
+  const alignment = () =>
+    evaluate(`(()=>{
+    const field=document.querySelector('#textarea-numbered');
+    const gutter=field.parentElement.querySelector('[data-line-number-gutter]');
+    const labels=gutter.firstElementChild;
+    const s=getComputedStyle(field),n=getComputedStyle(labels);
+    return {lines:labels.textContent, aligned:Math.abs(labels.getBoundingClientRect().top+parseFloat(n.paddingTop)-(field.getBoundingClientRect().top+parseFloat(s.borderTopWidth)+parseFloat(s.paddingTop)-field.scrollTop))<=1, height:n.lineHeight===s.lineHeight,clipped:gutter.clientHeight===field.clientHeight,hidden:gutter.getAttribute('aria-hidden')==='true'};
+  })()`);
+  let result = await alignment();
+  assert.equal(result.lines, "1\n2\n3\n4\n5");
+  assert.ok(
+    result.aligned && result.height && result.clipped && result.hidden,
+    JSON.stringify(result),
+  );
+  const long = Array.from(
+    { length: 120 },
+    (_, i) => "Line " + i + " " + "source ".repeat(40),
+  ).join("\n");
+  await evaluate(`(()=>{
+    const field=document.querySelector('#textarea-numbered');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,${JSON.stringify(long)});
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+  })()`);
+  await waitFor(
+    "document.querySelector('#textarea-numbered').parentElement.querySelector('[data-line-number-gutter]').textContent.endsWith('120')",
+  );
+  await evaluate(
+    "(()=>{const field=document.querySelector('#textarea-numbered');field.scrollTop=200;field.scrollLeft=160;})()",
+  );
+  await pause(150);
+  result = await alignment();
+  assert.ok(
+    result.aligned && result.height && result.clipped,
+    JSON.stringify(result),
+  );
+  assert.ok(
+    await evaluate("document.querySelector('#textarea-numbered').scrollLeft>0"),
+  );
+  await evaluate(
+    "document.querySelector('#textarea-numbered').style.lineHeight='23px';document.querySelector('#textarea-numbered').style.fontSize='15px'",
+  );
+  await pause(150);
+  result = await alignment();
+  assert.ok(
+    result.aligned && result.height && result.clipped,
+    JSON.stringify(result),
+  );
+  console.log(
+    "Scoped radius presets, dropdown surfaces, light/dark tokens, logical line numbers, vertical/horizontal scrolling and custom typography verified.",
+  );
+});

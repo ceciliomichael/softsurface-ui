@@ -207,11 +207,14 @@ export function PlaygroundWorkspace({
           </header>
           <Textarea
             aria-label={label}
+            variant="default"
+            lineNumbers
             className={s.editor}
             value={source}
             onValueChange={onSourceChange}
             spellCheck={false}
-            rows={20}
+            rows={1}
+            wrap="off"
           />
           <footer className={s.panelFooter}>
             <span>{dirty ? "Modified draft" : "Preset source"}</span>
@@ -283,7 +286,12 @@ export function PlaygroundWorkspace({
               onValueChange={setPreviewWidth}
             />
           </header>
-          <div className={s.previewScroll}>
+          <div
+            className={s.previewScroll}
+            tabIndex={0}
+            role="region"
+            aria-label="Preview content"
+          >
             <div
               className={s.previewContent}
               style={{

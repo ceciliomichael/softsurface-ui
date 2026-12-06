@@ -64,7 +64,7 @@
   font-family: var(--ss-font-code, monospace);
   font-size: 0.9em;
   padding: 0.1em 0.35em;
-  border-radius: 4px;
+  border-radius: var(--ss-detail-radius, 4px);
   background: var(--ss-panel-2);
   box-decoration-break: clone;
   overflow-wrap: anywhere;
@@ -78,17 +78,17 @@
 .link:focus-visible {
   outline: 2px solid var(--ss-focus);
   outline-offset: 2px;
-  border-radius: 3px;
+  border-radius: var(--ss-inline-radius, 3px);
 }
 .inline[data-kind="mark"] {
   background: var(--ss-amber-bg);
   color: var(--ss-text);
-  border-radius: 3px;
+  border-radius: var(--ss-inline-radius, 3px);
   padding-inline: 0.12em;
 }
 .inline[data-kind="kbd"] {
   display: inline-block;
-  border-radius: 4px;
+  border-radius: var(--ss-detail-radius, 4px);
   padding: 0.1em 0.4em;
   background: var(--ss-panel);
   box-shadow: var(--ss-field-shadow);

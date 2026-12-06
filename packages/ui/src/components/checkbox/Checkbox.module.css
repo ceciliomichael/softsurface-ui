@@ -31,7 +31,7 @@
   place-items: center;
   width: 17px;
   height: 17px;
-  border-radius: 5px;
+  border-radius: var(--ss-checkbox-radius, 5px);
   background: var(--ss-input);
   box-shadow: var(--ss-field-shadow);
   pointer-events: none;

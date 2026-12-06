@@ -1,9 +1,11 @@
 .workspace {
+  --workspace-content-padding: 16px;
   display: flex;
   flex-direction: column;
   min-width: 0;
   width: 100%;
-  height: max(460px, calc(100dvh - 208px));
+  height: var(--workspace-height, max(460px, calc(100dvh - 208px)));
+  min-height: 0;
   background: var(--ss-panel);
   border-radius: 14px;
   box-shadow: var(--ss-panel-shadow);
@@ -45,10 +47,11 @@
   border-right: 1px solid var(--ss-line);
 }
 .panels {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   min-width: 0;
 }
 .workspace[data-mode="split"] .panels {
@@ -67,7 +70,7 @@
   display: none;
 }
 .editorPanel {
-  background: var(--ss-panel);
+  background: var(--ss-panel-2);
 }
 .panelHeader {
   flex: none;
@@ -75,7 +78,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 46px;
+  height: 46px;
   padding: 8px 14px;
   border-bottom: 1px solid var(--ss-line);
 }
@@ -100,26 +103,25 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--ss-success, #509272);
+  background: var(--ss-green);
+}
+.editorPanel > [data-line-numbered] {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: var(--workspace-content-padding);
 }
 .editorPanel .editor {
   display: block;
-  flex: 1;
   min-height: 0;
   width: 100%;
   height: 100%;
   resize: none;
-  border: 0;
-  border-radius: 0;
-  background: var(--ss-panel);
-  box-shadow: none !important;
-  outline-offset: -2px;
-  padding: 16px 18px;
   font-family: var(--ss-font-code, ui-monospace, monospace);
   font-size: 13px;
   line-height: 1.65;
   tab-size: 4;
   overflow: auto;
+  overscroll-behavior: contain;
   white-space: pre;
   overflow-wrap: normal;
 }
@@ -133,7 +135,7 @@
   color: var(--ss-muted);
   padding: 8px 14px;
   border-top: 1px solid var(--ss-line);
-  min-height: 32px;
+  height: 32px;
 }
 .resizer {
   cursor: col-resize;
@@ -160,17 +162,23 @@
 .previewPanel {
   background: var(--ss-panel-2);
 }
+.editorPanel .panelHeader,
+.editorPanel .panelFooter,
 .previewPanel .panelHeader,
 .previewPanel .panelFooter {
   background: var(--ss-panel);
 }
 .previewScroll {
-  flex: 1;
+  flex: 1 1 0;
   overflow: auto;
   overscroll-behavior: contain;
   min-width: 0;
   min-height: 0;
-  padding: 16px;
+  padding: var(--workspace-content-padding);
+}
+.previewScroll:focus-visible {
+  outline: 1px solid var(--ss-focus);
+  outline-offset: -2px;
 }
 .previewContent {
   margin-inline: auto;
@@ -184,18 +192,38 @@
   box-shadow: var(--ss-panel-shadow);
   padding: clamp(12px, 2vw, 24px);
 }
+.workspace[data-workspace="diagram"] .previewContent {
+  height: 100%;
+}
 .workspace[data-workspace="diagram"] .previewContent > div {
-  min-height: 100%;
+  height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 .workspace[data-workspace="diagram"]
-  [aria-label="Diagram canvas; scroll to pan"] {
-  flex: 1;
-  min-height: 260px;
-  max-height: calc(100dvh - 350px);
-  height: 100%;
+  .previewContent
+  > div
+  > [aria-label="Diagram canvas; scroll to pan"] {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  height: 0;
   min-width: 0;
+}
+.workspace[data-workspace="diagram"] .previewContent > div > div:has(> pre) {
+  min-height: 0;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+}
+.workspace[data-workspace="diagram"]
+  .previewContent
+  > div
+  > div:has(> pre)
+  > pre {
+  min-height: 0;
+  flex: 1 1 0;
 }
 .mobileTabs {
   display: none;
@@ -207,13 +235,9 @@
   z-index: var(--ss-z-sticky);
   border-radius: 14px;
 }
-.expanded[data-workspace="diagram"]
-  [aria-label="Diagram canvas; scroll to pan"] {
-  max-height: calc(100dvh - 170px);
-}
 @media (max-width: 767px) {
   .workspace {
-    height: max(480px, calc(100dvh - 220px));
+    --workspace-content-padding: 10px;
   }
   .toolbar {
     padding: 8px;
@@ -227,12 +251,6 @@
   }
   .panelHeader {
     padding: 8px 10px;
-  }
-  .editorPanel .editor {
-    padding: 12px;
-  }
-  .previewScroll {
-    padding: 10px;
   }
   .panelFooter {
     padding: 7px 10px;
@@ -248,11 +266,6 @@
   .mobileTabs > button {
     flex: 1;
   }
-  .workspace[data-workspace="diagram"]
-    [aria-label="Diagram canvas; scroll to pan"] {
-    max-height: calc(100dvh - 380px);
-    min-height: 220px;
-  }
 }
 @media (min-width: 768px) {
   .mobileTabs {
@@ -267,6 +280,9 @@
   }
 }
 @media (max-width: 480px) {
+  .workspace {
+    --workspace-content-padding: 8px;
+  }
   .panelHeader > div {
     width: 124px;
   }
@@ -275,9 +291,6 @@
   }
   .panelFooter {
     font-size: 10px;
-  }
-  .previewScroll {
-    padding: 8px;
   }
   .presetControls > div:first-child {
     min-width: 140px;

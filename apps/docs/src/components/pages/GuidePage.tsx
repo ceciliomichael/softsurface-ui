@@ -1,5 +1,6 @@
 import { Card } from "../../../../../packages/ui/src";
 import { Code } from "../reference/ExamplePreview";
+import { RadiusPreview } from "./RadiusPreview";
 export function GuidePage({ page }: { page: string }) {
   return page === "installation" ? (
     <>
@@ -159,6 +160,31 @@ export function GuidePage({ page }: { page: string }) {
           ":root {\n  --ss-accent: #2458b7;\n  --ss-card-radius: 14px;\n  --ss-control-radius: 8px;\n}"
         }
       />
+      <h2 id="corner-radius">Corner radius</h2>
+      <p>
+        Change the radius tokens globally or scope them to a parent element. The
+        preview uses real components and changes only its own subtree. Existing
+        default radii stay unchanged unless you override a token.
+      </p>
+      <RadiusPreview />
+      <p>
+        Use native style overrides for a component's documented DOM target, or
+        CSS variables for nested surfaces such as menus, tab items, checkbox
+        marks and progress tracks.
+      </p>
+      <Code
+        code={
+          "<Button style={{ borderRadius: 20 }}>Save</Button>\n<Card style={{ borderRadius: 0 }}>Square surface</Card>"
+        }
+      />
+      <p>
+        Control, card, group, menu and small radii cover the main surfaces.
+        Detail and inline radii cover compact content; checkbox, tab, drawer,
+        progress, segment and track tokens allow specific geometry. Circular
+        radio indicators, switch thumbs and slider thumbs retain their
+        functional shapes. Drawer radius defaults to zero and applies to exposed
+        corners.
+      </p>
     </>
   ) : page === "elevation" ? (
     <>

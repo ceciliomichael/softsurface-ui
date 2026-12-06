@@ -424,7 +424,7 @@ createRoot(document.getElementById("root")).render(<App/>);
       assert.equal(measurements.textarea.background, "rgba(0, 0, 0, 0)");
       assert.equal(measurements.textarea.shadow, "none");
       assert.equal(measurements.tab.direction, "column");
-      assert.equal(measurements.tab.indicator, "1px");
+      assert.equal(measurements.tab.indicator, "1.5px");
       assert.equal(measurements.tab.decoration, "underline");
       assert.ok(measurements.tab.offset > 0 && measurements.tab.offset <= 4);
       assert.equal(measurements.tab.icon, 18);

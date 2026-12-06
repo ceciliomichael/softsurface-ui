@@ -40,7 +40,8 @@ export const customizationTargets: Record<string, string> = {
   "code-block": "outer code surface",
   "markdown-table": "native table",
   "markdown-callout": "outer Alert surface",
-  "markdown-image": "native image, including the thumbnail when preview is enabled",
+  "markdown-image":
+    "native image, including the thumbnail when preview is enabled",
   "markdown-video": "native video",
   "file-attachment": "outer Card surface",
   "markdown-math": "outer math span",
@@ -90,6 +91,7 @@ export const additionalApi: Record<string, string[][]> = {
     nativeChangeRow,
   ],
   textarea: [
+    ["lineNumbers", "boolean (logical source lines; no soft wrap)", "false"],
     ["value / defaultValue", "native textarea value", "optional"],
     ["onValueChange", "(value: string) => void", "optional"],
     nativeChangeRow,

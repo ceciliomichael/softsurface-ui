@@ -20,7 +20,7 @@
   height: 8px;
   appearance: none;
   border: 0;
-  border-radius: 99px;
+  border-radius: var(--ss-progress-radius, 99px);
   overflow: hidden;
   background: var(--ss-panel-2);
   box-shadow: var(--ss-field-shadow);
@@ -31,11 +31,11 @@
 }
 .root progress::-webkit-progress-value {
   background: var(--ss-text);
-  border-radius: 99px;
+  border-radius: var(--ss-progress-radius, 99px);
 }
 .root progress::-moz-progress-bar {
   background: var(--ss-text);
-  border-radius: 99px;
+  border-radius: var(--ss-progress-radius, 99px);
 }
 
 .root,
@@ -84,5 +84,5 @@
     black 0 calc(10% - 3px),
     transparent calc(10% - 3px) 10%
   );
-  border-radius: 2px;
+  border-radius: var(--ss-segment-radius, 2px);
 }
