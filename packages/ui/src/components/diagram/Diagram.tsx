@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Card } from "../card/Card";
 import { Dialog } from "../dialog/Dialog";
 import { Alert } from "../alert/Alert";
@@ -86,6 +86,7 @@ function DiagramViewport({
   metrics,
   title,
   zoom,
+  onZoomChange,
   onResolvedZoom,
   resetKey,
   svgRef,
@@ -95,11 +96,19 @@ function DiagramViewport({
   metrics: DiagramTextMetrics;
   title: string;
   zoom: ZoomMode;
+  onZoomChange: (zoom: number) => void;
   onResolvedZoom: (zoom: number) => void;
   resetKey: number;
   svgRef: React.RefObject<SVGSVGElement | null>;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
+  const wheelAnchor = useRef<{
+    x: number;
+    y: number;
+    clientX: number;
+    clientY: number;
+    nextScale: number;
+  } | null>(null);
   const [viewportSize, setViewportSize] = useState({ width: 0, maxHeight: 0 });
   const drag = useRef<{
     x: number;
@@ -156,12 +165,60 @@ function DiagramViewport({
     scale = data.kind === "gantt" ? 1 : Math.min(1, Math.max(0.85, widthRatio));
   else scale = zoom;
   useEffect(() => onResolvedZoom(scale), [scale, onResolvedZoom]);
+  // A non-passive listener is needed to cancel browser zoom. Keep it local
+  // to this viewport so ordinary page scrolling and zoom remain available.
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      if (!event.deltaY || !svgRef.current) return;
+      const current = wheelAnchor.current?.nextScale ?? scale;
+      if (event.deltaY > 0 && current <= 0.25) return;
+      const delta =
+        event.deltaY *
+        (event.deltaMode === 1
+          ? 16
+          : event.deltaMode === 2
+            ? element.clientHeight
+            : 1);
+      const nextScale = Math.min(
+        3,
+        Math.max(0.25, current * Math.exp(-delta * 0.002)),
+      );
+      if (current === nextScale) return;
+      const rect = svgRef.current.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      wheelAnchor.current = {
+        x: (event.clientX - rect.left) / rect.width,
+        y: (event.clientY - rect.top) / rect.height,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        nextScale,
+      };
+      onZoomChange(nextScale);
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => element.removeEventListener("wheel", onWheel);
+  }, [scale, onZoomChange, svgRef]);
+  useLayoutEffect(() => {
+    const anchor = wheelAnchor.current;
+    const element = viewport.current;
+    const svg = svgRef.current;
+    if (!anchor || !element || !svg) return;
+    wheelAnchor.current = null;
+    const rect = svg.getBoundingClientRect();
+    element.scrollLeft += rect.left + anchor.x * rect.width - anchor.clientX;
+    element.scrollTop += rect.top + anchor.y * rect.height - anchor.clientY;
+  }, [scale, svgRef]);
   return (
     <div
       ref={viewport}
       className={s.viewport}
       tabIndex={0}
       aria-label="Diagram canvas; scroll to pan"
+      aria-description="Hold Control and scroll to zoom the diagram."
       onPointerDown={(event) => {
         if (
           event.button !== 0 ||
@@ -301,6 +358,7 @@ export function Diagram({
         metrics={metrics}
         title={effectiveTitle}
         zoom={zoom}
+        onZoomChange={setZoom}
         onResolvedZoom={setResolvedZoom}
         resetKey={resetKey}
         svgRef={isExpanded ? expandedSvg : svg}

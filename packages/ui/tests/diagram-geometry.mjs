@@ -46,6 +46,67 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
       `document.querySelector(${JSON.stringify(svgSelector)})?.dataset.diagramKind===${JSON.stringify(kind)}`,
     );
   }
+  async function checkWheelZoom(selector) {
+    const measure = () =>
+      evaluate(`(()=>{
+      const svg=document.querySelector(${JSON.stringify(selector)});
+      const viewport=svg.parentElement,rect=viewport.getBoundingClientRect(),box=svg.getBoundingClientRect();
+      const x=rect.left+viewport.clientWidth*.45,y=rect.top+viewport.clientHeight*.45;
+      return {x,y,scale:box.width/svg.viewBox.baseVal.width,svgX:(x-box.left)/box.width,svgY:(y-box.top)/box.height,left:viewport.scrollLeft,top:viewport.scrollTop,scrollWidth:viewport.scrollWidth,clientWidth:viewport.clientWidth,scrollHeight:viewport.scrollHeight,clientHeight:viewport.clientHeight,pageWidth:innerWidth,pageHeight:innerHeight,dpr:devicePixelRatio};
+    })()`);
+    const wheel = async (deltaY, modifiers = 2) => {
+      const { x, y } = await measure();
+      await send("Input.dispatchMouseEvent", {
+        type: "mouseWheel",
+        x,
+        y,
+        deltaX: 0,
+        deltaY,
+        modifiers,
+      });
+      await pause(180);
+      return measure();
+    };
+    const before = await measure();
+    const after = await wheel(-200);
+    assert.ok(after.scale > before.scale, JSON.stringify({ before, after }));
+    assert.equal(after.pageWidth, before.pageWidth);
+    assert.equal(after.pageHeight, before.pageHeight);
+    assert.equal(after.dpr, before.dpr);
+    const zoomText = await evaluate(
+      `document.querySelector(${JSON.stringify(selector)}).parentElement.parentElement.querySelector('[aria-live="polite"]')?.textContent`,
+    );
+    assert.equal(zoomText, Math.round(after.scale * 100) + "%");
+    // The cursor anchor is preserved whenever the enlarged SVG can pan.
+    if (
+      before.scrollWidth > before.clientWidth &&
+      after.scrollWidth > after.clientWidth
+    )
+      assert.ok(
+        Math.abs(after.svgX - before.svgX) < 0.01,
+        JSON.stringify({ before, after }),
+      );
+    if (
+      before.scrollHeight > before.clientHeight &&
+      after.scrollHeight > after.clientHeight
+    )
+      assert.ok(
+        Math.abs(after.svgY - before.svgY) < 0.01,
+        JSON.stringify({ before, after }),
+      );
+    const out = await wheel(100);
+    assert.ok(out.scale < after.scale);
+    const normal = await wheel(80, 0);
+    assert.ok(Math.abs(normal.scale - out.scale) < 0.002);
+    if (out.top + out.clientHeight < out.scrollHeight - 1)
+      assert.ok(normal.top > out.top);
+    const events = await evaluate(`(()=>{
+      const svg=document.querySelector(${JSON.stringify(selector)}),target=svg.parentElement;
+      const dispatch=(element,ctrlKey)=>!element.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey,deltaY:0}));
+      return {inside:dispatch(target,true),normal:dispatch(target,false),outside:dispatch(document.body,true)};
+    })()`);
+    assert.deepEqual(events, { inside: true, normal: false, outside: false });
+  }
   for (const [label, kind] of families) {
     await preset(label, kind);
     const geometry = await evaluate(`(()=>{
@@ -203,6 +264,8 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   await waitFor(
     `document.querySelector(${JSON.stringify(svgSelector)}).parentElement.scrollWidth>document.querySelector(${JSON.stringify(svgSelector)}).parentElement.clientWidth`,
   );
+  await checkWheelZoom(svgSelector);
+  await click('main .preview button[aria-label="Reset zoom"]');
   await preset("Flowchart", "flowchart");
   const branches = await evaluate(`(()=>{
     const edges=[...document.querySelectorAll('[data-edge-from="B"]')];
@@ -388,6 +451,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   await waitFor(
     "!!document.querySelector('dialog[open] svg[data-diagram-kind]')",
   );
+  await checkWheelZoom("dialog[open] svg[data-diagram-kind]");
   // Capture the generated Blob before browser download; export must be standalone SVG.
   await evaluate(
     `window.diagramExport="";const original=URL.createObjectURL;URL.createObjectURL=function(blob){blob.text().then(value=>window.diagramExport=value);return original.call(URL,blob)}`,
