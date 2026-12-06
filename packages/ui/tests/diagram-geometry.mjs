@@ -180,8 +180,11 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
       const svg=document.querySelector(${JSON.stringify(svgSelector)});
       const sizes=['arrow','open','triangle','diamond','filled-diamond'].map(name=>{
         const marker=svg.querySelector('marker[id$="-'+name+'"]');
-        const box=marker.querySelector('path').getBBox();
-        return {width:box.width,height:box.height,tip:box.x+box.width,units:marker.getAttribute('markerUnits')};
+        const shape=marker.querySelector('path'),box=shape.getBBox(),style=getComputedStyle(shape);
+        // Round caps and joins extend the geometric bounds by a full stroke
+        // width. Compare the painted bounds, not just the path coordinates.
+        const stroke=style.stroke==='none'?0:parseFloat(style.strokeWidth);
+        return {width:box.width+stroke,height:box.height+stroke,tip:box.x+box.width,units:marker.getAttribute('markerUnits')};
       });
       return sizes;
     })()`);
@@ -193,8 +196,33 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
         tip: 19,
         units: "userSpaceOnUse",
       })),
-      label + " marker dimensions",
+      label + " painted marker dimensions",
     );
+    const badDashes = await evaluate(`(()=>{
+      const svg=document.querySelector(${JSON.stringify(svgSelector)});
+      const bad=[];
+      for(const edge of svg.querySelectorAll('[data-edge-from]')){
+        const style=getComputedStyle(edge);
+        if(style.strokeDasharray!=='5px, 4px')continue;
+        const end=edge.getAttribute('marker-end'),start=edge.getAttribute('marker-start');
+        const markerFor=ref=>ref&&svg.querySelector('marker[id="'+ref.slice(5,-1)+'"]');
+        const supported=marker=>marker&&['arrow','open','triangle','diamond','filled-diamond'].some(name=>marker.id.endsWith('-'+name));
+        const target=markerFor(end),source=markerFor(start);
+        const marker=supported(target)?target:supported(source)?source:null;
+        if(!marker)continue;
+        const closed=['triangle','diamond','filled-diamond'].some(name=>marker.id.endsWith('-'+name));
+        const back=closed?marker.querySelector('path').getBBox().width:0;
+        const atEnd=marker===target;
+        const contact=atEnd?Math.max(0,edge.getTotalLength()-back):back;
+        const offset=parseFloat(style.strokeDashoffset);
+        const phase=((contact+offset)%9+9)%9;
+        const expected=atEnd?5:0;
+        const error=Math.min(Math.abs(phase-expected),Math.abs(phase-expected+9),Math.abs(phase-expected-9));
+        if(!Number.isFinite(offset)||error>.02)bad.push({from:edge.dataset.edgeFrom,to:edge.dataset.edgeTo,phase,expected,offset});
+      }
+      return bad;
+    })()`);
+    assert.deepEqual(badDashes, [], label + " full terminal dash alignment");
     const attachments = await evaluate(`(()=>{
       const svg=document.querySelector(${JSON.stringify(svgSelector)});
       const results=[];

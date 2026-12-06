@@ -6,6 +6,7 @@ const presentation = [
   "stroke-opacity",
   "stroke-width",
   "stroke-dasharray",
+  "stroke-dashoffset",
   "stroke-linecap",
   "stroke-linejoin",
   "opacity",

@@ -567,7 +567,7 @@ export function DiagramCanvas({
       data-diagram-kind={data.kind ?? "flowchart"}
     >
       <title>{title}</title>
-      <DiagramMarkers prefix={markerPrefix} />
+      <DiagramMarkers prefix={markerPrefix} markerStrokeWidth={strokeWidth} />
       {data.kind === "gantt" ? (
         <TimelineCanvas
           data={data}
@@ -619,6 +619,7 @@ export function DiagramCanvas({
                 key={i}
                 edge={edge}
                 markerPrefix={markerPrefix}
+                markerStrokeWidth={strokeWidth}
                 startInset={inset(true)}
                 endInset={inset(false)}
               />
