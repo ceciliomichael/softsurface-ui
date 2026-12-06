@@ -92,6 +92,14 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* Balance cap-height centering against the ink below the baseline. */
+@supports (text-box: trim-both cap alphabetic) and (padding: 1cap) {
+  .text {
+    --ss-checkbox-label-padding: calc(0.5em + max(0px, (1lh - 1cap) / 2));
+    padding-block: calc(var(--ss-checkbox-label-padding) - 0.04em)
+      calc(var(--ss-checkbox-label-padding) + 0.04em);
+  }
+}
 .text:empty {
   display: none;
 }

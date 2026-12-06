@@ -43,7 +43,9 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   };
   await setRadius(0);
   assert.ok(Object.values(await geometry()).every((value) => value === "0px"));
-  await evaluate("document.querySelector('[data-radius-preview] button[aria-label=\"Sample environment\"]').scrollIntoView({block:'center',behavior:'instant'})");
+  await evaluate(
+    "document.querySelector('[data-radius-preview] button[aria-label=\"Sample environment\"]').scrollIntoView({block:'center',behavior:'instant'})",
+  );
   await pause(100);
   await click('[data-radius-preview] button[aria-label="Sample environment"]');
   await waitFor(
@@ -131,7 +133,104 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     result.aligned && result.height && result.clipped,
     JSON.stringify(result),
   );
+  // Check painted native thumbs, not just computed pseudo-element styles.
+  // At either scroll limit the scrollbar must stay inside the rounded field.
+  await evaluate(
+    "document.documentElement.style.setProperty('--ss-scrollbar-thumb','#ff00ff');document.documentElement.style.setProperty('--ss-scrollbar-thumb-hover','#ff00ff')",
+  );
+  for (const id of ["textarea-default", "textarea-numbered"]) {
+    await evaluate(`(()=>{
+      const field=document.getElementById(${JSON.stringify(id)});
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,${JSON.stringify(long)});
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+      field.scrollIntoView({block:'center',behavior:'instant'});
+    })()`);
+    await pause(100);
+    for (const end of [false, true]) {
+      const bounds = await evaluate(`(()=>{
+        const e=document.getElementById(${JSON.stringify(id)});
+        e.scrollTop=${end}?e.scrollHeight:0;
+        e.scrollLeft=${end}?e.scrollWidth:0;
+        const r=e.getBoundingClientRect();
+        return {left:Math.round(r.left),top:Math.round(r.top),width:Math.round(r.width),height:Math.round(r.height),horizontal:e.scrollWidth>e.clientWidth};
+      })()`);
+      await pause(100);
+      const { data } = await send("Page.captureScreenshot", {
+        format: "png",
+        fromSurface: true,
+      });
+      const painted = await evaluate(`(async()=>{
+        const image=new Image();
+        image.src='data:image/png;base64,'+${JSON.stringify(data)};
+        await image.decode();
+        const canvas=document.createElement('canvas');
+        canvas.width=image.width;canvas.height=image.height;
+        const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+        const r=${JSON.stringify(bounds)};
+        const pixels=ctx.getImageData(r.left,r.top,r.width,r.height).data;
+        const vertical=[],horizontal=[];
+        for(let y=0;y<r.height;y++)for(let x=0;x<r.width;x++){
+          const i=(y*r.width+x)*4;
+          if(pixels[i]===255&&pixels[i+1]===0&&pixels[i+2]===255){
+            if(x>=r.width-6)vertical.push(y);
+            if(y>=r.height-6)horizontal.push(x);
+          }
+        }
+        const range=values=>values.length?[Math.min(...values),Math.max(...values)]:null;
+        return {vertical:range(vertical),horizontal:range(horizontal)};
+      })()`);
+      assert.ok(
+        painted.vertical &&
+          painted.vertical[0] >= 7 &&
+          painted.vertical[1] <= bounds.height - 8,
+        JSON.stringify({ id, end, bounds, painted }),
+      );
+      if (bounds.horizontal)
+        assert.ok(
+          painted.horizontal &&
+            painted.horizontal[0] >= 7 &&
+            painted.horizontal[1] <= bounds.width - 8,
+          JSON.stringify({ id, end, bounds, painted }),
+        );
+    }
+  }
+  await evaluate(
+    "document.documentElement.style.removeProperty('--ss-scrollbar-thumb');document.documentElement.style.removeProperty('--ss-scrollbar-thumb-hover');location.hash='checkbox'",
+  );
+  await waitFor(
+    "document.querySelector('main h1')?.textContent==='Checkbox'&&!!document.querySelector('.preview label:has(input[type=checkbox])')",
+  );
+  for (const font of [
+    "system-ui",
+    "var(--font-geist-sans)",
+    "var(--font-inter)",
+    '"Segoe UI"',
+    "Arial",
+  ]) {
+    await evaluate(
+      "document.documentElement.style.setProperty('--ss-font'," +
+        JSON.stringify(font) +
+        ");document.fonts.ready",
+    );
+    const offsets = await evaluate(`(()=>{
+      return [...document.querySelectorAll('.preview label:has(input[type=checkbox]),.customization-preview label:has(input[type=checkbox])')].map(label=>{
+        const text=label.lastElementChild,control=label.firstElementChild;
+        const s=getComputedStyle(text),r=control.getBoundingClientRect();
+        const marker=document.createElement('span');marker.style.cssText='display:inline-block;width:0;height:0;padding:0;border:0;margin:0;vertical-align:baseline';
+        text.append(marker);const baseline=marker.getBoundingClientRect().top;marker.remove();
+        const ctx=document.createElement('canvas').getContext('2d');
+        ctx.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;
+        const ink=ctx.measureText(text.textContent);
+        return {text:text.textContent,offset:baseline+(ink.actualBoundingBoxDescent-ink.actualBoundingBoxAscent)/2-(r.top+r.bottom)/2};
+      });
+    })()`);
+    assert.ok(offsets.length >= 7);
+    assert.ok(
+      offsets.every((row) => Math.abs(row.offset) <= 1.5),
+      JSON.stringify({ font, offsets }),
+    );
+  }
   console.log(
-    "Scoped radius presets, dropdown surfaces, light/dark tokens, logical line numbers, vertical/horizontal scrolling and custom typography verified.",
+    "Scoped radius presets, dropdown surfaces, light/dark tokens, logical line numbers, inset native scrollbar thumbs and checkbox alignment across five fonts verified.",
   );
 });
