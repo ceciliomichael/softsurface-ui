@@ -135,6 +135,15 @@ input.field:focus {
   .textarea::-webkit-scrollbar-track:horizontal {
     margin-inline: var(--ss-control-radius);
   }
+  .textarea.numbered::-webkit-scrollbar-track:horizontal {
+    margin-left: max(
+      var(--ss-control-radius),
+      var(
+        --ss-numbered-scrollbar-inset,
+        calc(var(--ss-textarea-gutter, 2ch) + 24px)
+      )
+    );
+  }
 }
 
 .numberedWrap {

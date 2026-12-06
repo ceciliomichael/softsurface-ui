@@ -215,10 +215,16 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   await evaluate(
     "document.documentElement.style.setProperty('--ss-scrollbar-thumb','#ff00ff');document.documentElement.style.setProperty('--ss-scrollbar-thumb-hover','#ff00ff')",
   );
-  for (const id of ["textarea-default", "textarea-numbered"]) {
+  const widerGutter =
+    long + "\n" + Array.from({ length: 1000 }, () => "source").join("\n");
+  for (const [id, source] of [
+    ["textarea-default", long],
+    ["textarea-numbered", long],
+    ["textarea-numbered", widerGutter],
+  ]) {
     await evaluate(`(()=>{
       const field=document.getElementById(${JSON.stringify(id)});
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,${JSON.stringify(long)});
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,${JSON.stringify(source)});
       field.dispatchEvent(new Event('input',{bubbles:true}));
       field.scrollIntoView({block:'center',behavior:'instant'});
     })()`);
@@ -229,7 +235,9 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
         e.scrollTop=${end}?e.scrollHeight:0;
         e.scrollLeft=${end}?e.scrollWidth:0;
         const r=e.getBoundingClientRect();
-        return {left:Math.round(r.left),top:Math.round(r.top),width:Math.round(r.width),height:Math.round(r.height),horizontal:e.scrollWidth>e.clientWidth};
+        const gutter=e.parentElement.querySelector('[data-line-number-gutter]');
+        const gutterEnd=gutter?gutter.getBoundingClientRect().right-r.left:0;
+        return {left:Math.round(r.left),top:Math.round(r.top),width:Math.round(r.width),height:Math.round(r.height),horizontal:e.scrollWidth>e.clientWidth,gutterEnd};
       })()`);
       await pause(100);
       const { data } = await send("Page.captureScreenshot", {
@@ -265,7 +273,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
       if (bounds.horizontal)
         assert.ok(
           painted.horizontal &&
-            painted.horizontal[0] >= 7 &&
+            painted.horizontal[0] >= Math.max(7, Math.ceil(bounds.gutterEnd)) &&
             painted.horizontal[1] <= bounds.width - 8,
           JSON.stringify({ id, end, bounds, painted }),
         );
