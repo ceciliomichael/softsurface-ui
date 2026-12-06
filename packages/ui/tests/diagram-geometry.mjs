@@ -62,6 +62,56 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     assert.equal(geometry.invalid, false, label);
     assert.equal(geometry.intersections, 0, label);
     assert.ok(geometry.pageOverflow <= 1, label);
+    const attachments = await evaluate(`(()=>{
+      const svg=document.querySelector(${JSON.stringify(svgSelector)});
+      const results=[];
+      const find=(attribute,id)=>[...svg.querySelectorAll('['+attribute+']')].find(e=>e.getAttribute(attribute)===id);
+      const pointAtEnd=(edge,start)=>{
+        const length=edge.getTotalLength(),end=edge.getPointAtLength(start?0:length);
+        const markerId=edge.getAttribute(start?'marker-start':'marker-end');
+        const marker=markerId&&svg.querySelector('marker[id="'+markerId.slice(5,-1)+'"]');
+        const inset=marker?19-marker.refX.baseVal.value:0;
+        if(!inset)return end;
+        const near=edge.getPointAtLength(start?Math.min(.1,length):Math.max(0,length-.1));
+        const distance=Math.hypot(end.x-near.x,end.y-near.y);
+        return {x:end.x+(end.x-near.x)*inset/distance,y:end.y+(end.y-near.y)*inset/distance};
+      };
+      const distanceTo=(shape,edge,point)=>{
+        const local=new DOMPoint(point.x,point.y).matrixTransform(shape.getCTM().inverse().multiply(edge.getCTM()));
+        const length=shape.getTotalLength();
+        let distance=Infinity;
+        const steps=Math.max(1,Math.ceil(length/.5));
+        for(let i=0;i<=steps;i++){
+          const p=shape.getPointAtLength(length*i/steps);
+          distance=Math.min(distance,Math.hypot(p.x-local.x,p.y-local.y));
+        }
+        return distance;
+      };
+      for(const edge of svg.querySelectorAll('[data-edge-from],[data-timeline-from]')){
+        for(const start of [true,false]){
+          const id=start?(edge.dataset.edgeFrom??edge.dataset.timelineFrom):(edge.dataset.edgeTo??edge.dataset.timelineTo);
+          const node=find('data-node-id',id);
+          const group=find('data-group-id',id);
+          const task=find('data-timeline-task',id);
+          const shapes=svg.dataset.diagramKind==='sequence'?[find('data-lifeline-id',id)]:node?.dataset.nodeType==='actor'?[node.querySelector('path')]:node?.dataset.nodeType==='end'?[node.querySelector('circle')]:node?.dataset.nodeType==='database'?[...node.querySelectorAll('path,ellipse')]:[(node??group??task)?.querySelector('rect,path,ellipse,circle')];
+          const distance=Math.min(...shapes.filter(Boolean).map(shape=>distanceTo(shape,edge,pointAtEnd(edge,start))));
+          results.push({from:edge.dataset.edgeFrom??edge.dataset.timelineFrom,to:edge.dataset.edgeTo??edge.dataset.timelineTo,start,distance});
+        }
+      }
+      return results;
+    })()`);
+    assert.ok(
+      attachments.every(
+        (endpoint) => endpoint.distance !== null && endpoint.distance < 1,
+      ),
+      label +
+        " detached endpoints: " +
+        JSON.stringify(
+          attachments.filter(
+            (endpoint) => endpoint.distance === null || endpoint.distance >= 1,
+          ),
+        ),
+    );
   }
   await preset("Class diagram", "class");
   // A phone-width preview on desktop must respond to the card width,
@@ -183,7 +233,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   })()`);
   assert.ok(returnArrow.centered && returnArrow.filled);
   assert.equal(returnArrow.shaftGap, 6.5);
-  assert.ok(Math.abs(returnArrow.tipGap - 3) < 0.05);
+  assert.ok(Math.abs(returnArrow.tipGap) < 0.05);
   await preset("Entity relationship", "er");
   for (const theme of ["light", "dark"]) {
     await evaluate(
@@ -313,17 +363,13 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
       const shape=svg.querySelector('[data-node-id="'+edge.dataset.edgeTo+'"] ellipse');
       if(!shape)return null;
       const end=edge.getPointAtLength(edge.getTotalLength());
-      const before=edge.getPointAtLength(edge.getTotalLength()-1);
       const transform=shape.getCTM().inverse().multiply(edge.getCTM());
       const tip=new DOMPoint(end.x,end.y).matrixTransform(transform);
-      const ahead=new DOMPoint(end.x+(end.x-before.x)*3,end.y+(end.y-before.y)*3).matrixTransform(transform);
       const radius=p=>((p.x-shape.cx.baseVal.value)/shape.rx.baseVal.value)**2+((p.y-shape.cy.baseVal.value)/shape.ry.baseVal.value)**2;
-      return {clear:radius(tip)>1,outline:Math.abs(radius(ahead)-1)<.015};
+      return {outline:Math.abs(radius(tip)-1)<.015};
     }).filter(Boolean);
   })()`);
-  assert.ok(
-    ports.length === 1 && ports.every((port) => port.clear && port.outline),
-  );
+  assert.ok(ports.length === 1 && ports.every((port) => port.outline));
   for (const width of [390, 768, 1440]) {
     await send("Emulation.setDeviceMetricsOverride", {
       width,

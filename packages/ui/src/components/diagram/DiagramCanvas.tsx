@@ -171,8 +171,11 @@ function TimelineCanvas({
           (item) => item.task.id === row.task.after,
         );
         if (!prior || prior === row) return null;
-        const end = row.x - (row.task.status === "milestone" ? 12 : 3);
-        const source = prior.endX + (prior.task.status === "milestone" ? 9 : 0);
+        const end = row.x - (row.task.status === "milestone" ? 9 : 0);
+        const source =
+          prior.task.status === "milestone"
+            ? prior.x + 9
+            : Math.max(prior.x + 2, prior.endX);
         const shaft = end - filledArrowInset;
         const sign = row.centerY > prior.centerY ? 1 : -1;
         const gap = shaft - source;
@@ -199,6 +202,8 @@ function TimelineCanvas({
           <path
             key={row.task.id}
             className={s.timelineDependency}
+            data-timeline-from={prior.task.id}
+            data-timeline-to={row.task.id}
             markerEnd={`url(#${markerPrefix}-arrow)`}
             d={path}
           />
@@ -547,6 +552,7 @@ export function DiagramCanvas({
               <path
                 key={node.node.id}
                 className={s.lifeline}
+                data-lifeline-id={node.node.id}
                 d={`M${node.x + node.width / 2} ${node.y + node.height}V${layout.height - 24}`}
               />
             ))}

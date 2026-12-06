@@ -16,8 +16,9 @@ const markerNames: Marker[] = [
   "zero-one",
   "one-many",
 ];
+// Filled and open directional heads share the same seven-by-eight geometry.
 // The filled marker is anchored half a unit inside its base so the shaft
-// meets it seamlessly. The actual tip remains at the layout endpoint.
+// meets it seamlessly. The actual tip remains on the layout endpoint.
 export const filledArrowInset = 6.5;
 export interface DiagramMarkersProps extends ElementProps<"defs", "children"> {
   prefix: string;
@@ -75,6 +76,13 @@ export function DiagramMarkers({ prefix, ...props }: DiagramMarkersProps) {
                 )}
                 {name === "zero-one" && <path d="M16 -6V6" />}
               </>
+            )}
+            {/* Bridge the last default dash to the relationship symbol. */}
+            {name === "arrow" && <path d="M8 0H12.5" />}
+            {name === "open" && <path d="M10 0H19" />}
+            {name === "triangle" && <path d="M2 0H7" />}
+            {(name === "diamond" || name === "filled-diamond") && (
+              <path d="M0 0H5" />
             )}
           </g>
         </marker>

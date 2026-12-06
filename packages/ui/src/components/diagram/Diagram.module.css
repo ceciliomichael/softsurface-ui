@@ -90,7 +90,8 @@
 .edge,
 .endRing,
 .lifeline,
-.dependency {
+.dependency,
+.timelineDependency {
   stroke: var(--ss-text);
   stroke: color-mix(in srgb, var(--ss-text) 85%, var(--ss-muted));
 }
@@ -99,6 +100,7 @@
 .endRing,
 .lifeline,
 .dependency,
+.timelineDependency,
 .relationshipMarker {
   stroke-width: 1.6;
   stroke-linecap: round;
@@ -216,11 +218,6 @@
 }
 .timelineDependency {
   fill: none;
-  stroke: var(--ss-text);
-  stroke: color-mix(in srgb, var(--ss-text) 85%, var(--ss-muted));
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .chartBar {
   fill-opacity: 0.78;

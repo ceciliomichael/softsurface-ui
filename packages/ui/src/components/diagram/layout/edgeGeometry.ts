@@ -82,12 +82,7 @@ export function straightUseCaseEdge(
       : center(bounds);
   const a = anchor(source);
   const b = anchor(target);
-  const rim = (
-    bounds: Bounds,
-    origin: Point,
-    toward: Point,
-    marker?: Marker,
-  ): Point => {
+  const rim = (bounds: Bounds, origin: Point, toward: Point): Point => {
     const dx = toward.x - origin.x;
     const dy = toward.y - origin.y;
     const length = Math.hypot(dx, dy);
@@ -105,8 +100,7 @@ export function straightUseCaseEdge(
           Math.abs(dy) / (bounds.height / 2),
         );
     }
-    const clearance = marker ? 3 : 0;
-    const distance = Math.min(length / 2, radius + clearance);
+    const distance = Math.min(length / 2, radius);
     return {
       x: origin.x + (dx / length) * distance,
       y: origin.y + (dy / length) * distance,
@@ -114,7 +108,7 @@ export function straightUseCaseEdge(
   };
   const direct: PositionedEdge = {
     edge,
-    points: [rim(source, a, b, edge.start), rim(target, b, a, edge.end)],
+    points: [rim(source, a, b), rim(target, b, a)],
   };
   if (source === target) return direct;
   const angle = Math.atan2(b.y - a.y, b.x - a.x);
@@ -130,21 +124,11 @@ export function straightUseCaseEdge(
     -Math.PI / 2,
     Math.PI / 2,
   ];
-  const endpoint = (
-    bounds: Bounds,
-    origin: Point,
-    theta: number,
-    marker?: Marker,
-  ) =>
-    rim(
-      bounds,
-      origin,
-      {
-        x: origin.x + Math.cos(theta) * 10000,
-        y: origin.y + Math.sin(theta) * 10000,
-      },
-      marker,
-    );
+  const endpoint = (bounds: Bounds, origin: Point, theta: number) =>
+    rim(bounds, origin, {
+      x: origin.x + Math.cos(theta) * 10000,
+      y: origin.y + Math.sin(theta) * 10000,
+    });
   const scorePath = (points: Point[]) => {
     const [p, q] = points;
     const length = Math.hypot(q.x - p.x, q.y - p.y);
@@ -187,7 +171,7 @@ export function straightUseCaseEdge(
       const q = endpoint(target, b, oppositeAngle + to);
       const length = Math.hypot(q.x - p.x, q.y - p.y);
       if (length < 12) continue;
-      // Clearance follows the actual connector tangent, not the radial port.
+      // The connector must leave the ellipse outward from its actual rim.
       const dx = (q.x - p.x) / length,
         dy = (q.y - p.y) / length;
       const outward = (
@@ -203,13 +187,7 @@ export function straightUseCaseEdge(
           0;
       if (!outward(source, a, p, dx, dy) || !outward(target, b, q, -dx, -dy))
         continue;
-      const points = [
-        {
-          x: p.x + dx * (edge.start ? 3 : 0),
-          y: p.y + dy * (edge.start ? 3 : 0),
-        },
-        { x: q.x - dx * (edge.end ? 3 : 0), y: q.y - dy * (edge.end ? 3 : 0) },
-      ];
+      const points = [p, q];
       const cost = scorePath(points) + (Math.abs(from) + Math.abs(to)) * 45;
       if (cost < bestScore) {
         best = { edge, points };
@@ -271,14 +249,13 @@ export function smoothForwardEdge(
     id: string,
     face: Side,
     preferred: number,
-    clearance: number,
   ) => {
-    const midpoint = connectionPort(bounds, face, preferred, clearance);
+    const midpoint = connectionPort(bounds, face, preferred);
     if (!portCrowding(id, midpoint, routed)) return midpoint;
     const candidates = [preferred, 0, -0.42, 0.42, -0.72, 0.72].map(
       (offset) => ({
         offset,
-        point: connectionPort(bounds, face, offset, clearance),
+        point: connectionPort(bounds, face, offset),
       }),
     );
     candidates.sort(
@@ -290,14 +267,8 @@ export function smoothForwardEdge(
     );
     return candidates[0].point;
   };
-  const a = availablePort(source, edge.edge.from, side, sourceOffset, 0.75);
-  const b = availablePort(
-    target,
-    edge.edge.to,
-    opposite[side],
-    0,
-    edge.edge.end ? 3 : 0.75,
-  );
+  const a = availablePort(source, edge.edge.from, side, sourceOffset);
+  const b = availablePort(target, edge.edge.to, opposite[side], 0);
   if (
     portCrowding(edge.edge.from, a, routed) > 0 ||
     portCrowding(edge.edge.to, b, routed) > 0

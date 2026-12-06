@@ -51,25 +51,38 @@ export function connectionPort(
     type === "start" ||
     type === "end"
   ) {
-    main = halfMain * Math.sqrt(1 - offset * offset);
-    if (type === "end") main -= 1;
+    const radiusMain = halfMain - (type === "end" ? 1 : 0);
+    const radiusCross = halfCross - (type === "end" ? 1 : 0);
+    cross = radiusCross * offset;
+    main = radiusMain * Math.sqrt(1 - offset * offset);
   } else if (type === "decision" || type === "merge") {
     main = halfMain * (1 - Math.abs(offset));
   } else if (type === "input") {
     if (horizontal)
       main =
         halfMain - 8 + ((side === "left" ? cross : -cross) * 8) / halfCross;
+    else
+      cross =
+        side === "top"
+          ? Math.max(-halfCross + 16, cross)
+          : Math.min(halfCross - 16, cross);
   } else if (type === "asymmetric" && side === "left") {
     main = halfMain - 16 * (1 - Math.abs(offset));
   } else if (type === "database") {
     if (!horizontal) main = halfMain - 12 + 12 * Math.sqrt(1 - offset * offset);
     else cross = Math.max(-halfCross + 12, Math.min(halfCross - 12, cross));
-  } else if (type === "terminal" && horizontal) {
+  } else if (type === "terminal") {
     const radius = Math.min(bounds.height / 2, bounds.width / 2);
-    main =
-      halfMain -
-      radius +
-      Math.sqrt(Math.max(0, radius * radius - cross * cross));
+    if (horizontal)
+      main =
+        halfMain -
+        radius +
+        Math.sqrt(Math.max(0, radius * radius - cross * cross));
+    else
+      cross = Math.max(
+        -halfCross + radius,
+        Math.min(halfCross - radius, cross),
+      );
   } else {
     // Keep rectangular ports on the straight portion, outside rounded corners.
     const radius = Math.min(14, halfMain, halfCross);
@@ -114,8 +127,7 @@ export function relationshipPort(
       "zero-one",
       "one-many",
     ].includes(marker);
-  if (!cardinality)
-    return connectionPort(bounds, side, offset, marker ? 3 : 0.75);
+  if (!cardinality) return connectionPort(bounds, side, offset);
   const halfCross =
     (side === "left" || side === "right" ? bounds.height : bounds.width) / 2;
   const halfMain =

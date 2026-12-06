@@ -421,7 +421,7 @@ it("places cardinality markers directly against straight entity faces", () => {
   expect(
     relationshipPort(entity, "right", 1, "zero-many").y,
   ).toBeLessThanOrEqual(130 - 14 - 7.5);
-  expect(relationshipPort(entity, "left", 0, "arrow").x).toBe(17);
+  expect(relationshipPort(entity, "left", 0, "arrow").x).toBe(20);
   const layout = layoutGraph(
     parseDiagram("erDiagram\nA ||--o{ B : contains\nA ||..|{ C : references"),
     metrics,
@@ -529,7 +529,7 @@ it("separates decision branches and keeps badges away from unrelated lines", () 
         );
     }
     const target = layout.nodes.find((node) => node.node.id === edge.edge.to)!;
-    expect(edge.points.at(-1)!.y).toBeCloseTo(target.y - 3);
+    expect(edge.points.at(-1)!.y).toBeCloseTo(target.y);
   }
 });
 
@@ -672,10 +672,7 @@ D --|> C`),
     expect(edge.curve).toBeUndefined();
     const target = layout.nodes.find((node) => node.node.id === edge.edge.to)!;
     if (!edge.edge.end || target.node.type !== "usecase") continue;
-    const [start, end] = edge.points;
-    const length = Math.hypot(end.x - start.x, end.y - start.y);
-    const x = end.x + ((end.x - start.x) / length) * 3;
-    const y = end.y + ((end.y - start.y) / length) * 3;
+    const { x, y } = edge.points[1];
     expect(
       ((x - target.x - target.width / 2) / (target.width / 2)) ** 2 +
         ((y - target.y - target.height / 2) / (target.height / 2)) ** 2,
