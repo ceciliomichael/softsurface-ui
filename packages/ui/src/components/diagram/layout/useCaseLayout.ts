@@ -10,6 +10,7 @@ import type {
   PositionedNode,
 } from "../types";
 import { segmentHits } from "./edgeGeometry";
+import { labelSize, overlaps } from "./edgeLabelLayout";
 
 // Arrange a complex leaf boundary as a compact two-dimensional graph.
 // Score a bounded set of layouts rather than treating dependencies as a flow.
@@ -26,7 +27,13 @@ export function layoutUseCaseBoundary(
     const from = indices.get(edge.from);
     const to = indices.get(edge.to);
     return from !== undefined && to !== undefined && from !== to
-      ? [{ from, to }]
+      ? [
+          {
+            from,
+            to,
+            label: edge.label ? labelSize(edge.label, metrics) : undefined,
+          },
+        ]
       : [];
   });
   const actorSide = new Map(
@@ -43,7 +50,10 @@ export function layoutUseCaseBoundary(
   }
   const width = Math.max(...nodes.map((node) => node.width));
   const height = Math.max(...nodes.map((node) => node.height));
-  const gapX = 132;
+  const gapX = Math.max(
+    132,
+    ...links.map((link) => (link.label?.width ?? 0) + 24),
+  );
   const gapY = Math.max(80, metrics.lineHeight * 3 + 20);
   const cellWidth = width + gapX;
   const cellHeight = height + gapY;
@@ -57,6 +67,7 @@ export function layoutUseCaseBoundary(
   let bestHeight = 0;
   const columns = [
     ...new Set([
+      1,
       2,
       3,
       Math.max(2, Math.round(Math.sqrt((count * cellHeight) / cellWidth))),
@@ -75,7 +86,8 @@ export function layoutUseCaseBoundary(
     .sort((a, b) => degree[b] - degree[a] || a - b);
   for (const cols of columns) {
     const rows = Math.ceil(count / cols);
-    const stagger = cols < count && rows > 1 ? Math.min(64, gapX / 2) : 0;
+    const stagger =
+      cols > 1 && cols < count && rows > 1 ? Math.min(64, gapX / 2) : 0;
     const contentWidth = cols * cellWidth - gapX + stagger;
     const contentHeight = rows * cellHeight - gapY;
     const boundsWidth = Math.max(
@@ -108,7 +120,8 @@ export function layoutUseCaseBoundary(
       }));
       let cost =
         (boundsWidth * boundsHeight) / 4000 +
-        Math.abs(boundsWidth / boundsHeight - 1.15) * 40;
+        Math.abs(boundsWidth / boundsHeight - 1.15) * 40 +
+        (cols - 1) * 80;
       for (const [index, point] of positions.entries()) {
         cost += preferences[index] * (boundsWidth / 2 - point.x) * 0.12;
       }
@@ -150,6 +163,47 @@ export function layoutUseCaseBoundary(
                 Math.min(length, Math.max(t1, t2)) -
                   Math.max(0, Math.min(t1, t2)),
               ) * 12;
+          }
+        }
+      }
+      // In small boundaries, assess label space as well as the centerlines.
+      // Leave the expensive exact ellipse clipping to the final router.
+      if (count <= 12) {
+        const badges: Bounds[] = [];
+        for (const [index, link] of links.entries()) {
+          if (!link.label) continue;
+          const a = positions[link.from],
+            b = positions[link.to];
+          const { width, height } = link.label;
+          let best: Bounds | undefined;
+          let penalty = Infinity;
+          for (const fraction of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+            const box = {
+              x: a.x + (b.x - a.x) * fraction - width / 2,
+              y: a.y + (b.y - a.y) * fraction - height / 2,
+              width,
+              height,
+            };
+            const collisions =
+              boxes.filter((node) => overlaps(box, node, 8)).length +
+              badges.filter((badge) => overlaps(box, badge, 8)).length;
+            const crossings = links.filter(
+              (other, j) =>
+                j !== index &&
+                segmentHits(positions[other.from], positions[other.to], box, 4),
+            ).length;
+            const value =
+              collisions * 4000 +
+              crossings * 1000 +
+              Math.abs(fraction - 0.5) * 20;
+            if (value < penalty) {
+              penalty = value;
+              best = box;
+            }
+          }
+          if (best) {
+            badges.push(best);
+            cost += penalty;
           }
         }
       }

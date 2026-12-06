@@ -30,6 +30,70 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     checkbox: "5px",
     progress: "99px",
   });
+  // Shift-click must not expose a native black focus ring. Keyboard
+  // navigation must still have a visible themed focus indicator.
+  const shift = { key: "Shift", code: "ShiftLeft", windowsVirtualKeyCode: 16 };
+  const focusStyle = () =>
+    evaluate(`(()=>{
+    const element=document.activeElement,style=getComputedStyle(element);
+    return {outline:style.outlineStyle,visible:element.matches(':focus-visible'),shadow:style.boxShadow,color:style.outlineColor};
+  })()`);
+  async function shiftClick(selector) {
+    const rect = await evaluate(`(()=>{
+      const element=document.querySelector(${JSON.stringify(selector)});
+      element.scrollIntoView({block:'center',behavior:'instant'});
+      const r=element.getBoundingClientRect();
+      return {x:r.x+r.width/2,y:r.y+r.height/2};
+    })()`);
+    await pause(80);
+    await send("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      ...shift,
+      modifiers: 8,
+    });
+    for (const type of ["mousePressed", "mouseReleased"])
+      await send("Input.dispatchMouseEvent", {
+        type,
+        ...rect,
+        button: "left",
+        clickCount: 1,
+        modifiers: 8,
+      });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", ...shift });
+    return focusStyle();
+  }
+  const root = "[data-radius-preview]";
+  for (const selector of [
+    root + " button",
+    root + " [role=tab]",
+    root + " input[aria-label='Sample project']",
+    root + " textarea",
+  ]) {
+    const style = await shiftClick(selector);
+    assert.equal(
+      style.outline,
+      "none",
+      selector + " shift-click " + JSON.stringify(style),
+    );
+  }
+  await click(root + " button");
+  await send("Input.dispatchKeyEvent", {
+    type: "keyDown",
+    key: "Tab",
+    code: "Tab",
+    windowsVirtualKeyCode: 9,
+  });
+  await send("Input.dispatchKeyEvent", {
+    type: "keyUp",
+    key: "Tab",
+    code: "Tab",
+    windowsVirtualKeyCode: 9,
+  });
+  const keyboard = await focusStyle();
+  assert.ok(
+    keyboard.visible && keyboard.outline === "solid",
+    JSON.stringify(keyboard),
+  );
   const strokes = () =>
     evaluate(`(()=>{
     const root=document.querySelector('[data-radius-preview]');

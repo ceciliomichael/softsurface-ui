@@ -15,6 +15,15 @@
 :where(button, input, select, textarea) {
   font: inherit;
 }
+/* Focusable native elements (including scroll containers) must not fall back
+   to a browser-specific black outline. Keep a themed keyboard indicator. */
+:where(:focus:not(:focus-visible)) {
+  outline: none;
+}
+:where(:focus-visible) {
+  outline: var(--ss-stroke-width, 1.5px) solid var(--ss-focus);
+  outline-offset: 2px;
+}
 ::selection {
   background: var(--ss-selected);
 }
@@ -46,6 +55,9 @@
   }
 }
 @media (forced-colors: active) {
+  :where(:focus-visible) {
+    outline: 2px solid Highlight;
+  }
   :where(*) {
     scrollbar-width: auto;
     scrollbar-color: auto;

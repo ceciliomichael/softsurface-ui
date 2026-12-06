@@ -132,11 +132,25 @@ export function layoutGraph(
       group &&
       blocks.every((block) => block.nodes.length === 1 && !block.groups.length)
     ) {
+      const order = new Map(blocks.map((block, index) => [block.id, index]));
+      const incoming = new Map<string, number>();
+      let obstructed = false;
+      for (const [from, targets] of adjacent) {
+        for (const to of targets) {
+          incoming.set(to, (incoming.get(to) ?? 0) + 1);
+          if (Math.abs(order.get(from)! - order.get(to)!) > 1)
+            obstructed = true;
+        }
+      }
+      const branches = [...adjacent.values()].some(
+        (targets) => targets.size > 1,
+      );
+      const merges = [...incoming.values()].some((count) => count > 1);
+      // A small boundary is not necessarily a simple one. Skipped rows and
+      // converging relationships can hide arrows behind intermediate ellipses.
       const complex =
         blocks.length >= 5 ||
-        (!group.group &&
-          blocks.length >= 3 &&
-          [...adjacent.values()].some((targets) => targets.size > 1));
+        (blocks.length >= 3 && (obstructed || branches || merges));
       if (complex) {
         return layoutUseCaseBoundary(
           group,
@@ -362,6 +376,7 @@ export function layoutGraph(
         localDirection,
         edges,
         index,
+        metrics,
       );
       if (data.kind === "flowchart" || !data.kind) {
         result = smoothForwardEdge(

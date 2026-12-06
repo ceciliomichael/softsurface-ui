@@ -17,6 +17,115 @@ import { layoutChart } from "../src/components/diagram/layout/chartLayout";
 import { layoutSequence } from "../src/components/diagram/layout/sequenceLayout";
 import type { Bounds } from "../src/components/diagram/types";
 const metrics = createTextMetrics(undefined, undefined, false);
+it("separates converging Task Board dependencies from unrelated use cases", () => {
+  const data = parseDiagram(`usecase
+direction LR
+actor Member
+actor Sync as "Board Sync Service" <<system>>
+systemBoundary "Task Board"
+  Create("Create task")
+  Move("Move task across columns")
+  Filter("Filter or search tasks")
+  Persist("Persist board state")
+end
+Member --- Create
+Member --- Move
+Member --- Filter
+Create ..> Persist : <<include>>
+Move ..> Persist : <<include>>
+Persist --- Sync`);
+  const layout = layoutGraph(data, metrics);
+  const cases = layout.nodes.filter((node) => node.node.type === "usecase");
+  const dependencies = layout.edges.filter((edge) => edge.edge.dashed);
+  expect(dependencies).toHaveLength(2);
+  for (const edge of dependencies) {
+    expect(edge.points).toHaveLength(2);
+    for (const other of cases.filter(
+      (node) => ![edge.edge.from, edge.edge.to].includes(node.node.id),
+    ))
+      expect(
+        segmentHits(edge.points[0], edge.points[1], other, 0),
+        edge.edge.from + " crosses " + other.node.id,
+      ).toBe(false);
+    for (const other of layout.edges.filter((other) => other !== edge))
+      expect(
+        segmentHits(other.points[0], other.points[1], edge.label!, 1),
+        edge.edge.from + " badge crosses " + other.edge.from,
+      ).toBe(false);
+  }
+  expect(overlaps(dependencies[0].label!, dependencies[1].label!, 4)).toBe(
+    false,
+  );
+  expect(layoutGraph(data, metrics)).toEqual(layout);
+});
+
+it("prefers a single vertical column for a clear dependency chain even when declared out of order", () => {
+  const layout = layoutGraph(
+    parseDiagram(`usecase
+systemBoundary "Workflow"
+  A("First")
+  C("Third")
+  E("Fifth")
+  B("Second")
+  D("Fourth")
+end
+A ..> B : <<include>>
+B ..> C : <<include>>
+C ..> D : <<include>>
+D ..> E : <<include>>`),
+    metrics,
+  );
+  const cases = layout.nodes.filter((node) => node.node.type === "usecase");
+  expect(new Set(cases.map((node) => node.x + node.width / 2)).size).toBe(1);
+  for (const edge of layout.edges) {
+    for (const node of cases.filter(
+      (node) => ![edge.edge.from, edge.edge.to].includes(node.node.id),
+    ))
+      expect(segmentHits(edge.points[0], edge.points[1], node, 0)).toBe(false);
+  }
+});
+
+it.each([
+  "stateDiagram-v2",
+  "flowchart TD",
+  "classDiagram",
+])("separates labeled bidirectional relationships in %s", (kind) => {
+  const source =
+    kind === "stateDiagram-v2"
+      ? `stateDiagram-v2
+[*] --> Draft
+Draft --> Review : Submit
+Review --> Draft : Revise
+Review --> Approved : Accept
+Approved --> [*]`
+      : kind === "flowchart TD"
+        ? `flowchart TD
+A[Draft] -->|Submit| B[Review]
+B -->|Revise| A
+B -->|Accept| C[Approved]`
+        : `classDiagram
+class Draft
+class Review
+Draft --> Review : Submit
+Review --> Draft : Revise`;
+  const layout = layoutGraph(parseDiagram(source), metrics);
+  const submit = layout.edges.find((edge) => edge.edge.label === "Submit")!;
+  const revise = layout.edges.find((edge) => edge.edge.label === "Revise")!;
+  expect(overlaps(submit.label!, revise.label!, 4)).toBe(false);
+  for (const [edge, other] of [
+    [submit, revise],
+    [revise, submit],
+  ]) {
+    const points = edgePolyline(other);
+    for (let i = 1; i < points.length; i++)
+      expect(
+        segmentHits(points[i - 1], points[i], edge.label!, 2),
+        kind + " " + edge.edge.label,
+      ).toBe(false);
+    for (const node of layout.nodes)
+      expect(overlaps(edge.label!, node, 2)).toBe(false);
+  }
+});
 it("places activity nodes in equal-height swimlanes with global flow ranks and distinct parallel branches", () => {
   const data = parseDiagram(`activityDiagram
 |Customer|

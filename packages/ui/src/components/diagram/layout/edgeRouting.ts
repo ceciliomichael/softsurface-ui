@@ -1,6 +1,7 @@
 import type {
   Bounds,
   DiagramEdgeData,
+  DiagramTextMetrics,
   Direction,
   Point,
   PositionedEdge,
@@ -14,7 +15,7 @@ import {
   portStub,
   type Side,
 } from "./nodeGeometry";
-import { segmentHits } from "./edgeLabelLayout";
+import { labelSize, segmentHits } from "./edgeLabelLayout";
 import { availablePortOffsets, portCrowding } from "./edgeGeometry";
 const forward: Record<Direction, Side> = {
   TB: "bottom",
@@ -75,7 +76,13 @@ function reverses(points: Point[]) {
 
 // Parallel shared segments obscure which label belongs to which branch.
 // Crossings are less harmful than long overlapping or nearly touching lanes.
-function congestion(points: Point[], routed: readonly PositionedEdge[]) {
+type LabelExtent = Pick<Bounds, "width" | "height">;
+function congestion(
+  points: Point[],
+  routed: readonly PositionedEdge[],
+  extent: LabelExtent | undefined,
+  labelExtents: ReadonlyMap<PositionedEdge, LabelExtent>,
+) {
   let cost = 0;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],
@@ -90,7 +97,14 @@ function congestion(points: Point[], routed: readonly PositionedEdge[]) {
         if (!otherVertical && c.y !== d.y) continue;
         if (vertical === otherVertical) {
           const separation = Math.abs(vertical ? a.x - c.x : a.y - c.y);
-          if (separation >= 14) continue;
+          const prior = labelExtents.get(edge);
+          const crossSize = (label: LabelExtent | undefined) =>
+            label ? (vertical ? label.width : label.height) : 0;
+          const required = Math.max(
+            14,
+            (crossSize(extent) + crossSize(prior)) / 2 + 10,
+          );
+          if (separation >= required) continue;
           const [a1, a2, c1, c2] = vertical
             ? [a.y, b.y, c.y, d.y]
             : [a.x, b.x, c.x, d.x];
@@ -103,7 +117,9 @@ function congestion(points: Point[], routed: readonly PositionedEdge[]) {
             ? Math.max(0, overlap - 64)
             : overlap;
           if (crowdedLength > 0)
-            cost += (crowdedLength * 5 + 36) * (1 - separation / 14);
+            cost +=
+              (crowdedLength * (extent || prior ? 10 : 5) + 36) *
+              (1 - separation / required);
         } else {
           const v = vertical ? a : c,
             vEnd = vertical ? b : d;
@@ -195,7 +211,16 @@ export function routeEdge(
   direction: Direction,
   routed: readonly PositionedEdge[],
   index = 0,
+  metrics?: DiagramTextMetrics,
 ): PositionedEdge {
+  const extent =
+    metrics && edge.label ? labelSize(edge.label, metrics) : undefined;
+  const labelExtents = new Map<PositionedEdge, LabelExtent>();
+  if (metrics)
+    for (const prior of routed) {
+      if (prior.edge.label)
+        labelExtents.set(prior, labelSize(prior.edge.label, metrics));
+    }
   const all = [...obstacles, source, target];
   const lane = 30 + (index % 5) * 12;
   const left = Math.min(...all.map((b) => b.x)) - lane;
@@ -394,7 +419,9 @@ export function routeEdge(
             if (baseScore >= bestScore) continue;
             const collisions = collisionCount(middle, inner) + stubCollisions;
             const score =
-              collisions * 1_000_000 + baseScore + congestion(points, routed);
+              collisions * 1_000_000 +
+              baseScore +
+              congestion(points, routed, extent, labelExtents);
             if (score < bestScore) {
               bestScore = score;
               best = points;

@@ -107,9 +107,12 @@ export function placeEdgeLabel(
     const halfExtent =
       (Math.abs(b.x - a.x) * width + Math.abs(b.y - a.y) * height) /
       (2 * length);
-    const fractions = straightRelationship
-      ? Array.from({ length: 39 }, (_, index) => (index + 1) / 40)
-      : [0.5, 0.35, 0.65, 0.2, 0.8];
+    // Sample both directions from the midpoint; narrower lanes may have
+    // usable space between the previous five fixed candidate positions.
+    const fractions = Array.from(
+      { length: straightRelationship ? 39 : 19 },
+      (_, index) => (index + 1) / (straightRelationship ? 40 : 20),
+    );
     for (const fraction of fractions) {
       const p = {
         x: a.x + (b.x - a.x) * fraction,
@@ -134,21 +137,16 @@ export function placeEdgeLabel(
         for (const other of otherPaths) {
           for (let j = 1; j < other.length; j++) {
             if (segmentHits(other[j - 1], other[j], candidate, 7)) crossings++;
-            if (
-              straightRelationship &&
-              segmentHits(other[j - 1], other[j], candidate, 1)
-            )
+            if (segmentHits(other[j - 1], other[j], candidate, 1))
               actualCrossings++;
           }
         }
         const cornerPenalty = Math.max(0, 14 - clear) * 30;
         const value =
-          (straightRelationship
-            ? (obstacles.filter((r) => overlaps(candidate, r, 1)).length +
-                labels.filter((r) => overlaps(candidate, r, 4)).length) *
-                1_000_000 +
-              actualCrossings * 1_000_000
-            : 0) +
+          (obstacles.filter((r) => overlaps(candidate, r, 1)).length +
+            labels.filter((r) => overlaps(candidate, r, 4)).length) *
+            1_000_000 +
+          actualCrossings * 1_000_000 +
           collisions * 100000 +
           crossings * 10000 +
           cornerPenalty +

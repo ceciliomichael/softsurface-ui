@@ -19,9 +19,17 @@
 .outline.outline.outline[aria-expanded="true"],
 .ghost.ghost.ghost[aria-expanded="true"] {
   background: var(--ss-field-focus);
-  box-shadow: none;
+  box-shadow: var(--ss-field-hover-shadow);
+  outline: none;
+}
+.outline.outline.outline:focus-visible,
+.ghost.ghost.ghost:focus-visible {
   outline: 1px solid var(--ss-focus);
   outline-offset: 1px;
+}
+.outline.outline.outline:is(input, textarea):focus,
+.ghost.ghost.ghost:is(input, textarea):focus {
+  outline: none;
 }
 .outline.outline.outline[aria-invalid="true"],
 .ghost.ghost.ghost[aria-invalid="true"] {
@@ -33,7 +41,9 @@
     border-color: ButtonText;
   }
   .outline.outline.outline:focus,
-  .ghost.ghost.ghost:focus {
+  .ghost.ghost.ghost:focus,
+  .outline.outline.outline:is(input, textarea):focus,
+  .ghost.ghost.ghost:is(input, textarea):focus {
     outline: 2px solid Highlight;
   }
 }

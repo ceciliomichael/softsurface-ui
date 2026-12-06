@@ -171,6 +171,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
       let intersections=0;
       for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)if(overlaps(rect(nodes[i]),rect(nodes[j])))intersections++;
       for(const label of labels)for(const node of nodes)if(overlaps(rect(label),rect(node)))intersections++;
+      for(let i=0;i<labels.length;i++)for(let j=i+1;j<labels.length;j++)if(overlaps(rect(labels[i]),rect(labels[j])))intersections++;
       return {intersections,invalid:/NaN|Infinity/.test(svg.innerHTML),pageOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
     })()`);
     assert.equal(geometry.invalid, false, label);
@@ -661,6 +662,70 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   );
   await click('dialog[open] button[aria-label="Close dialog"]');
   await waitFor("!document.querySelector('dialog[open]')");
+  const taskBoardSource = `usecase
+direction LR
+actor Member
+actor Sync as "Board Sync Service" <<system>>
+systemBoundary "Task Board"
+  Create("Create task")
+  Move("Move task across columns")
+  Filter("Filter or search tasks")
+  Persist("Persist board state")
+end
+Member --- Create
+Member --- Move
+Member --- Filter
+Create ..> Persist : <<include>>
+Move ..> Persist : <<include>>
+Persist --- Sync`;
+  const stateSource = `stateDiagram-v2
+[*] --> Draft
+Draft --> Review : Submit
+Review --> Draft : Revise
+Review --> Approved : Accept
+Approved --> [*]`;
+  for (const [source, kind, count] of [
+    [taskBoardSource, "usecase", 2],
+    [stateSource, "state", 3],
+  ]) {
+    await evaluate(`(()=>{
+      const editor=document.querySelector('textarea[aria-label="Diagram source"]');
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(editor,${JSON.stringify(source)});
+      editor.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    await waitFor(
+      `document.querySelector(${JSON.stringify(svgSelector)})?.dataset.diagramKind===${JSON.stringify(kind)}&&document.querySelectorAll('main .preview [data-edge-label]').length===${count}`,
+    );
+    const problems = await evaluate(`(()=>{
+      const svg=document.querySelector(${JSON.stringify(svgSelector)});
+      const nodes=[...svg.querySelectorAll('[data-node-id]')].filter(node=>node.dataset.nodeType!=='actor');
+      const badges=[...svg.querySelectorAll('[data-edge-label]')];
+      const edges=[...svg.querySelectorAll('[data-edge-from]')];
+      const overlaps=(a,b)=>a.left<b.right-.5&&a.right>b.left+.5&&a.top<b.bottom-.5&&a.bottom>b.top+.5;
+      const bad=[];
+      for(const [i,badge] of badges.entries()){
+        const box=badge.getBoundingClientRect();
+        if(badges.slice(i+1).some(other=>overlaps(box,other.getBoundingClientRect())))bad.push('overlapping labels');
+        if(nodes.some(node=>overlaps(box,node.getBoundingClientRect())))bad.push('label overlaps node');
+      }
+      for(const edge of edges){
+        const matrix=edge.getScreenCTM(),length=edge.getTotalLength();
+        for(const node of nodes){
+          if([edge.dataset.edgeFrom,edge.dataset.edgeTo].includes(node.dataset.nodeId))continue;
+          const shape=node.querySelector('rect,path,ellipse,circle');
+          if(!shape)continue;
+          const transform=shape.getCTM().inverse().multiply(edge.getCTM());
+          for(let i=0;i<length;i+=1){
+            if(shape.isPointInFill(edge.getPointAtLength(i).matrixTransform(transform))){
+              bad.push(edge.dataset.edgeFrom+' to '+edge.dataset.edgeTo+' crosses '+node.dataset.nodeId);break;
+            }
+          }
+        }
+      }
+      return bad;
+    })()`);
+    assert.deepEqual(problems, [], kind + " screenshot regression");
+  }
   const nestedSource =
     'usecase\nactor Customer\nactor Gateway <<system>>\nsystemBoundary "Payment"\n  systemBoundary "Authorization"\n    A("Authorize")\n    B("Validate")\n  end\n  systemBoundary "Settlement"\n    C("Settle")\n    D("Retry")\n  end\nend\nCustomer --- A\nGateway --- C\nA ..> B : <<include>>\nB ..> C : <<include>>\nD ..> C : <<extend>>';
   await evaluate(`(()=>{
