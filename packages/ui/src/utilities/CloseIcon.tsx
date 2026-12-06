@@ -11,7 +11,7 @@ export function CloseIcon() {
       <path
         d="M4.5 4.5 13.5 13.5 M13.5 4.5 4.5 13.5"
         stroke="currentColor"
-        strokeWidth="1.7"
+        strokeWidth="var(--ss-stroke-width, 1.5px)"
         strokeLinecap="round"
       />
     </svg>

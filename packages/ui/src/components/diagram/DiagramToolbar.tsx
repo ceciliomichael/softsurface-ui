@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { IconButton, Button } from "../button/Button";
 import { Tooltip } from "../tooltip/Tooltip";
 import type { ElementProps } from "../../utilities/types";
@@ -7,7 +8,7 @@ export interface DiagramToolbarProps extends ElementProps<"div", "children"> {
   onZoomChange: (zoom: number) => void;
   onFit: () => void;
   onReset?: () => void;
-  onExport: () => void;
+  onExport: () => void | Promise<void>;
   onExpand?: () => void;
   onSource?: () => void;
   showingSource?: boolean;
@@ -25,6 +26,17 @@ export function DiagramToolbar({
   disabled,
   ...props
 }: DiagramToolbarProps) {
+  const [copyStatus, setCopyStatus] = useState<
+    "idle" | "copying" | "copied" | "error"
+  >("idle");
+  const copyLabel =
+    copyStatus === "copied"
+      ? "Image copied"
+      : copyStatus === "error"
+        ? "Copy unavailable"
+        : copyStatus === "copying"
+          ? "Copying image"
+          : "Copy as image";
   return (
     <div
       {...props}
@@ -47,7 +59,7 @@ export function DiagramToolbar({
             viewBox="0 0 16 16"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.5"
+            strokeWidth="var(--ss-stroke-width, 1.5px)"
           >
             <path d="M3 8h10" />
           </svg>
@@ -68,7 +80,7 @@ export function DiagramToolbar({
             viewBox="0 0 16 16"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.5"
+            strokeWidth="var(--ss-stroke-width, 1.5px)"
           >
             <path d="M3 8h10M8 3v10" />
           </svg>
@@ -86,7 +98,7 @@ export function DiagramToolbar({
             viewBox="0 0 16 16"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.5"
+            strokeWidth="var(--ss-stroke-width, 1.5px)"
           >
             <path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4" />
             <rect x="5" y="5" width="6" height="6" rx="1" />
@@ -106,7 +118,7 @@ export function DiagramToolbar({
               viewBox="0 0 16 16"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.5"
+              strokeWidth="var(--ss-stroke-width, 1.5px)"
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
@@ -116,21 +128,44 @@ export function DiagramToolbar({
           </IconButton>
         </Tooltip>
       )}
-      <Tooltip content="Download SVG">
+      <Tooltip content={copyLabel}>
         <IconButton
-          label="Download SVG"
+          label={copyLabel}
           size="sm"
           variant="ghost"
-          disabled={disabled}
-          onClick={onExport}
+          disabled={disabled || copyStatus === "copying"}
+          onClick={async () => {
+            setCopyStatus("copying");
+            try {
+              await onExport();
+              setCopyStatus("copied");
+            } catch {
+              setCopyStatus("error");
+            }
+          }}
         >
           <svg
             viewBox="0 0 16 16"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.5"
+            strokeWidth="var(--ss-stroke-width, 1.5px)"
           >
-            <path d="M8 2v8M4 7l4 4 4-4M2 11v3h12v-3" />
+            {copyStatus === "copied" ? (
+              <path
+                d="m3 8 3 3 7-7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            ) : (
+              <>
+                <rect x="5" y="5" width="9" height="9" rx="1.5" />
+                <path
+                  d="M11 3H4a2 2 0 0 0-2 2v6M5 11l3-3 3 3 1.5-1.5L14 11"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </>
+            )}
           </svg>
         </IconButton>
       </Tooltip>
@@ -147,7 +182,7 @@ export function DiagramToolbar({
               viewBox="0 0 16 16"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.5"
+              strokeWidth="var(--ss-stroke-width, 1.5px)"
             >
               <path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4M2 2l4 4m8-4-4 4M2 14l4-4m8 4-4-4" />
             </svg>

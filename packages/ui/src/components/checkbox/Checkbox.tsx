@@ -34,7 +34,7 @@ export function Checkbox({
             <path
               d="M3 7 L6 10 L11 4"
               stroke="currentColor"
-              strokeWidth="1.8"
+              strokeWidth="var(--ss-stroke-width, 1.5px)"
               strokeLinecap="round"
               strokeLinejoin="round"
             />

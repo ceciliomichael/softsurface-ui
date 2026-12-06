@@ -1,6 +1,8 @@
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useMergedRef } from "../../utilities/useMergedRef";
 import type { ElementProps } from "../../utilities/types";
 import type {
+  Bounds,
   DiagramData,
   DiagramLayout,
   DiagramTextMetrics,
@@ -34,6 +36,7 @@ import {
   timelineTaskDescription,
 } from "./layout/timelineLayout";
 import { chartTickLabel, layoutChart, pieSlice } from "./layout/chartLayout";
+import { markerContactInset } from "./layout/nodeGeometry";
 import s from "./Diagram.module.css";
 
 const nodeComponents = {
@@ -171,7 +174,7 @@ function TimelineCanvas({
           (item) => item.task.id === row.task.after,
         );
         if (!prior || prior === row) return null;
-        const end = row.x - (row.task.status === "milestone" ? 9 : 0);
+        const end = row.x - (row.task.status === "milestone" ? 9 : 0) - 0.5;
         const source =
           prior.task.status === "milestone"
             ? prior.x + 9
@@ -512,13 +515,48 @@ export function DiagramCanvas({
   metrics,
   title = "Diagram",
   className,
+  ref,
   ...props
 }: DiagramCanvasProps) {
   const markerPrefix = "ss-diagram-" + useId().replace(/[^\w-]/g, "");
+  const svgRef = useRef<SVGSVGElement>(null);
+  const mergedRef = useMergedRef(svgRef, ref);
+  const [strokeWidth, setStrokeWidth] = useState(1.5);
+  useLayoutEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const sync = () => {
+      const group = svg.querySelector("marker > g");
+      if (!group) return;
+      const width = Number.parseFloat(getComputedStyle(group).strokeWidth);
+      if (Number.isFinite(width) && width >= 0) setStrokeWidth(width);
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    for (
+      let element: Element | null = svg;
+      element;
+      element = element.parentElement
+    )
+      observer.observe(element, {
+        attributes: true,
+        attributeFilter: ["class", "style", "data-theme"],
+      });
+    window.addEventListener("resize", sync);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", sync);
+    };
+  }, []);
   const size = diagramDimensions(data, layout, metrics);
+  const bounds = new Map<string, Bounds>([
+    ...(layout?.nodes ?? []).map((node) => [node.node.id, node] as const),
+    ...(layout?.groups ?? []).map((group) => [group.group.id, group] as const),
+  ]);
   return (
     <svg
       {...props}
+      ref={mergedRef}
       xmlns="http://www.w3.org/2000/svg"
       className={[s.canvas, className].filter(Boolean).join(" ")}
       viewBox={`0 0 ${size.width} ${size.height}`}
@@ -556,9 +594,36 @@ export function DiagramCanvas({
                 d={`M${node.x + node.width / 2} ${node.y + node.height}V${layout.height - 24}`}
               />
             ))}
-          {layout?.edges.map((edge, i) => (
-            <DiagramEdge key={i} edge={edge} markerPrefix={markerPrefix} />
-          ))}
+          {layout?.edges.map((edge, i) => {
+            const inset = (start: boolean) => {
+              const marker = start ? edge.edge.start : edge.edge.end;
+              if (!marker) return 0;
+              if (data.kind === "sequence")
+                return (1 + (marker === "arrow" ? 0 : strokeWidth)) / 2;
+              const node = bounds.get(start ? edge.edge.from : edge.edge.to);
+              if (!node) return 0;
+              const point = edge.points[start ? 0 : edge.points.length - 1];
+              const toward =
+                edge.curve?.[start ? 0 : 1] ??
+                edge.points[start ? 1 : edge.points.length - 2];
+              return markerContactInset(
+                node,
+                point,
+                toward,
+                marker,
+                strokeWidth,
+              );
+            };
+            return (
+              <DiagramEdge
+                key={i}
+                edge={edge}
+                markerPrefix={markerPrefix}
+                startInset={inset(true)}
+                endInset={inset(false)}
+              />
+            );
+          })}
           {layout?.nodes.map((node) => renderNode(node, metrics))}
           {layout?.edges.map((edge, i) => (
             <DiagramEdgeLabel key={i} edge={edge} metrics={metrics} />

@@ -12,7 +12,7 @@ export function Chevron({ className }: { className?: string }) {
       <path
         d="M4.5 6.25 L8 9.75 L11.5 6.25"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="var(--ss-stroke-width, 1.5px)"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

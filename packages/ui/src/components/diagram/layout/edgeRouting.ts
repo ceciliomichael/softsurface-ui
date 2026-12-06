@@ -23,7 +23,9 @@ const forward: Record<Direction, Side> = {
   RL: "left",
 };
 const gap = 18;
-const hits = segmentHits;
+// Leave enough room for the rendered rounded corners and marker outlines.
+const hits = (a: Point, b: Point, bounds: Bounds) =>
+  segmentHits(a, b, bounds, 8);
 function compact(points: Point[]) {
   const result: Point[] = [];
   for (const p of points) {
@@ -273,7 +275,13 @@ export function routeEdge(
     preferredEnd = sc.x < tc.x ? "left" : "right";
   let best: Point[] = [];
   let bestScore = Infinity;
-  let bestPorts: { a: Point; b: Point; ap: Point; bp: Point } | undefined;
+  const fallbackPorts: {
+    a: Point;
+    b: Point;
+    ap: Point;
+    bp: Point;
+    score: number;
+  }[] = [];
   const same = source === target;
   for (const startSide of connectionSides(source)) {
     for (const endSide of connectionSides(target)) {
@@ -359,6 +367,17 @@ export function routeEdge(
               : portCrowding(edge.to, b, routed));
           // Source/target interiors are also obstacles after leaving their ports.
           const inner = [...obstacles, source, ...(same ? [] : [target])];
+          const stubCollisions =
+            collisionCount([a, ap], obstacles) +
+            collisionCount([bp, b], obstacles);
+          if (!stubCollisions)
+            fallbackPorts.push({
+              a,
+              b,
+              ap,
+              bp,
+              score: preference + distance(ap, bp),
+            });
           for (const route of routes) {
             const middle = compact(route);
             const points = compact([a, ...middle, b]);
@@ -373,34 +392,31 @@ export function routeEdge(
             const baseScore =
               pathLength(points) + points.length * 16 + preference + shortBends;
             if (baseScore >= bestScore) continue;
-            const collisions =
-              collisionCount(middle, inner) +
-              collisionCount([a, ap], obstacles) +
-              collisionCount([bp, b], obstacles);
+            const collisions = collisionCount(middle, inner) + stubCollisions;
             const score =
               collisions * 1_000_000 + baseScore + congestion(points, routed);
             if (score < bestScore) {
               bestScore = score;
               best = points;
-              bestPorts = { a, b, ap, bp };
             }
           }
         }
       }
     }
   }
-  if (bestScore >= 1_000_000 && bestPorts) {
-    const { a, b, ap, bp } = bestPorts;
-    const routed = gridRoute(
-      ap,
-      bp,
-      [...obstacles, source, ...(same ? [] : [target])],
-      xs,
-      ys,
-    );
-    if (routed) {
-      const candidate = compact([a, ...routed, b]);
-      if (!reverses(candidate)) best = candidate;
+  if (bestScore >= 1_000_000) {
+    // The shortest candidate's stubs may be blocked. Try alternative clear
+    // ports instead of accepting a route through a card.
+    fallbackPorts.sort((a, b) => a.score - b.score);
+    const inner = [...obstacles, source, ...(same ? [] : [target])];
+    for (const { a, b, ap, bp } of fallbackPorts.slice(0, 16)) {
+      const route = gridRoute(ap, bp, inner, xs, ys);
+      if (!route || collisionCount(route, inner)) continue;
+      const candidate = compact([a, ...route, b]);
+      if (!reverses(candidate)) {
+        best = candidate;
+        break;
+      }
     }
   }
   if (!best.length) best = [center(source), center(target)];

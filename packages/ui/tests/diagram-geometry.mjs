@@ -106,6 +106,59 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
       return {inside:dispatch(target,true),normal:dispatch(target,false),outside:dispatch(document.body,true)};
     })()`);
     assert.deepEqual(events, { inside: true, normal: false, outside: false });
+    // Holding Space after focusing the canvas must pan rather than scroll
+    // the page, while the same key in the source editor remains editable.
+    const viewportExpression = `document.querySelector(${JSON.stringify(selector)}).parentElement`;
+    await evaluate(
+      `(()=>{const v=${viewportExpression};v.focus({preventScroll:true});v.scrollLeft=0;v.scrollTop=0;})()`,
+    );
+    const start = await measure();
+    const key = {
+      key: " ",
+      code: "Space",
+      windowsVirtualKeyCode: 32,
+      nativeVirtualKeyCode: 32,
+    };
+    await send("Input.dispatchMouseEvent", {
+      type: "mouseMoved",
+      x: start.x,
+      y: start.y,
+    });
+    await send("Input.dispatchKeyEvent", { type: "keyDown", ...key });
+    await waitFor(`${viewportExpression}.dataset.spaceHeld==='true'`);
+    await send("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      button: "left",
+      buttons: 1,
+      x: start.x,
+      y: start.y,
+      clickCount: 1,
+    });
+    await waitFor(`${viewportExpression}.dataset.dragging==='true'`);
+    await send("Input.dispatchMouseEvent", {
+      type: "mouseMoved",
+      button: "left",
+      buttons: 1,
+      x: start.x - 60,
+      y: start.y - 60,
+    });
+    await send("Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      button: "left",
+      buttons: 0,
+      x: start.x - 60,
+      y: start.y - 60,
+      clickCount: 1,
+    });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+    await waitFor(
+      `!${viewportExpression}.hasAttribute('data-space-held')&&!${viewportExpression}.hasAttribute('data-dragging')`,
+    );
+    const panned = await measure();
+    assert.ok(
+      panned.left > start.left || panned.top > start.top,
+      JSON.stringify({ start, panned }),
+    );
   }
   for (const [label, kind] of families) {
     await preset(label, kind);
@@ -155,23 +208,69 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
           const group=find('data-group-id',id);
           const task=find('data-timeline-task',id);
           const shapes=svg.dataset.diagramKind==='sequence'?[find('data-lifeline-id',id)]:node?.dataset.nodeType==='actor'?[node.querySelector('path')]:node?.dataset.nodeType==='end'?[node.querySelector('circle')]:node?.dataset.nodeType==='database'?[...node.querySelectorAll('path,ellipse')]:[(node??group??task)?.querySelector('rect,path,ellipse,circle')];
-          const distance=Math.min(...shapes.filter(Boolean).map(shape=>distanceTo(shape,edge,pointAtEnd(edge,start))));
-          results.push({from:edge.dataset.edgeFrom??edge.dataset.timelineFrom,to:edge.dataset.edgeTo??edge.dataset.timelineTo,start,distance});
+        const markerId=edge.getAttribute(start?'marker-start':'marker-end');
+        const marker=markerId&&svg.querySelector('marker[id="'+markerId.slice(5,-1)+'"]');
+        const tip=pointAtEnd(edge,start);
+        const contacts=shapes.filter(Boolean).map(shape=>{
+          const style=getComputedStyle(shape);
+          const distance=distanceTo(shape,edge,tip);
+          const border=style.stroke==='none'?0:parseFloat(style.strokeWidth)/2;
+          const markerOutline=marker&&!marker.id.endsWith('-arrow')?parseFloat(getComputedStyle(marker.firstElementChild).strokeWidth)/2:0;
+          const local=new DOMPoint(tip.x,tip.y).matrixTransform(shape.getCTM().inverse().multiply(edge.getCTM()));
+          return {distance,expected:marker?border+markerOutline:0,inside:!!marker&&distance>.25&&shape.isPointInFill(local)&&style.fill!=='none'};
+        });
+        contacts.sort((a,b)=>a.distance-b.distance);
+        const contact=contacts[0];
+        results.push({from:edge.dataset.edgeFrom??edge.dataset.timelineFrom,to:edge.dataset.edgeTo??edge.dataset.timelineTo,start,...contact});
         }
       }
       return results;
     })()`);
     assert.ok(
       attachments.every(
-        (endpoint) => endpoint.distance !== null && endpoint.distance < 1,
+        (endpoint) =>
+          Number.isFinite(endpoint.distance) &&
+          Math.abs(endpoint.distance - endpoint.expected) < 0.65 &&
+          !endpoint.inside,
       ),
       label +
         " detached endpoints: " +
         JSON.stringify(
           attachments.filter(
-            (endpoint) => endpoint.distance === null || endpoint.distance >= 1,
+            (endpoint) =>
+              !Number.isFinite(endpoint.distance) ||
+              Math.abs(endpoint.distance - endpoint.expected) >= 0.65 ||
+              endpoint.inside,
           ),
         ),
+    );
+    const crossings = await evaluate(`(()=>{
+      const svg=document.querySelector(${JSON.stringify(svgSelector)});
+      const nodes=[...svg.querySelectorAll('[data-node-id]')].filter(node=>node.dataset.nodeType!=='actor');
+      const failures=[];
+      for(const edge of svg.querySelectorAll('[data-edge-from]')){
+        const length=edge.getTotalLength();
+        for(const node of nodes){
+          if([edge.dataset.edgeFrom,edge.dataset.edgeTo].includes(node.dataset.nodeId))continue;
+          const shape=node.querySelector('rect,path,ellipse,circle');
+          if(!shape||getComputedStyle(shape).fill==='none')continue;
+          const transform=shape.getCTM().inverse().multiply(edge.getCTM());
+          const steps=Math.max(1,Math.ceil(length/2));
+          for(let i=0;i<=steps;i++){
+            const point=edge.getPointAtLength(length*i/steps);
+            if(shape.isPointInFill(new DOMPoint(point.x,point.y).matrixTransform(transform))){
+              failures.push({from:edge.dataset.edgeFrom,to:edge.dataset.edgeTo,node:node.dataset.nodeId});
+              break;
+            }
+          }
+        }
+      }
+      return failures;
+    })()`);
+    assert.deepEqual(
+      crossings,
+      [],
+      label + " connectors through unrelated nodes",
     );
   }
   await preset("Class diagram", "class");
@@ -296,7 +395,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   })()`);
   assert.ok(returnArrow.centered && returnArrow.filled);
   assert.equal(returnArrow.shaftGap, 6.5);
-  assert.ok(Math.abs(returnArrow.tipGap) < 0.05);
+  assert.ok(Math.abs(returnArrow.tipGap - 0.5) < 0.05);
   await preset("Entity relationship", "er");
   for (const theme of ["light", "dark"]) {
     await evaluate(
@@ -321,11 +420,11 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
             const rect=svg.querySelector('[data-node-id="'+id+'"] rect');
             const point=path.getPointAtLength(start?0:path.getTotalLength());
             const local=new DOMPoint(point.x,point.y).matrixTransform(rect.getCTM().inverse().multiply(path.getCTM()));
-            return Math.min(Math.abs(local.x),Math.abs(local.x-rect.width.baseVal.value),Math.abs(local.y),Math.abs(local.y-rect.height.baseVal.value))<.05;
+            return Math.abs(Math.min(Math.abs(local.x),Math.abs(local.x-rect.width.baseVal.value),Math.abs(local.y),Math.abs(local.y-rect.height.baseVal.value))-1.25)<.05;
           }))};
       })()`);
       assert.ok(markerStyle.count >= 12);
-      assert.equal(markerStyle.width, "1.6px");
+      assert.equal(markerStyle.width, "1.5px");
       assert.ok(
         markerStyle.matching &&
           markerStyle.circleClear &&
@@ -369,6 +468,17 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     }
   }
   await preset("Use case", "usecase");
+  // No marker may add a solid extension over the default dashed shaft.
+  // That extension previously fused adjacent dashes at the endpoint.
+  assert.ok(
+    await evaluate(`(()=>{
+    const svg=document.querySelector(${JSON.stringify(svgSelector)});
+    const marker=svg.querySelector('marker[id$="-open"]');
+    const edge=[...svg.querySelectorAll('[data-edge-from]')].find(e=>e.getAttribute('marker-end')?.endsWith('-open)'));
+    const style=getComputedStyle(edge);
+    return marker.querySelectorAll('path').length===1&&style.strokeWidth==='1.5px'&&style.strokeDasharray==='5px, 4px';
+  })()`),
+  );
   const centers = await evaluate(
     `[...document.querySelectorAll('[data-node-type=usecase]')].map(group=>{const shape=group.querySelector('ellipse'),text=group.querySelector('tspan');return Number(shape.getAttribute('cx'))-Number(text.getAttribute('x'))})`,
   );
@@ -429,7 +539,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
       const transform=shape.getCTM().inverse().multiply(edge.getCTM());
       const tip=new DOMPoint(end.x,end.y).matrixTransform(transform);
       const radius=p=>((p.x-shape.cx.baseVal.value)/shape.rx.baseVal.value)**2+((p.y-shape.cy.baseVal.value)/shape.ry.baseVal.value)**2;
-      return {outline:Math.abs(radius(tip)-1)<.015};
+      return {outline:radius(tip)>1 && radius(tip)<1.25};
     }).filter(Boolean);
   })()`);
   assert.ok(ports.length === 1 && ports.every((port) => port.outline));
@@ -452,16 +562,48 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     "!!document.querySelector('dialog[open] svg[data-diagram-kind]')",
   );
   await checkWheelZoom("dialog[open] svg[data-diagram-kind]");
-  // Capture the generated Blob before browser download; export must be standalone SVG.
+  // Read back a real PNG from the clipboard. The rasterization must include the
+  // entire natural SVG, independently of the current zoom and scroll.
+  await send("Browser.grantPermissions", {
+    origin: new URL(docsUrl).origin,
+    permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"],
+  });
   await evaluate(
     `window.diagramExport="";const original=URL.createObjectURL;URL.createObjectURL=function(blob){blob.text().then(value=>window.diagramExport=value);return original.call(URL,blob)}`,
   );
-  await click('dialog[open] button[aria-label="Download SVG"]');
-  await waitFor("window.diagramExport.includes('<svg')");
+  await click('dialog[open] button[aria-label="Copy as image"]');
+  await waitFor(
+    "!!document.querySelector('dialog[open] button[aria-label=\"Image copied\"]')",
+    "PNG clipboard write",
+  );
   assert.ok(
     await evaluate("window.diagramExport.includes('Order Management')"),
   );
   assert.ok(await evaluate("window.diagramExport.includes('viewBox')"));
+  const copiedImage = await evaluate(`(async()=>{
+    const items=await navigator.clipboard.read();
+    const item=items.find(item=>item.types.includes('image/png'));
+    if(!item)return null;
+    const image=await createImageBitmap(await item.getType('image/png'));
+    const svg=document.querySelector('dialog[open] svg[data-diagram-kind]');
+    const box=svg.viewBox.baseVal;
+    const scale=Math.min(2,4096/Math.max(box.width,box.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=image.width;canvas.height=image.height;
+    const context=canvas.getContext('2d');context.drawImage(image,0,0);
+    const pixels=context.getImageData(0,0,canvas.width,canvas.height).data;
+    const colors=new Set();
+    for(let i=0;i<pixels.length;i+=16)colors.add(pixels.slice(i,i+4).join(','));
+    return {width:image.width,height:image.height,expectedWidth:Math.round(box.width*scale),expectedHeight:Math.round(box.height*scale),colors:colors.size,backgroundAlpha:pixels[3]};
+  })()`);
+  assert.ok(
+    copiedImage &&
+      copiedImage.width === copiedImage.expectedWidth &&
+      copiedImage.height === copiedImage.expectedHeight &&
+      copiedImage.colors > 10 &&
+      copiedImage.backgroundAlpha === 255,
+    JSON.stringify(copiedImage),
+  );
   assert.ok(
     await evaluate(`(()=>{
     const svg=new DOMParser().parseFromString(window.diagramExport,'image/svg+xml');
@@ -584,7 +726,7 @@ Publish ..> Audit : <<include>>`;
   console.log(
     "All " +
       families.length +
-      " documentation presets, nested boundaries, two-dimensional use-case placement, font/theme centering, responsive fit/reset and SVG export verified.",
+      " documentation presets, obstacle routing, painted-boundary attachment, consistent dashes, wheel zoom, Space-drag pan, and PNG clipboard verified.",
   );
 });
 

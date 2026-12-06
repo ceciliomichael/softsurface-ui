@@ -139,3 +139,54 @@ export function relationshipPort(
   }
   return connectionPort(bounds, side, offset, 0);
 }
+
+/** Contact is measured at the painted border, not the shape's centerline.
+ * The marker's round outline also extends half its stroke past its vertex.
+ * Project that clearance along the connector when it meets a sloped face.
+ */
+export function markerContactInset(
+  bounds: Bounds,
+  point: Point,
+  toward: Point,
+  marker: Marker | undefined,
+  strokeWidth: number,
+) {
+  if (!marker) return 0;
+  const type = nodeType(bounds);
+  const border =
+    type === "start" || type === "fork" || type === "join"
+      ? 0
+      : type === "end" || type === "actor"
+        ? strokeWidth
+        : (("node" in bounds
+            ? (bounds as PositionedNode).node.style?.strokeWidth
+            : undefined) ?? 1);
+  const clearance = (border + (marker === "arrow" ? 0 : strokeWidth)) / 2;
+  if (!clearance) return 0;
+  const dx = toward.x - point.x;
+  const dy = toward.y - point.y;
+  const length = Math.hypot(dx, dy);
+  if (!length) return 0;
+  const c = center(bounds);
+  let nx = dx;
+  let ny = dy;
+  if (
+    type === "circle" ||
+    type === "usecase" ||
+    type === "start" ||
+    type === "end"
+  ) {
+    const rx = bounds.width / 2 - (type === "end" ? 1 : 0);
+    const ry = bounds.height / 2 - (type === "end" ? 1 : 0);
+    nx = (point.x - c.x) / (rx * rx);
+    ny = (point.y - c.y) / (ry * ry);
+  } else if (type === "decision" || type === "merge") {
+    nx = Math.sign(point.x - c.x) / (bounds.width / 2);
+    ny = Math.sign(point.y - c.y) / (bounds.height / 2);
+  }
+  const normalLength = Math.hypot(nx, ny);
+  const projection = normalLength
+    ? (dx * nx + dy * ny) / (length * normalLength)
+    : 1;
+  return clearance / Math.max(0.35, projection);
+}

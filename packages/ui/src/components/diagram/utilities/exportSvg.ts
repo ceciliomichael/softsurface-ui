@@ -17,6 +17,7 @@ const presentation = [
   "rx",
   "ry",
   "filter",
+  "color",
 ];
 export function exportDiagramSvg(svg: SVGSVGElement) {
   const clone = svg.cloneNode(true) as SVGSVGElement;
@@ -40,18 +41,42 @@ export function exportDiagramSvg(svg: SVGSVGElement) {
   clone.style.fontFamily = getComputedStyle(svg).fontFamily;
   return new XMLSerializer().serializeToString(clone);
 }
-export function downloadDiagramSvg(svg: SVGSVGElement, title: string) {
+async function diagramPng(svg: SVGSVGElement): Promise<Blob> {
+  const box = svg.viewBox.baseVal;
+  const scale = Math.min(2, 4096 / Math.max(box.width, box.height));
+  const background = getComputedStyle(svg.parentElement ?? svg).backgroundColor;
   const blob = new Blob([exportDiagramSvg(svg)], {
     type: "image/svg+xml;charset=utf-8",
   });
   const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download =
-    (title.replace(/[^a-z0-9_-]+/gi, "-").replace(/^-|-$/g, "") || "diagram") +
-    ".svg";
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(box.width * scale));
+    canvas.height = Math.max(1, Math.round(box.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas unavailable.");
+    context.fillStyle = background;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((png) => {
+        if (png) resolve(png);
+        else reject(new Error("Unable to render diagram image."));
+      }, "image/png");
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export async function copyDiagramImage(svg: SVGSVGElement) {
+  if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined")
+    throw new Error("Image clipboard unavailable.");
+  // Start the clipboard operation during the user gesture, even though
+  // rasterization must finish asynchronously.
+  const png = diagramPng(svg);
+  await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
 }

@@ -77,39 +77,37 @@ export function DiagramMarkers({ prefix, ...props }: DiagramMarkersProps) {
                 {name === "zero-one" && <path d="M16 -6V6" />}
               </>
             )}
-            {/* Bridge the last default dash to the relationship symbol. */}
-            {name === "arrow" && <path d="M8 0H12.5" />}
-            {name === "open" && <path d="M10 0H19" />}
-            {name === "triangle" && <path d="M2 0H7" />}
-            {(name === "diamond" || name === "filled-diamond") && (
-              <path d="M0 0H5" />
-            )}
           </g>
         </marker>
       ))}
     </defs>
   );
 }
-function insetEndpoint(point: Point, toward: Point) {
+function insetEndpoint(point: Point, toward: Point, inset: number) {
   const length = Math.hypot(toward.x - point.x, toward.y - point.y);
   if (!length) return { x: 0, y: 0 };
   return {
-    x: ((toward.x - point.x) * filledArrowInset) / length,
-    y: ((toward.y - point.y) * filledArrowInset) / length,
+    x: ((toward.x - point.x) * inset) / length,
+    y: ((toward.y - point.y) * inset) / length,
   };
 }
 
-function shaftGeometry(edge: PositionedEdge) {
+function shaftGeometry(
+  edge: PositionedEdge,
+  startInset: number,
+  endInset: number,
+) {
   const points = edge.points.map((point) => ({ ...point }));
   const curve = edge.curve?.map((point) => ({ ...point })) as
     | [Point, Point]
     | undefined;
   if (points.length < 2) return { points, curve };
-  const trim = (start: boolean) => {
+  const trim = (start: boolean, inset: number) => {
+    if (!inset) return;
     const index = start ? 0 : points.length - 1;
     const handle = curve?.[start ? 0 : 1];
     const adjacent = handle ?? points[start ? 1 : index - 1];
-    const shift = insetEndpoint(points[index], adjacent);
+    const shift = insetEndpoint(points[index], adjacent, inset);
     points[index].x += shift.x;
     points[index].y += shift.y;
     if (handle) {
@@ -117,8 +115,8 @@ function shaftGeometry(edge: PositionedEdge) {
       handle.y += shift.y;
     }
   };
-  if (edge.edge.start === "arrow") trim(true);
-  if (edge.edge.end === "arrow") trim(false);
+  trim(true, startInset + (edge.edge.start === "arrow" ? filledArrowInset : 0));
+  trim(false, endInset + (edge.edge.end === "arrow" ? filledArrowInset : 0));
   return { points, curve };
 }
 function pathFor(points: Point[], curve?: [Point, Point]) {
@@ -159,16 +157,21 @@ function pathFor(points: Point[], curve?: [Point, Point]) {
 export interface DiagramEdgeProps extends ElementProps<"path", "d"> {
   edge: PositionedEdge;
   markerPrefix: string;
+  /** Paint clearance outside the geometric start/end outline, in SVG units. */
+  startInset?: number;
+  endInset?: number;
 }
 export function DiagramEdge({
   edge,
   markerPrefix,
+  startInset = 0,
+  endInset = 0,
   className,
   ...props
 }: DiagramEdgeProps) {
   const style = edge.edge.style;
   const { start, end, dashed, thick } = edge.edge;
-  const shaft = shaftGeometry(edge);
+  const shaft = shaftGeometry(edge, startInset, endInset);
   return (
     <path
       {...props}

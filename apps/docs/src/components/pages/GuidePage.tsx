@@ -160,6 +160,14 @@ export function GuidePage({ page }: { page: string }) {
           ":root {\n  --ss-accent: #2458b7;\n  --ss-card-radius: 14px;\n  --ss-control-radius: 8px;\n}"
         }
       />
+      <h2 id="stroke-weight">Stroke weight</h2>
+      <p>
+        Built-in line icons, tab indicators and diagram connector strokes share
+        a 1.5px default. Override the token on a parent to adjust these visual
+        details without changing structural borders, control dimensions or
+        keyboard focus outlines.
+      </p>
+      <Code code={":root {\n  --ss-stroke-width: 1.5px;\n}"} />
       <h2 id="corner-radius">Corner radius</h2>
       <p>
         Change the radius tokens globally or scope them to a parent element. The

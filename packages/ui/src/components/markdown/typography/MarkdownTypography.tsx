@@ -69,7 +69,7 @@ export function HeadingAnchor({
         height="16"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="var(--ss-stroke-width, 1.5px)"
         aria-hidden="true"
       >
         <path

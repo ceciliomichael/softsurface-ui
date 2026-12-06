@@ -14,7 +14,7 @@ import { layoutGraph } from "./layout/graphLayout";
 import { layoutSequence } from "./layout/sequenceLayout";
 import { DiagramCanvas, diagramDimensions } from "./DiagramCanvas";
 import { DiagramToolbar } from "./DiagramToolbar";
-import { downloadDiagramSvg } from "./utilities/exportSvg";
+import { copyDiagramImage } from "./utilities/exportSvg";
 import type { DiagramData, DiagramLayout, DiagramTextMetrics } from "./types";
 import s from "./Diagram.module.css";
 
@@ -110,6 +110,9 @@ function DiagramViewport({
     nextScale: number;
   } | null>(null);
   const [viewportSize, setViewportSize] = useState({ width: 0, maxHeight: 0 });
+  const hovering = useRef(false);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const drag = useRef<{
     x: number;
     y: number;
@@ -146,6 +149,49 @@ function DiagramViewport({
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", sync);
+    };
+  }, []);
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.code !== "Space" ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey
+      )
+        return;
+      if (!hovering.current && !element.contains(document.activeElement))
+        return;
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest(
+          "input, textarea, select, button, a[href], [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='button']",
+        )
+      )
+        return;
+      // Only capture Space when the canvas is the active interaction surface.
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      setSpaceHeld(true);
+    };
+    const release = (event: KeyboardEvent) => {
+      if (event.code === "Space") setSpaceHeld(false);
+    };
+    const cancel = () => {
+      setSpaceHeld(false);
+      setDragging(false);
+      drag.current = null;
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", release);
+    window.addEventListener("blur", cancel);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", release);
+      window.removeEventListener("blur", cancel);
     };
   }, []);
   useEffect(() => {
@@ -218,7 +264,16 @@ function DiagramViewport({
       className={s.viewport}
       tabIndex={0}
       aria-label="Diagram canvas; scroll to pan"
-      aria-description="Hold Control and scroll to zoom the diagram."
+      aria-description="Hold Control and scroll to zoom. Hold Space and drag to pan."
+      data-space-held={spaceHeld || undefined}
+      data-dragging={dragging || undefined}
+      onPointerEnter={() => {
+        hovering.current = true;
+      }}
+      onPointerLeave={() => {
+        hovering.current = false;
+        if (!drag.current) setSpaceHeld(false);
+      }}
       onPointerDown={(event) => {
         if (
           event.button !== 0 ||
@@ -227,6 +282,7 @@ function DiagramViewport({
         )
           return;
         const element = viewport.current;
+        element.focus({ preventScroll: true });
         if (
           element.scrollWidth <= element.clientWidth &&
           element.scrollHeight <= element.clientHeight
@@ -238,6 +294,8 @@ function DiagramViewport({
           left: element.scrollLeft,
           top: element.scrollTop,
         };
+        event.preventDefault();
+        setDragging(true);
         element.setPointerCapture(event.pointerId);
       }}
       onPointerMove={(event) => {
@@ -249,12 +307,15 @@ function DiagramViewport({
       }}
       onPointerUp={() => {
         drag.current = null;
+        setDragging(false);
       }}
       onPointerCancel={() => {
         drag.current = null;
+        setDragging(false);
       }}
       onLostPointerCapture={() => {
         drag.current = null;
+        setDragging(false);
       }}
     >
       <DiagramCanvas
@@ -340,9 +401,10 @@ export function Diagram({
   }, [source, data, metrics]);
   const effectiveTitle = result.model?.title ?? title;
   const sourceText = source ?? JSON.stringify(data, null, 2);
-  function exportSvg() {
+  async function copyImage() {
     const element = expanded ? expandedSvg.current : svg.current;
-    if (element) downloadDiagramSvg(element, effectiveTitle);
+    if (!element) throw new Error("Diagram unavailable.");
+    await copyDiagramImage(element);
   }
   function viewer(isExpanded = false) {
     if (!result.model)
@@ -378,7 +440,7 @@ export function Diagram({
           setZoom("auto");
           setResetKey((value) => value + 1);
         }}
-        onExport={exportSvg}
+        onExport={copyImage}
         onExpand={
           isExpanded
             ? undefined

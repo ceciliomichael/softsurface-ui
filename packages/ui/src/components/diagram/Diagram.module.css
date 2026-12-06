@@ -50,8 +50,12 @@
   border-radius: var(--ss-control-radius);
   background: var(--ss-panel);
 }
-.viewport:active {
+.viewport[data-space-held] {
+  cursor: grab;
+}
+.viewport[data-dragging] {
   cursor: grabbing;
+  user-select: none;
 }
 .viewport:focus-visible {
   outline: 2px solid var(--ss-focus);
@@ -102,7 +106,7 @@
 .dependency,
 .timelineDependency,
 .relationshipMarker {
-  stroke-width: 1.6;
+  stroke-width: var(--ss-stroke-width, 1.5px);
   stroke-linecap: round;
   stroke-linejoin: round;
   shape-rendering: geometricPrecision;

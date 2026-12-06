@@ -47,7 +47,7 @@ export function MarkdownCallout({
             viewBox="0 0 16 16"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.4"
+            strokeWidth="var(--ss-stroke-width, 1.5px)"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"

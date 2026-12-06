@@ -194,23 +194,23 @@
 }
 .list[data-indicator="bottom"] button[aria-selected="true"] .label {
   text-decoration-line: underline;
-  text-decoration-thickness: 1.5px;
+  text-decoration-thickness: var(--ss-stroke-width, 1.5px);
   text-underline-offset: 0.23em;
   text-decoration-skip-ink: none;
 }
 .list[data-indicator="top"] button::after {
   inset: 0 0 auto;
-  height: 2px;
+  height: var(--ss-stroke-width, 1.5px);
 }
 .list[data-indicator="start"] button::after {
   inset-block: 0;
   inset-inline-start: 0;
-  width: 2px;
+  width: var(--ss-stroke-width, 1.5px);
 }
 .list[data-indicator="end"] button::after {
   inset-block: 0;
   inset-inline-end: 0;
-  width: 2px;
+  width: var(--ss-stroke-width, 1.5px);
 }
 @media (forced-colors: active) {
   .list button[aria-selected="true"] {

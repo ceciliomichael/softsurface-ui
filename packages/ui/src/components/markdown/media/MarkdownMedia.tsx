@@ -146,7 +146,7 @@ export function FileAttachment({
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth="var(--ss-stroke-width, 1.5px)"
         >
           <path d="M7 3h7l5 5v13H5V3zM14 3v6h5M8 13h8M8 17h8" />
         </svg>
@@ -167,7 +167,7 @@ export function FileAttachment({
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.7"
+              strokeWidth="var(--ss-stroke-width, 1.5px)"
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"

@@ -56,7 +56,7 @@ export function CodeCopy({ code, onClick, ...props }: CodeCopyProps) {
           viewBox="0 0 16 16"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.4"
+          strokeWidth="var(--ss-stroke-width, 1.5px)"
           aria-hidden="true"
         >
           {status === "copied" ? (
@@ -114,7 +114,7 @@ function CodeLanguageIcon({
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.65"
+          strokeWidth="var(--ss-stroke-width, 1.5px)"
           strokeLinecap="round"
           strokeLinejoin="round"
           focusable="false"

@@ -30,6 +30,19 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     checkbox: "5px",
     progress: "99px",
   });
+  const strokes = () =>
+    evaluate(`(()=>{
+    const root=document.querySelector('[data-radius-preview]');
+    return ['input[type=checkbox] + span svg path','button[aria-label="Sample environment"] svg path'].map(selector=>getComputedStyle(root.querySelector(selector)).strokeWidth);
+  })()`);
+  assert.deepEqual(await strokes(), ["1.5px", "1.5px"]);
+  await evaluate(
+    "document.querySelector('[data-radius-preview]').style.setProperty('--ss-stroke-width','2px')",
+  );
+  assert.deepEqual(await strokes(), ["2px", "2px"]);
+  await evaluate(
+    "document.querySelector('[data-radius-preview]').style.removeProperty('--ss-stroke-width')",
+  );
   const setRadius = async (value) => {
     await evaluate(`(()=>{
       const input=document.querySelector('input[aria-label="Corner radius"]');

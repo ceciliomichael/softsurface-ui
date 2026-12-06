@@ -315,7 +315,7 @@ export function layoutGraph(
         : originalEdge;
     const source = positions.get(edge.from)!,
       target = positions.get(edge.to)!;
-    const contained = (node: PositionedNode, b: Bounds) =>
+    const contained = (node: Bounds, b: Bounds) =>
       node.x >= b.x &&
       node.y >= b.y &&
       node.x + node.width <= b.x + b.width &&
@@ -328,7 +328,17 @@ export function layoutGraph(
         !contained(node, target),
     );
     for (const [i, header] of headers.entries()) {
-      if (block.groups[i] !== source && block.groups[i] !== target)
+      const group = block.groups[i];
+      if (group === source || group === target) continue;
+      if (
+        data.kind === "deployment" &&
+        !contained(source, group) &&
+        !contained(target, group) &&
+        !contained(group, source) &&
+        !contained(group, target)
+      ) {
+        obstacles.push(group);
+      } else if (!contained(group, source) && !contained(group, target))
         obstacles.push(header);
     }
     const parent =
