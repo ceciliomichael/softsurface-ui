@@ -128,6 +128,55 @@ stateDiagram-v2
 
 Supports initial/final pseudostates scoped to a composite state, labeled transitions, named states and aliases, nested composite state blocks, direction and fork/join bars.
 
+### Activity diagrams
+
+Activity diagrams use their own structured, line-oriented grammar with UML initial/final nodes, rounded actions, decision and merge diamonds, parallel fork/join bars, rectangular object nodes and folded notes.
+
+```diagram
+activityDiagram
+    |Customer|
+    start
+    :Submit order;
+    |Order service|
+    if (Accepted?) then (yes)
+        :Reserve inventory;
+    else (no)
+        :Request update;
+    endif
+    object Order record
+    fork
+        :Notify customer;
+    fork again
+        :Record outcome;
+    end fork
+    note: Retain the transaction history
+    stop
+```
+
+Use `start` once, `:Action;` for each action, and `stop` (or `end`) to terminate every path. A condition uses `if (question) then (guard)`, optional `else (guard)`, and `endif`. Guards are displayed in brackets; surviving branches merge automatically. Parallel blocks use `fork`, one or more `fork again` statements, and `end fork`; each parallel branch must reach its join. Nested condition and fork blocks are supported. `|Lane name|` or `partition Lane name` changes the current vertical swimlane, and repeating a lane name returns to that lane. Branches restore the original lane at their merge/join; unlabeled actions before the first lane appear in the first lane. Use `object Name` for an object node in the flow and `note: Text` for a non-flow annotation on the preceding node. The activity grammar is a native subset, not full PlantUML: loops, signals and exception handlers are not currently supported.
+
+### Deployment diagrams
+
+```diagram
+deploymentDiagram
+    direction LR
+    device Client as "Client device" {
+        artifact Browser as "Browser app"
+    }
+    device Server as "Application server" {
+        environment Runtime as "Node.js runtime" {
+            artifact API as "Order API"
+        }
+    }
+    node Database as "Database server" {
+        artifact Schema as "Order schema"
+    }
+    Client --- Server : HTTPS
+    Server --- Database : SQL
+```
+
+Declare `device ID`, `node ID` or `environment ID`, optionally followed by `as "Label"`. A trailing opening brace begins a nested deployment node; close it with `}` on its own line. Devices and execution environments display their UML stereotypes, and artifacts use folded-document shapes. `artifact ID as "Label"` can be placed inside a node or at the root. Solid `---` communication paths are unmarked, `-->` is directed, and `..>` is a dashed open dependency; append `: protocol or <<deploy>>` for an optional label. Choose `direction LR`, `TB`, `BT` or `RL` globally or within a container. IDs are unique and relationships may reference artifacts or deployment containers. Structured data uses kind `activity` or `deployment`, the new action/merge/object/note/artifact node types, and group kinds partition/device/node/environment.
+
 ### Use-case diagrams
 
 ```diagram

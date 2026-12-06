@@ -80,12 +80,16 @@ export function validateData(data: DiagramData): DiagramData {
     throw new Error("Diagram requires nodes and edges.");
   if (data.direction && !["TB", "BT", "LR", "RL"].includes(data.direction))
     throw new Error("Invalid diagram direction.");
+  if (data.kind === "activity" && data.direction && data.direction !== "TB")
+    throw new Error("Activity diagrams use top-to-bottom flow.");
   if (
     data.kind &&
     ![
       "flowchart",
       "class",
       "state",
+      "activity",
+      "deployment",
       "usecase",
       "sequence",
       "er",
@@ -120,6 +124,11 @@ export function validateData(data: DiagramData): DiagramData {
     "class",
     "entity",
     "state",
+    "action",
+    "merge",
+    "object",
+    "note",
+    "artifact",
     "fork",
     "join",
     "start",
@@ -167,6 +176,13 @@ export function validateData(data: DiagramData): DiagramData {
     if ("style" in item && item.style) validateStyle(item.style);
   }
   for (const group of groups.values()) {
+    if (
+      group.kind &&
+      !["partition", "device", "node", "environment"].includes(group.kind)
+    )
+      throw new Error("Unsupported group kind: " + group.kind);
+    if (data.kind === "activity" && group.group)
+      throw new Error("Activity swimlanes cannot be nested.");
     const seen = new Set([group.id]);
     let parent = group.group;
     while (parent) {
@@ -180,6 +196,13 @@ export function validateData(data: DiagramData): DiagramData {
   for (const edge of data.edges) {
     if (!ids.has(edge.from) || !ids.has(edge.to))
       throw new Error("Unknown edge endpoint: " + edge.from + " -> " + edge.to);
+    if (
+      data.kind === "activity" &&
+      (groups.has(edge.from) || groups.has(edge.to))
+    )
+      throw new Error(
+        "Activity flows must connect activity nodes, not swimlanes.",
+      );
     if (edge.style) validateStyle(edge.style);
     for (const marker of [edge.start, edge.end])
       if (

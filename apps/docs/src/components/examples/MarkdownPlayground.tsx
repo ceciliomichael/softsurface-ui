@@ -80,6 +80,8 @@ export const markdownPresets = {
   class: "```diagram\n" + diagramPresets.class + "\n```",
   complex: "```diagram\n" + diagramPresets.complex + "\n```",
   state: "```diagram\n" + diagramPresets.state + "\n```",
+  activity: "```diagram\n" + diagramPresets.activity + "\n```",
+  deployment: "```diagram\n" + diagramPresets.deployment + "\n```",
   usecase: "```diagram\n" + diagramPresets.usecase + "\n```",
 };
 export function useMarkdownWorkspace() {
@@ -106,9 +108,16 @@ export function useMarkdownWorkspace() {
             { value: "overview", label: "Overview" },
             { value: "extensions", label: "Extensions" },
             { value: "math", label: "Math and diagrams" },
-            ...(["class", "complex", "state", "usecase"] as const).map(
-              (key) => ({ value: key, label: diagramPresetLabels[key] }),
-            ),
+            ...(
+              [
+                "class",
+                "complex",
+                "state",
+                "activity",
+                "deployment",
+                "usecase",
+              ] as const
+            ).map((key) => ({ value: key, label: diagramPresetLabels[key] })),
           ]}
           onValueChange={(value) =>
             draft.setPreset(value as keyof typeof markdownPresets)

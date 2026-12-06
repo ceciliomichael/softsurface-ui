@@ -3,6 +3,8 @@ import { sourceLines, directionOf, validateData } from "./validation";
 import { parseFlowchart } from "./flowchart";
 import { parseClassDiagram } from "./classDiagram";
 import { parseStateDiagram } from "./stateDiagram";
+import { parseActivityDiagram } from "./activityDiagram";
+import { parseDeploymentDiagram } from "./deploymentDiagram";
 import { parseUseCase } from "./useCase";
 import { parseSequence } from "./sequence";
 import { parseEntityRelationship } from "./entityRelationship";
@@ -20,6 +22,8 @@ export function parseDiagram(source: string): DiagramData {
   else if (header === "classDiagram") data = parseClassDiagram(lines);
   else if (header === "stateDiagram-v2" || header === "stateDiagram")
     data = parseStateDiagram(lines);
+  else if (header === "activityDiagram") data = parseActivityDiagram(lines);
+  else if (header === "deploymentDiagram") data = parseDeploymentDiagram(lines);
   else if (header === "usecase" || header === "usecase-beta")
     data = parseUseCase(lines);
   else if (header === "sequenceDiagram") data = parseSequence(lines);
@@ -30,7 +34,12 @@ export function parseDiagram(source: string): DiagramData {
   else if (header === "xychart-beta" || header === "xychart")
     data = parseChart(lines, "xy");
   else throw new Error("Unsupported diagram type: " + header);
-  if (!data.nodes.length && !data.tasks?.length && !data.chart)
+  if (
+    !data.nodes.length &&
+    !data.tasks?.length &&
+    !data.chart &&
+    !(data.kind === "deployment" && data.groups?.length)
+  )
     throw new Error("Diagram is empty.");
   return validateData(data);
 }

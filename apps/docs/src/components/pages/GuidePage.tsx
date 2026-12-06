@@ -293,15 +293,42 @@ export function GuidePage({ page }: { page: string }) {
       </a>
       <h2 id="families">Diagram families</h2>
       <p>
-        Flowcharts, class diagrams, state diagrams, use cases, sequence
-        diagrams, ER diagrams, mindmaps, Gantt timelines, pie charts and XY
-        charts. Choose a preset in the playground to explore each grammar.
+        Flowcharts, class diagrams, state diagrams, activity diagrams,
+        deployment diagrams, use cases, sequence diagrams, ER diagrams,
+        mindmaps, Gantt timelines, pie charts and XY charts. Choose a preset in
+        the playground to explore each grammar.
       </p>
       <h2 id="flowcharts">Flowcharts</h2>
       <Code
         language="text"
         code={
           "flowchart TD\n  A[Start] --> B{Valid?}\n  B -->|Yes| C[Save]\n  B -->|No| D[Error]"
+        }
+      />
+      <h2 id="activity">Activity diagrams</h2>
+      <p>
+        Use native UML activity syntax for workflows. Start and stop mark
+        initial and final nodes; actions, if/else/endif guards, fork/fork
+        again/end fork, object nodes, notes and named vertical swimlanes
+        describe the flow. Branches that stop do not continue to a merge.
+      </p>
+      <Code
+        language="text"
+        code={
+          "activityDiagram\n|Customer|\nstart\n:Submit order;\n|Order service|\nif (Accepted?) then (yes)\n  :Reserve inventory;\nelse (no)\n  :Request update;\nendif\nfork\n  :Notify customer;\nfork again\n  :Record outcome;\nend fork\nstop"
+        }
+      />
+      <h2 id="deployment">Deployment diagrams</h2>
+      <p>
+        Describe physical devices, generic nodes, nested execution environments
+        and deployed artifacts. Solid communication links carry optional
+        protocol labels; dashed dependencies can describe deployment
+        relationships.
+      </p>
+      <Code
+        language="text"
+        code={
+          'deploymentDiagram\ndirection LR\ndevice Client as "Client device"\ndevice Server as "Application server" {\n  environment Runtime as "Node.js" {\n    artifact API as "Order API"\n  }\n}\nClient --- Server : HTTPS'
         }
       />
       <h2 id="use-cases">Use cases</h2>

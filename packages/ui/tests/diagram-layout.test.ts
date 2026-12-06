@@ -17,6 +17,69 @@ import { layoutChart } from "../src/components/diagram/layout/chartLayout";
 import { layoutSequence } from "../src/components/diagram/layout/sequenceLayout";
 import type { Bounds } from "../src/components/diagram/types";
 const metrics = createTextMetrics(undefined, undefined, false);
+it("places activity nodes in equal-height swimlanes with global flow ranks and distinct parallel branches", () => {
+  const data = parseDiagram(`activityDiagram
+|Customer|
+start
+:Submit order;
+|Service|
+fork
+  :Validate;
+fork again
+  |Customer|
+  :Review;
+end fork
+|Customer|
+:Receive result;
+stop`);
+  const result = layoutGraph(data, metrics);
+  expect(result.groups).toHaveLength(2);
+  const [customer, service] = result.groups;
+  expect(customer.x + customer.width).toBe(service.x);
+  expect(customer.y).toBe(service.y);
+  expect(customer.height).toBe(service.height);
+  for (const node of result.nodes) {
+    const lane = result.groups.find((g) => g.group.id === node.node.group)!;
+    expect(node.x).toBeGreaterThan(lane.x);
+    expect(node.x + node.width).toBeLessThan(lane.x + lane.width);
+    expect(node.y).toBeGreaterThan(lane.y);
+    expect(node.y + node.height).toBeLessThan(lane.y + lane.height);
+  }
+  const fork = result.nodes.find((n) => n.node.type === "fork")!;
+  const join = result.nodes.find((n) => n.node.type === "join")!;
+  const branches = result.nodes.filter((n) =>
+    ["Validate", "Review"].includes(n.node.label),
+  );
+  expect(branches[0].y).toBe(branches[1].y);
+  expect(branches.every((n) => n.y > fork.y && n.y < join.y)).toBe(true);
+  expect(result.edges).toHaveLength(data.edges.length);
+});
+it("contains deployed artifacts in their nested execution environments", () => {
+  const data = parseDiagram(`deploymentDiagram
+device Client
+device Server {
+ environment Runtime {
+  artifact API
+ }
+}
+Client --- Server : HTTPS`);
+  const result = layoutGraph(data, metrics);
+  const runtime = result.groups.find((g) => g.group.id === "Runtime")!;
+  const server = result.groups.find((g) => g.group.id === "Server")!;
+  const client = result.groups.find((g) => g.group.id === "Client")!;
+  const artifact = result.nodes[0];
+  for (const [inner, outer] of [
+    [artifact, runtime],
+    [runtime, server],
+  ]) {
+    expect(inner.x).toBeGreaterThan(outer.x);
+    expect(inner.y).toBeGreaterThan(outer.y);
+    expect(inner.x + inner.width).toBeLessThan(outer.x + outer.width);
+    expect(inner.y + inner.height).toBeLessThan(outer.y + outer.height);
+  }
+  expect(overlaps(client, server)).toBe(false);
+  expect(result.edges[0].label).toBeDefined();
+});
 it("spreads a branching order-book boundary in two dimensions without routing through unrelated use cases", () => {
   const data = parseDiagram(`usecase
 direction LR

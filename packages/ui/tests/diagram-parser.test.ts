@@ -3,6 +3,123 @@ import { parseDiagram } from "../src/components/diagram/parser/parseDiagram";
 import { validateData } from "../src/components/diagram/parser/validation";
 
 describe("native diagram grammar", () => {
+  it("parses UML activity branches, merges, parallel flows, partitions and terminal paths", () => {
+    const data = parseDiagram(`activityDiagram
+|Customer|
+start
+:Submit;
+|Service|
+if (Valid?) then (yes)
+  :Approve;
+else (no)
+  :Review;
+endif
+fork
+  :Record outcome;
+fork again
+  |Customer|
+  :Notify;
+end fork
+object Result
+note: Audit trail
+stop`);
+    expect(data.kind).toBe("activity");
+    expect(data.groups?.map((g) => g.label)).toEqual(["Customer", "Service"]);
+    const find = (type: string) =>
+      data.nodes.find((node) => node.type === type)!;
+    expect(
+      data.edges
+        .filter((e) => e.from === find("decision").id)
+        .map((e) => e.label),
+    ).toEqual(["[yes]", "[no]"]);
+    expect(data.edges.filter((e) => e.to === find("merge").id)).toHaveLength(2);
+    expect(data.edges.filter((e) => e.from === find("fork").id)).toHaveLength(
+      2,
+    );
+    expect(data.edges.filter((e) => e.to === find("join").id)).toHaveLength(2);
+    expect(data.edges.find((e) => e.to === find("note").id)).toMatchObject({
+      dashed: true,
+    });
+    expect(data.edges.some((e) => e.from === find("note").id)).toBe(false);
+    const terminal = parseDiagram(
+      "activityDiagram\nstart\nif (Valid?) then (yes)\n:Save;\nelse (no)\nstop\nendif\nstop",
+    );
+    expect(terminal.nodes.filter((n) => n.type === "end")).toHaveLength(2);
+    expect(terminal.nodes.some((n) => n.type === "merge")).toBe(false);
+    expect(() =>
+      parseDiagram("activityDiagram\nstart\nfork\n:A;\nend fork\nstop"),
+    ).toThrow(/Line.*two branches/);
+    expect(() => parseDiagram("activityDiagram\nstart\n:A;")).toThrow(/stop/);
+    expect(() =>
+      parseDiagram("activityDiagram\nstart\nif (Valid?) then (yes)\n:A;"),
+    ).toThrow(/endif/);
+  });
+  it("parses nested deployment nodes, artifacts and labeled communication and dependency links", () => {
+    const data = parseDiagram(`deploymentDiagram
+direction LR
+device Client
+device Server as "App server" {
+  environment Runtime as "Node.js" {
+    artifact API as "service.js"
+  }
+}
+artifact Build
+Client --- Server : HTTPS
+Build ..> Runtime : <<deploy>>`);
+    expect(data.kind).toBe("deployment");
+    expect(data.groups).toEqual([
+      {
+        id: "Client",
+        label: "Client",
+        kind: "device",
+        group: undefined,
+        direction: "TB",
+      },
+      {
+        id: "Server",
+        label: "App server",
+        kind: "device",
+        group: undefined,
+        direction: "TB",
+      },
+      {
+        id: "Runtime",
+        label: "Node.js",
+        kind: "environment",
+        group: "Server",
+        direction: "TB",
+      },
+    ]);
+    expect(data.nodes[0]).toMatchObject({
+      id: "API",
+      type: "artifact",
+      group: "Runtime",
+    });
+    expect(data.edges[0]).toMatchObject({
+      label: "HTTPS",
+      dashed: false,
+      end: undefined,
+    });
+    expect(data.edges[1]).toMatchObject({
+      label: "<<deploy>>",
+      dashed: true,
+      end: "open",
+    });
+    expect(
+      parseDiagram(
+        "deploymentDiagram\ndevice Client\nnode Server\nClient --- Server",
+      ).groups,
+    ).toHaveLength(2);
+    expect(() =>
+      parseDiagram("deploymentDiagram\ndevice Server {\nartifact API"),
+    ).toThrow(/Unclosed/);
+    expect(() =>
+      parseDiagram("deploymentDiagram\ndevice Server\nartifact Server"),
+    ).toThrow(/Duplicate/);
+    expect(() =>
+      parseDiagram("deploymentDiagram\ndevice Server\nServer --- Missing"),
+    ).toThrow(/Unknown edge endpoint/);
+  });
   it("parses cycles, nested subgraphs, quoted breaks, connectors and safe custom styles", () => {
     const data = parseDiagram(`flowchart TB
     %% Comments should be ignored by parser

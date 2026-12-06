@@ -119,6 +119,11 @@
   rx: var(--ss-card-radius);
   ry: var(--ss-card-radius);
 }
+.node[data-node-type="object"] .nodeShape,
+[data-group-kind] > .group {
+  rx: 0;
+  ry: 0;
+}
 .label {
   fill: var(--ss-text);
 }

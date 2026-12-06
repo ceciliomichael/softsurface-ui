@@ -89,6 +89,63 @@ export const diagramPresets = {
     SendWebhook --> join_state
 
     join_state --> [*]`,
+  activity: `activityDiagram
+    start
+    :Receive order;
+    if (Payment valid?) then (yes)
+        :Reserve inventory;
+    else (no)
+        :Request payment update;
+    endif
+    object Order record
+    :Record outcome;
+    note: Retain the transaction history
+    stop`,
+  activityParallel: `activityDiagram
+    start
+    :Receive order;
+    fork
+        :Verify payment;
+    fork again
+        :Check inventory;
+    end fork
+    :Complete order;
+    stop`,
+  activityLanes: `activityDiagram
+    |Customer|
+    start
+    :Submit order;
+    |Order service|
+    :Validate order;
+    if (Accepted?) then (yes)
+        |Fulfillment|
+        :Prepare shipment;
+    else (no)
+        |Customer|
+        :Review rejection;
+        stop
+    endif
+    |Order service|
+    :Send confirmation;
+    |Customer|
+    :Receive confirmation;
+    stop`,
+  deployment: `deploymentDiagram
+    direction LR
+    device Client as "Client device" {
+        artifact Browser as "Browser app"
+    }
+    device Server as "Application server" {
+        environment Runtime as "Node.js runtime" {
+            artifact API as "Order API"
+            artifact UI as "Web bundle"
+        }
+    }
+    node Database as "Database server" {
+        artifact Schema as "Order schema"
+    }
+    Client --- Server : HTTPS
+    Server --- Database : SQL`,
   usecase: `usecase
 direction LR
 
@@ -162,6 +219,10 @@ export const diagramPresetLabels: Record<keyof typeof diagramPresets, string> =
     complex: "Complex flowchart",
     class: "Class diagram",
     state: "State diagram",
+    activity: "Activity diagram",
+    activityParallel: "Parallel activities",
+    activityLanes: "Activity swimlanes",
+    deployment: "Deployment diagram",
     usecase: "Use case",
     sequence: "Sequence",
     er: "Entity relationship",

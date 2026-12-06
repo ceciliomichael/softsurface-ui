@@ -4,6 +4,26 @@ import { afterEach, expect, it } from "vitest";
 import { Diagram, Markdown } from "../src";
 import { createRef } from "react";
 afterEach(cleanup);
+it("renders native activity and deployment diagrams in Markdown without external engines", () => {
+  const { container } = render(
+    <Markdown
+      content={
+        "\x60\x60\x60diagram\nactivityDiagram\nstart\n:Process;\nstop\n\x60\x60\x60\n\n\x60\x60\x60diagram\ndeploymentDiagram\ndevice Host {\n artifact App\n}\n\x60\x60\x60"
+      }
+    />,
+  );
+  expect(
+    container.querySelector(
+      'svg[data-diagram-kind="activity"] [data-node-type="action"]',
+    ),
+  ).toBeTruthy();
+  expect(
+    container.querySelector(
+      'svg[data-diagram-kind="deployment"] [data-group-kind="device"]',
+    ),
+  ).toBeTruthy();
+  expect(container.querySelector('[data-node-type="artifact"]')).toBeTruthy();
+});
 it("renders native SVG nodes and semantic badges, exposes native ref and supports viewer actions", async () => {
   const source =
     "flowchart TD\nA[Start]-->B{Valid?}\nB-->|Yes|C[Save]\nB-->|No|D[Retry]";

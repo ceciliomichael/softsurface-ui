@@ -1,4 +1,4 @@
-import type { DiagramTextMetrics } from "../types";
+import type { DiagramGroupData, DiagramTextMetrics } from "../types";
 
 export function createTextMetrics(
   fontFamily = "system-ui, sans-serif",
@@ -82,7 +82,10 @@ export function nodeTextLines(
   metrics: DiagramTextMetrics,
 ) {
   return {
-    title: wrapText(node.label, metrics, 240, 600),
+    title: [
+      ...(node.type === "artifact" ? ["«artifact»"] : []),
+      ...wrapText(node.label, metrics, 240, 600),
+    ],
     stereotype: node.stereotype
       ? wrapText("<<" + node.stereotype + ">>", metrics)
       : [],
@@ -128,6 +131,11 @@ export function sizeNode(
         width: Math.max(138, (labelWidth + 24) * 1.8),
         height: Math.max(80, (labelHeight + 16) * 1.8),
       };
+    case "merge":
+      return { width: 26, height: 26 };
+    case "artifact":
+    case "note":
+      return { width: width + 20, height: height + 12 };
     case "usecase":
       return {
         width: Math.max(138, (labelWidth + 24) * 1.25),
@@ -137,6 +145,7 @@ export function sizeNode(
       const size = Math.max(52, Math.hypot(labelWidth + 20, labelHeight + 20));
       return { width: size, height: size };
     }
+
     case "database":
       return { width: Math.max(118, width), height: height + 24 };
     case "actor":
@@ -155,4 +164,27 @@ export function sizeNode(
     default:
       return { width, height };
   }
+}
+
+export function groupTextLines(
+  group: DiagramGroupData,
+  metrics: DiagramTextMetrics,
+) {
+  if (!group.kind) return [group.label];
+  const label = wrapText(group.label, metrics, 240, 600);
+  if (group.kind === "partition" || group.kind === "node") return label;
+  return [
+    group.kind === "device" ? "«device»" : "«executionEnvironment»",
+    ...label,
+  ];
+}
+
+export function groupHeaderHeight(
+  group: DiagramGroupData,
+  metrics: DiagramTextMetrics,
+) {
+  return (
+    groupTextLines(group, metrics).length * metrics.lineHeight +
+    (group.kind ? 20 : 12)
+  );
 }

@@ -9,7 +9,8 @@ import type {
   PositionedNode,
   PositionedEdge,
 } from "../types";
-import { sizeNode } from "./textMetrics";
+import { sizeNode, groupTextLines, groupHeaderHeight } from "./textMetrics";
+import { layoutActivityLanes } from "./activityLayout";
 import { routeEdge } from "./edgeRouting";
 import {
   labelSize,
@@ -49,6 +50,7 @@ export function layoutGraph(
   );
   const direction = data.direction ?? "TB";
   function immediate(id: string, parent?: string): string | undefined {
+    if (data.kind === "activity") return id;
     if (id === parent) return undefined;
     let current = id;
     let group = nodeMap.get(id)?.group ?? groupMap.get(id)?.group;
@@ -78,11 +80,17 @@ export function layoutGraph(
     const blocks: Block[] = data.nodes
       .filter(
         (node) =>
-          node.group === group?.id &&
+          (data.kind === "activity" || node.group === group?.id) &&
           !(data.kind === "usecase" && node.type === "actor"),
       )
       .map((node) => {
         const size = sizeNode(node, metrics);
+        if (
+          data.kind === "activity" &&
+          (node.type === "fork" || node.type === "join")
+        ) {
+          size.width = 144;
+        }
         if (
           (node.type === "fork" || node.type === "join") &&
           (dir === "LR" || dir === "RL")
@@ -96,7 +104,8 @@ export function layoutGraph(
         };
       });
     for (const child of groupMap.values())
-      if (child.group === group?.id) blocks.push(build(child, dir));
+      if (data.kind !== "activity" && child.group === group?.id)
+        blocks.push(build(child, dir));
     if (data.kind === "usecase" && !group) {
       const actors = data.nodes
         .filter((node) => node.type === "actor")
@@ -210,7 +219,11 @@ export function layoutGraph(
         ...labelExtents.map((size) => (horizontal ? size.width : size.height)),
       ) + 48;
     const layerGap = Math.max(
-      data.kind === "usecase" && group ? 64 : spacing,
+      data.kind === "activity"
+        ? 76
+        : data.kind === "usecase" && group
+          ? 64
+          : spacing,
       labelGap,
     );
     const main = (block: Block) => (horizontal ? block.width : block.height);
@@ -227,10 +240,17 @@ export function layoutGraph(
     const contentWidth = horizontal ? maxMain : maxCross,
       contentHeight = horizontal ? maxCross : maxMain;
     const padding = group ? 34 : 0;
-    const header = group ? metrics.lineHeight + 12 : 0;
+    const header = group ? groupHeaderHeight(group, metrics) : 0;
     const width = Math.max(
       contentWidth + padding * 2,
-      group ? metrics.width(group.label, 600) + padding * 2 : 0,
+      group
+        ? Math.max(
+            ...groupTextLines(group, metrics).map((line) =>
+              metrics.width(line, 600),
+            ),
+          ) +
+            padding * 2
+        : 0,
       group ? 110 : 1,
     );
     const height = Math.max(
@@ -260,7 +280,11 @@ export function layoutGraph(
     if (group) groups.unshift({ group, x: 0, y: 0, width, height });
     return { id: group?.id ?? "$root", width, height, nodes, groups };
   }
-  const block = build();
+  const initial = build();
+  const block =
+    data.kind === "activity" && data.groups?.length
+      ? layoutActivityLanes(initial.nodes, data.groups, initial.height, metrics)
+      : initial;
   const positions = new Map<string, Bounds>();
   for (const node of block.nodes) positions.set(node.node.id, node);
   for (const group of block.groups) positions.set(group.group.id, group);
@@ -278,7 +302,7 @@ export function layoutGraph(
       data.kind === "usecase"
         ? metrics.width(group.group.label, 600) + 16
         : group.width,
-    height: metrics.lineHeight + 12,
+    height: group.headerHeight ?? groupHeaderHeight(group.group, metrics),
   }));
   for (const [index, originalEdge] of data.edges.entries()) {
     const edge =

@@ -53,7 +53,7 @@ export function connectionPort(
   ) {
     main = halfMain * Math.sqrt(1 - offset * offset);
     if (type === "end") main -= 1;
-  } else if (type === "decision") {
+  } else if (type === "decision" || type === "merge") {
     main = halfMain * (1 - Math.abs(offset));
   } else if (type === "input") {
     if (horizontal)

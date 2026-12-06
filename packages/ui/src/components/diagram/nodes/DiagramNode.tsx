@@ -78,12 +78,26 @@ export function DiagramNode({
   let shape: React.ReactNode;
   switch (type) {
     case "decision":
+    case "merge":
       shape = (
         <path
           className={s.nodeShape}
           style={paint}
           d={`M${w / 2} 0L${w} ${h / 2}L${w / 2} ${h}L0 ${h / 2}Z`}
         />
+      );
+      break;
+    case "note":
+    case "artifact":
+      shape = (
+        <g>
+          <path
+            className={s.nodeShape}
+            style={paint}
+            d={`M0 0H${w - 14}L${w} 14V${h}H0Z`}
+          />
+          <path className={s.divider} d={`M${w - 14} 0V14H${w}`} />
+        </g>
       );
       break;
     case "circle":

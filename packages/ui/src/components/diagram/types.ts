@@ -5,6 +5,8 @@ export type DiagramKind =
   | "flowchart"
   | "class"
   | "state"
+  | "activity"
+  | "deployment"
   | "usecase"
   | "sequence"
   | "er"
@@ -26,6 +28,11 @@ export type NodeType =
   | "class"
   | "entity"
   | "state"
+  | "action"
+  | "merge"
+  | "object"
+  | "note"
+  | "artifact"
   | "fork"
   | "join"
   | "start"
@@ -76,6 +83,7 @@ export interface DiagramEdgeData {
 export interface DiagramGroupData {
   id: string;
   label: string;
+  kind?: "partition" | "device" | "node" | "environment";
   group?: string;
   direction?: Direction;
 }
@@ -123,6 +131,7 @@ export interface PositionedNode extends Bounds {
 export interface PositionedGroup extends Bounds {
   group: DiagramGroupData;
   labelX?: number;
+  headerHeight?: number;
 }
 export interface PositionedEdge {
   edge: DiagramEdgeData;

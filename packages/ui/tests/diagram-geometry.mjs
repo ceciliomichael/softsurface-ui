@@ -14,6 +14,10 @@ const families = [
   ["Complex flowchart", "flowchart"],
   ["Class diagram", "class"],
   ["State diagram", "state"],
+  ["Activity diagram", "activity"],
+  ["Parallel activities", "activity"],
+  ["Activity swimlanes", "activity"],
+  ["Deployment diagram", "deployment"],
   ["Use case", "usecase"],
   ["Sequence", "sequence"],
   ["Entity relationship", "er"],
@@ -459,7 +463,9 @@ Publish ..> Audit : <<include>>`;
     JSON.stringify(spread),
   );
   console.log(
-    "All 11 documentation presets, nested boundaries, two-dimensional use-case placement, font/theme centering, responsive fit/reset and SVG export verified.",
+    "All " +
+      families.length +
+      " documentation presets, nested boundaries, two-dimensional use-case placement, font/theme centering, responsive fit/reset and SVG export verified.",
   );
 });
 
