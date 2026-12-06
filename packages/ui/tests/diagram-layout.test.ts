@@ -213,17 +213,24 @@ HandleChargeback ..> CommitLedger : <<include>>`),
         group.group.label + " " + edge.edge.from + " to " + edge.edge.to,
       ).toBe(false);
   }
-  const labels = layout.edges
-    .filter((edge) => edge.label)
-    .map((edge) => edge.label!);
+  const labeledEdges = layout.edges.filter((edge) => edge.label);
+  const labels = labeledEdges.map((edge) => edge.label!);
   expect(labels).toHaveLength(7);
   for (let i = 0; i < labels.length; i++) {
     for (const other of labels.slice(i + 1))
       expect(overlaps(labels[i], other, 4)).toBe(false);
-    for (const edge of layout.edges)
+    const edge = labeledEdges[i];
+    const [a, b] = edge.points;
+    const x = labels[i].x + labels[i].width / 2;
+    const y = labels[i].y + labels[i].height / 2;
+    expect(
+      Math.abs((x - a.x) * (b.y - a.y) - (y - a.y) * (b.x - a.x)) /
+        Math.hypot(b.x - a.x, b.y - a.y),
+    ).toBeLessThan(0.001);
+    for (const node of layout.nodes)
       expect(
-        segmentHits(edge.points[0], edge.points[1], labels[i], 0),
-        "badge " + i + " crossed by " + edge.edge.from + " to " + edge.edge.to,
+        overlaps(labels[i], node),
+        "badge " + i + " overlaps " + node.node.id,
       ).toBe(false);
   }
   expect(

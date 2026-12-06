@@ -388,7 +388,16 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
         return true;
       });
     };
-    return titles.length===3&&edges.every(edge=>/^M[^L]+L[^LQC]+$/.test(edge.getAttribute('d'))&&!edge.closest('[mask]'))&&titles.every(group=>clear(group.querySelector('text')))&&[...svg.querySelectorAll('[data-edge-label]')].every(clear);
+    const dependencies=edges.filter(edge=>edge.hasAttribute('marker-end'));
+    const labels=[...svg.querySelectorAll('[data-edge-label]')];
+    const centered=(label,edge)=>{
+      const r=label.getBoundingClientRect(),matrix=edge.getScreenCTM();
+      const a=edge.getPointAtLength(0).matrixTransform(matrix);
+      const b=edge.getPointAtLength(edge.getTotalLength()).matrixTransform(matrix);
+      const x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
+      return Math.abs((x-a.x)*(b.y-a.y)-(y-a.y)*(b.x-a.x))/Math.hypot(b.x-a.x,b.y-a.y)<.5;
+    };
+    return titles.length===3&&edges.every(edge=>/^M[^L]+L[^LQC]+$/.test(edge.getAttribute('d'))&&!edge.closest('[mask]'))&&titles.every(group=>clear(group.querySelector('text')))&&labels.length===dependencies.length&&labels.every((label,i)=>centered(label,dependencies[i]));
   })()`),
   );
   const orderBookSource = `usecase

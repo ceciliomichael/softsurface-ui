@@ -86,7 +86,7 @@ export function placeEdgeLabel(
   others: readonly PositionedEdge[],
   labels: readonly Bounds[],
   metrics: DiagramTextMetrics,
-  beside = false,
+  straightRelationship = false,
 ): Bounds | undefined {
   if (!edge.edge.label) return undefined;
   const { width, height } = labelSize(edge.edge.label, metrics);
@@ -107,8 +107,8 @@ export function placeEdgeLabel(
     const halfExtent =
       (Math.abs(b.x - a.x) * width + Math.abs(b.y - a.y) * height) /
       (2 * length);
-    const fractions = beside
-      ? Array.from({ length: 19 }, (_, index) => (index + 1) / 20)
+    const fractions = straightRelationship
+      ? Array.from({ length: 39 }, (_, index) => (index + 1) / 40)
       : [0.5, 0.35, 0.65, 0.2, 0.8];
     for (const fraction of fractions) {
       const p = {
@@ -121,20 +121,7 @@ export function placeEdgeLabel(
         width,
         height,
       };
-      const dx = (b.x - a.x) / length;
-      const dy = (b.y - a.y) / length;
-      const separation = (Math.abs(dy) * width + Math.abs(dx) * height) / 2 + 4;
-      const candidates = beside
-        ? [0, 4, 8, 16, 24, 32, 48, 64].flatMap((extra) =>
-            [-1, 1].map((side) => ({
-              ...candidate,
-              x: candidate.x - dy * (separation + extra) * side,
-              y: candidate.y + dx * (separation + extra) * side,
-              extra,
-            })),
-          )
-        : [{ ...candidate, extra: 0 }];
-      for (const candidate of candidates) {
+      {
         const position = traversed + length * fraction;
         const clear = edge.curve
           ? Math.min(position, total - position) - Math.hypot(width, height) / 2
@@ -147,13 +134,16 @@ export function placeEdgeLabel(
         for (const other of otherPaths) {
           for (let j = 1; j < other.length; j++) {
             if (segmentHits(other[j - 1], other[j], candidate, 7)) crossings++;
-            if (beside && segmentHits(other[j - 1], other[j], candidate, 1))
+            if (
+              straightRelationship &&
+              segmentHits(other[j - 1], other[j], candidate, 1)
+            )
               actualCrossings++;
           }
         }
         const cornerPenalty = Math.max(0, 14 - clear) * 30;
         const value =
-          (beside
+          (straightRelationship
             ? (obstacles.filter((r) => overlaps(candidate, r, 1)).length +
                 labels.filter((r) => overlaps(candidate, r, 4)).length) *
                 1_000_000 +
@@ -162,7 +152,6 @@ export function placeEdgeLabel(
           collisions * 100000 +
           crossings * 10000 +
           cornerPenalty +
-          candidate.extra * 3 +
           Math.abs(traversed + length * fraction - total / 2);
         if (value < score) {
           score = value;

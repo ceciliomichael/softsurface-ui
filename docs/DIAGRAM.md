@@ -203,7 +203,7 @@ The native header is usecase; usecase-beta is also accepted. Actors, elliptical 
 
 ### Additional diagram families
 
-Nested sibling boundaries are arranged side by side when a boundary contains only other boundaries. Use-case branches inside nested boundaries may occupy separate columns to reduce shared paths. The layout searches for clear positions for straight connectors, boundary titles and dependency badges placed beside their respective lines; connector masks are not used. In dense graphs, crossings may remain where a clear straight connection is unavailable.
+Nested sibling boundaries are arranged side by side when a boundary contains only other boundaries. Use-case branches inside nested boundaries may occupy separate columns to reduce shared paths. The layout searches for clear positions for straight connectors and boundary titles. Dependency badges are centered directly on their respective lines and can shift along the line to avoid nearby nodes, labels and other connectors. Connector masks are not used. In dense graphs, crossings may remain where a clear straight connection is unavailable.
 
 The Diagram Playground includes working examples of each supported family:
 
