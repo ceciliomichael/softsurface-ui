@@ -16,10 +16,10 @@ const markerNames: Marker[] = [
   "zero-one",
   "one-many",
 ];
-// Filled and open directional heads share the same seven-by-eight geometry.
-// The filled marker is anchored half a unit inside its base so the shaft
-// meets it seamlessly. The actual tip remains on the layout endpoint.
-export const filledArrowInset = 6.5;
+// Directional arrows and inheritance triangles use a 10 × 10 geometry.
+// Diamonds are 12 × 10; ER cardinality retains its own spacing.
+// Anchor the filled arrow half a unit inside its base so the shaft meets it.
+export const filledArrowInset = 9.5;
 export interface DiagramMarkersProps extends ElementProps<"defs", "children"> {
   prefix: string;
 }
@@ -45,15 +45,15 @@ export function DiagramMarkers({ prefix, ...props }: DiagramMarkersProps) {
             fill="none"
           >
             {name === "arrow" ? (
-              <path d="M12 -4L19 0L12 4Z" fill="context-stroke" stroke="none" />
+              <path d="M9 -5L19 0L9 5Z" fill="context-stroke" stroke="none" />
             ) : name === "open" ? (
-              <path d="M12 -4L19 0L12 4" />
+              <path d="M9 -5L19 0L9 5" />
             ) : name === "triangle" ? (
-              <path className={s.markerSurface} d="M7 -6L19 0L7 6Z" />
+              <path className={s.markerSurface} d="M9 -5L19 0L9 5Z" />
             ) : name === "diamond" || name === "filled-diamond" ? (
               <path
                 className={name === "diamond" ? s.markerSurface : undefined}
-                d="M5 0L12 -5L19 0L12 5Z"
+                d="M7 0L13 -5L19 0L13 5Z"
                 fill={name === "filled-diamond" ? "context-stroke" : undefined}
               />
             ) : (

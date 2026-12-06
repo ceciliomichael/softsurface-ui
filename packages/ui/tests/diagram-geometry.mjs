@@ -176,6 +176,25 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     assert.equal(geometry.invalid, false, label);
     assert.equal(geometry.intersections, 0, label);
     assert.ok(geometry.pageOverflow <= 1, label);
+    const markers = await evaluate(`(()=>{
+      const svg=document.querySelector(${JSON.stringify(svgSelector)});
+      const sizes=['arrow','open','triangle','diamond','filled-diamond'].map(name=>{
+        const marker=svg.querySelector('marker[id$="-'+name+'"]');
+        const box=marker.querySelector('path').getBBox();
+        return {width:box.width,height:box.height,tip:box.x+box.width,units:marker.getAttribute('markerUnits')};
+      });
+      return sizes;
+    })()`);
+    assert.deepEqual(
+      markers,
+      [10, 10, 10, 12, 12].map((width) => ({
+        width,
+        height: 10,
+        tip: 19,
+        units: "userSpaceOnUse",
+      })),
+      label + " marker dimensions",
+    );
     const attachments = await evaluate(`(()=>{
       const svg=document.querySelector(${JSON.stringify(svgSelector)});
       const results=[];
@@ -394,7 +413,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
       shaftGap:inset,tipGap:b.x-target.width.baseVal.value,filled:marker.querySelector('path').getAttribute('stroke')==='none'};
   })()`);
   assert.ok(returnArrow.centered && returnArrow.filled);
-  assert.equal(returnArrow.shaftGap, 6.5);
+  assert.equal(returnArrow.shaftGap, 9.5);
   assert.ok(Math.abs(returnArrow.tipGap - 0.5) < 0.05);
   await preset("Entity relationship", "er");
   for (const theme of ["light", "dark"]) {
