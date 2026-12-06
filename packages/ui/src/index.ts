@@ -43,6 +43,7 @@ export * from "./components/date-range-picker/DateRangePicker";
 export * from "./components/time-picker/TimePicker";
 export * from "./components/date-time-picker/DateTimePicker";
 export * from "./components/markdown/Markdown";
+export * from "./components/diagram/Diagram";
 export type {
   ControlSize,
   FieldVariant,

@@ -3,7 +3,6 @@ import {
   Markdown,
   CodeBlock,
   MarkdownImage,
-  MermaidDiagram,
   FileTree,
   MarkdownDetails,
   ComponentPreview,
@@ -95,8 +94,6 @@ const snippet = [
   "</body>",
   "</html>",
 ].join("\n");
-const diagram =
-  "flowchart TD\n  A[Markdown] --> B[Parser]\n  B --> C[SoftSurfaceUI]";
 const tabs =
   "::::tabs[Installation]\n:::tab[pnpm]\n```bash\npnpm add example\n```\n:::\n:::tab[npm]\n```bash\nnpm install example\n```\n:::\n::::";
 const steps =
@@ -319,22 +316,6 @@ export const markdownExamples: ComponentExample[] = [
     ],
   ),
   example(
-    "mermaid-diagram",
-    "Mermaid Diagram",
-    "Theme-aware Mermaid diagrams with source and expanded preview actions.",
-    "<MermaidDiagram source={" + JSON.stringify(diagram) + "} />",
-    () => (
-      <div style={{ width: "100%" }}>
-        <MermaidDiagram source={diagram} />
-      </div>
-    ),
-    [
-      ["source", "string", "required"],
-      ["title", "string", "Diagram"],
-      ["showSource", "boolean", "true"],
-    ],
-  ),
-  example(
     "markdown-tabs",
     "Markdown Tabs",
     "Tabbed rich content using the existing Tabs component.",
@@ -523,11 +504,6 @@ const groups: Record<string, string[]> = {
     "LinkPreview",
   ],
   "math/MarkdownMath": ["MarkdownMath", "InlineMath", "MathBlock"],
-  "diagrams/MermaidDiagram": [
-    "MermaidDiagram",
-    "DiagramPreview",
-    "DiagramSource",
-  ],
   "extensions/MarkdownNavigation": [
     "MarkdownTabs",
     "MarkdownAccordion",

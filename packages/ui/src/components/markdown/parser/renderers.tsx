@@ -53,7 +53,7 @@ import {
   LinkPreview,
 } from "../media/MarkdownMedia";
 import { InlineMath, MathBlock } from "../math/MarkdownMath";
-import { MermaidDiagram } from "../diagrams/MermaidDiagram";
+import { Diagram } from "../../diagram/Diagram";
 import {
   MarkdownTabs,
   MarkdownAccordion,
@@ -183,8 +183,11 @@ function renderFence(
   if (!codeNode) return <pre>{children}</pre>;
   if (language === "math" && options.extensions?.math !== false)
     return <MathBlock expression={code} />;
-  if (language === "mermaid" && options.extensions?.diagrams !== false)
-    return <MermaidDiagram source={code} />;
+  if (
+    (language === "diagram" || language === "mermaid") &&
+    options.extensions?.diagrams !== false
+  )
+    return <Diagram source={code} />;
   if (language === "filetree" && options.extensions?.directives !== false)
     return <FileTree tree={code} />;
   const parsed = codeMeta(field(codeNode, "meta") || field(node, "meta"));

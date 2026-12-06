@@ -261,6 +261,18 @@ html {
 .markdown-playground-preview > :last-child {
   padding: 12px;
 }
+.diagram-playground {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 12px;
+}
+.diagram-playground-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
 .api-table {
   overflow: hidden;
   display: flow-root;

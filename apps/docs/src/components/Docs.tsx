@@ -19,12 +19,16 @@ import { displayCustomizations } from "./examples/displayCustomizations";
 import { overlayCustomizations } from "./examples/overlayCustomizations";
 import { markdownCustomizations } from "./examples/markdownCustomizations";
 import { markdownSourcePaths } from "./examples/markdown";
+import { diagramSourcePaths } from "./examples/diagram";
+import { diagramCustomizations } from "./examples/diagramCustomizations";
+const componentSourcePaths = {...markdownSourcePaths,...diagramSourcePaths};
 const customizations = {
   ...actionCustomizations,
   ...fieldCustomizations,
   ...displayCustomizations,
   ...overlayCustomizations,
   ...markdownCustomizations,
+  ...diagramCustomizations,
 };
 function Code({ code }: { code: string }) {
   return <CodeBlock code={code} language={code.trimStart().startsWith("npx ") || code.trimStart().startsWith("npm ") || code.trimStart().startsWith("pnpm ") ? "bash" : "tsx"} showHeader={false} className="doc-code"/>;
@@ -74,7 +78,7 @@ function makeUsage(item: (typeof examples)[number], customization = false) {
   const symbols = new Map(
     examples.map((example) => [example.name.replaceAll(" ", ""), example.id]),
   );
-  for (const symbol of Object.keys(markdownSourcePaths)) {
+  for (const symbol of Object.keys(componentSourcePaths)) {
     symbols.set(symbol, symbol.replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2").replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase());
   }
   const componentNames = new Set(
@@ -92,8 +96,8 @@ function makeUsage(item: (typeof examples)[number], customization = false) {
     ),
   ];
   const imports = [...componentNames].map((symbol) => {
-    if (Object.hasOwn(markdownSourcePaths, symbol)) {
-      return 'import { ' + symbol + ' } from "./components/ui/components/' + markdownSourcePaths[symbol] + '";';
+    if (Object.hasOwn(componentSourcePaths, symbol)) {
+      return 'import { ' + symbol + ' } from "./components/ui/components/' + componentSourcePaths[symbol] + '";';
     }
     const name = symbol.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
     const folder =
@@ -118,6 +122,9 @@ function makeUsage(item: (typeof examples)[number], customization = false) {
       '";'
     );
   });
+  if(code.includes("createTextMetrics(")) {
+    imports.push('import { createTextMetrics } from "./components/ui/components/diagram/layout/textMetrics";');
+  }
   if (iconNames.length > 0)
     imports.push(
       "import { " + iconNames.join(", ") + ' } from "react-icons/lu";',
@@ -313,6 +320,7 @@ export default function Docs() {
               {item.group === "Markdown" && (
                 <p className="note">The existing CLI prints the rendering dependency installation commands after copying the selected source. No separate UI package is required. Media examples use local demonstration assets; replace their paths with your own files.</p>
               )}
+              {item.group === "Diagram" && <p className="note">Native React and SVG diagram source. No Mermaid, layout engine or additional rendering dependency is required. Only the documented diagram syntax subset is supported.</p>}
               {(usage?.hasIcons || customizationUsage?.hasIcons) && (
                 <p className="note">
                   This example uses optional icons from <code>react-icons</code>
@@ -338,7 +346,7 @@ export default function Docs() {
               )}
               <h2>API reference</h2>
               <p>
-                {item.id === "markdown-playground" ? "Playground uses " : "Exported type: "}<code>{item.id === "markdown-playground" ? "MarkdownProps" : item.name.replaceAll(" ", "") + "Props"}</code>
+                {item.id.endsWith("-playground") ? "Playground uses " : "Exported type: "}<code>{item.id === "markdown-playground" ? "MarkdownProps" : item.id === "diagram-playground" ? "DiagramProps" : item.name.replaceAll(" ", "") + "Props"}</code>
                 . Every component supports <code>className</code>,{" "}
                 <code>style</code>, <code>ref</code>, <code>id</code>, and
                 native ARIA/data attributes on its documented target:{" "}

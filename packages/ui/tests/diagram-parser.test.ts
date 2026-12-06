@@ -1,0 +1,234 @@
+import { describe, expect, it } from "vitest";
+import { parseDiagram } from "../src/components/diagram/parser/parseDiagram";
+import { validateData } from "../src/components/diagram/parser/validation";
+
+describe("native diagram grammar", () => {
+  it("parses cycles, nested subgraphs, quoted breaks, connectors and safe custom styles", () => {
+    const data = parseDiagram(`flowchart TB
+    %% Comments should be ignored by parser
+    Start([Start: System Init]) ==> Auth{Authenticated?}
+    Auth -->|Yes| Gateway["API Gateway (v2.4)"]
+    Auth -.->|No: Redirect| Login[/Login Screen/]
+    Login --> Start
+    subgraph Core_Cluster ["Core Services (Subgraph)"]
+        direction LR
+        Gateway --> ServiceA[["Worker Node #1"]]
+        Gateway --> ServiceB[("Primary DB<br/>PostgreSQL")]
+        ServiceA <-->|Sync State| ServiceB
+        subgraph Nested_Group ["Nested Cache Layer"]
+            Redis[(Redis Cluster)]
+            ServiceB --- Redis
+        end
+    end
+    ServiceA -- "Async Event (JSON)" --> Queue>Message Broker]
+    Queue --> End((End))
+    %% Custom Styling & Classes
+    classDef highlight fill:#f96,stroke:#333,stroke-width:2px,color:#000;
+    classDef database fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
+    class Gateway highlight;
+    class ServiceB,Redis database;
+    linkStyle 1 stroke:#ff0000,stroke-width:2px,stroke-dasharray: 5 5;`);
+    expect(data.nodes).toHaveLength(9);
+    expect(data.edges).toHaveLength(10);
+    expect(data.nodes.find((node) => node.id === "ServiceB")).toMatchObject({
+      type: "database",
+      label: "Primary DB\nPostgreSQL",
+      group: "Core_Cluster",
+      style: { fill: "#e1f5fe", stroke: "#0288d1" },
+    });
+    expect(data.groups).toEqual([
+      {
+        id: "Core_Cluster",
+        label: "Core Services (Subgraph)",
+        group: undefined,
+        direction: "LR",
+      },
+      {
+        id: "Nested_Group",
+        label: "Nested Cache Layer",
+        group: "Core_Cluster",
+      },
+    ]);
+    expect(data.edges[1].style).toMatchObject({
+      stroke: "#ff0000",
+      strokeWidth: 2,
+      dash: "5 5",
+    });
+    expect(
+      data.edges.find((edge) => edge.label === "Sync State"),
+    ).toMatchObject({ start: "arrow", end: "arrow" });
+  });
+  it("preserves class stereotypes, generic parameters, fields, methods and UML relationship semantics", () => {
+    const data = parseDiagram(`classDiagram
+    class Repository~T~ {
+        <<interface>>
+        +findById(id: string) T
+        +save(entity:_T) void
+    }
+    class BaseEntity {
+        #id: UUID
+        #createdAt: DateTime
+        +getId() UUID
+    }
+    class User {
+        -passwordHash: string
+        +email: string
+        +roles: Role[]
+        +verifyPassword(plain: string) bool
+    }
+    class Order {
+        +totalAmount: Decimal
+        +status: OrderStatus
+        +calculateTax() Decimal
+    }
+    BaseEntity <|-- User : inherits
+    BaseEntity <|-- Order : inherits
+    Repository <|.. User : implements
+    User "1" *-- "0..*" Order : places`);
+    expect(data.nodes).toHaveLength(4);
+    expect(data.nodes[0]).toMatchObject({
+      label: "Repository<T>",
+      stereotype: "interface",
+      methods: ["+findById(id: string) T", "+save(entity:_T) void"],
+    });
+    expect(data.edges[2]).toMatchObject({
+      start: "triangle",
+      dashed: true,
+      label: "implements",
+    });
+    expect(data.edges[3]).toMatchObject({
+      start: "filled-diamond",
+      startLabel: "1",
+      endLabel: "0..*",
+    });
+  });
+  it("distinguishes nested state boundaries and fork/join pseudostates", () => {
+    const data = parseDiagram(`stateDiagram-v2
+    [*] --> Idle
+    Idle --> Processing : ReceiveJob
+    state Processing {
+        [*] --> Parsing
+        Parsing --> Validating
+        Validating --> [*]
+    }
+    state fork_state <<fork>>
+    Processing --> fork_state
+    fork_state --> UpdateMetrics
+    fork_state --> SendWebhook
+    state join_state <<join>>
+    UpdateMetrics --> join_state
+    SendWebhook --> join_state
+    join_state --> [*]`);
+    expect(data.groups).toMatchObject([{ id: "Processing" }]);
+    expect(data.nodes.filter((node) => node.type === "start")).toHaveLength(2);
+    expect(data.nodes.filter((node) => node.type === "end")).toHaveLength(2);
+    expect(data.nodes.find((node) => node.id === "Parsing")?.group).toBe(
+      "Processing",
+    );
+    expect(data.nodes.find((node) => node.id === "fork_state")?.type).toBe(
+      "fork",
+    );
+    expect(data.nodes.find((node) => node.id === "join_state")?.type).toBe(
+      "join",
+    );
+    expect(data.edges).toHaveLength(11);
+  });
+  it("recognizes use cases, actors and system boundaries", () => {
+    const data = parseDiagram(`usecase-beta
+direction LR
+actor Customer
+systemBoundary "Order Management"
+    Login("Sign in")
+    Order("Place order")
+end
+Customer --> Login
+Customer --> Order
+Order ..> Login : <<include>>`);
+    expect(data.nodes.map((node) => node.type)).toEqual([
+      "actor",
+      "usecase",
+      "usecase",
+    ]);
+    expect(data.nodes[0].actorKind).toBe("human");
+    expect(data.groups?.[0].label).toBe("Order Management");
+    expect(data.nodes[1].group).toBe(data.groups?.[0].id);
+    expect(
+      data.edges
+        .slice(0, 2)
+        .every((edge) => !edge.start && !edge.end && !edge.dashed),
+    ).toBe(true);
+    expect(data.edges[2]).toMatchObject({
+      label: "<<include>>",
+      dashed: true,
+      end: "open",
+    });
+  });
+  it.each([
+    [
+      "sequenceDiagram\nparticipant A\nparticipant B\nA->>B: Request\nB-->>A: Response",
+      "sequence",
+    ],
+    ["erDiagram\nCUSTOMER ||--o{ ORDER : places", "er"],
+    ["mindmap\n  root((Project))\n    Task\n      Subtask", "mindmap"],
+    [
+      "gantt\ndateFormat YYYY-MM-DD\nBuild :build, 2026-12-01, 3d\nTest :after build, 2d",
+      "gantt",
+    ],
+    ['pie\n"Ready" : 3\n"Pending" : 2', "pie"],
+    [
+      "xychart-beta\nx-axis [A,B]\ny-axis 0 --> 100\nbar [30,40]\nline [20,50]",
+      "xy",
+    ],
+  ])("parses supported %s grammar", (source, kind) =>
+    expect(parseDiagram(source).kind).toBe(kind));
+  it("classifies actors explicitly and rejects unsupported classifications", () => {
+    const data = parseDiagram(
+      'usecase\nactor User <<human>>\nactor Device as "External Device" <<system>>',
+    );
+    expect(data.nodes.map((node) => [node.label, node.actorKind])).toEqual([
+      ["User", "human"],
+      ["External Device", "system"],
+    ]);
+    expect(() => parseDiagram("usecase\nactor Device <<unknown>>")).toThrow(
+      "Unsupported use-case statement",
+    );
+    expect(() =>
+      validateData({
+        nodes: [{ id: "A", type: "usecase", label: "A", actorKind: "system" }],
+        edges: [],
+      }),
+    ).toThrow("Actor kind");
+  });
+  it("rejects unsupported statements, invalid styles, unknown endpoints, circular groups and excessive input", () => {
+    expect(() =>
+      parseDiagram('flowchart TD\nA-->B\nclick A "https://example.com"'),
+    ).toThrow("Executable interactions");
+    expect(() =>
+      parseDiagram(
+        "flowchart TD\nA-->B\nstyle A fill:url(https://example.com)",
+      ),
+    ).toThrow("literal CSS colors");
+    expect(() => parseDiagram("flowchart TD\nA-->B\nnot valid syntax")).toThrow(
+      "Line 3",
+    );
+    expect(() => parseDiagram("sequenceDiagram\nloop Forever")).toThrow(
+      "Unsupported sequence",
+    );
+    expect(() => parseDiagram("flowchart TD\n" + "A".repeat(20000))).toThrow(
+      "20,000",
+    );
+    expect(() =>
+      validateData({ nodes: [], edges: [{ from: "a", to: "b" }] }),
+    ).toThrow("Unknown edge endpoint");
+    expect(() =>
+      validateData({
+        nodes: [],
+        edges: [],
+        groups: [
+          { id: "a", label: "A", group: "b" },
+          { id: "b", label: "B", group: "a" },
+        ],
+      }),
+    ).toThrow("Circular group");
+  });
+});

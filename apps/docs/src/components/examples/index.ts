@@ -6,6 +6,7 @@ import { feedbackExamples } from "./feedback";
 import { overlayExamples } from "./overlays";
 import { dateExamples } from "./dates";
 import { markdownExamples } from "./markdown";
+import { diagramExamples } from "./diagram";
 export const additionalExamples = [
   ...actionExamples,
   ...formExamples,
@@ -15,4 +16,5 @@ export const additionalExamples = [
   ...feedbackExamples,
   ...overlayExamples,
   ...markdownExamples,
+  ...diagramExamples,
 ];

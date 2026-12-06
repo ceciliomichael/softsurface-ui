@@ -24,6 +24,14 @@ registry.files["css.d.ts"] = await fs.readFile(
   "utf8",
 );
 for (const file of Object.keys(registry.files)) {
+  if (/^components\/diagram\/(?:nodes\/|edges\/)?[^/]+\.tsx$/.test(file)) {
+    const symbols = [...registry.files[file].matchAll(/export function ([A-Z]\w*)/g)].map(m => m[1]);
+    for (const symbol of symbols) {
+      const name = symbol.replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2").replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+      registry.components[name] = { entry: file, exports: [symbol] };
+    }
+    continue;
+  }
   const match = /^components\/([^/]+)\/([^/]+)\.tsx$/.exec(file);
   if (!match && /^components\/markdown\/(?:typography|lists|code|tables|callouts|media|math|diagrams|extensions)\/[^/]+\.tsx$/.test(file)) {
     const symbols = [...registry.files[file].matchAll(/export function (\w+)/g)].map(m => m[1]);

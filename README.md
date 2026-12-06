@@ -82,6 +82,14 @@ import { Markdown } from "./components/ui/components/markdown/Markdown";
 
 CommonMark, GFM, syntax-highlighted code, callouts, media, math, diagrams and safe rich directives use the same SoftSurfaceUI tokens and reusable controls. See the [complete Markdown syntax and API guide](docs/MARKDOWN.md).
 
+### Native diagrams
+
+```sh
+npx softsurface-ui add diagram
+```
+
+The native Diagram engine uses React, TypeScript, CSS Modules and SVG only. It provides automatic layout, reusable diagram nodes, centered semantic labels, zoom, pan, expanded preview and SVG export. No Mermaid or external layout dependency is needed. Flowcharts, class, state and use-case diagrams, plus the documented sequence, ER, mindmap, Gantt and chart subsets, work directly or in Markdown. See [Diagram syntax and API](docs/DIAGRAM.md).
+
 ## Make it yours
 
 The same API conventions apply throughout the library. Every component exposes its named TypeScript props, native styling and accessibility attributes, and a ref to its documented element. Use simple defaults or control state yourself:

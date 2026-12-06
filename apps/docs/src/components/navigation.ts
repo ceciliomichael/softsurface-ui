@@ -13,4 +13,5 @@ export const groups = [
   "Feedback",
   "Overlays",
   "Markdown",
+  "Diagram",
 ];

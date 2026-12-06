@@ -1,0 +1,37 @@
+"use client";
+import { Diagram } from "../../../../../packages/ui/src";
+import type { CustomizationExamples } from "./customizationTypes";
+import { diagramPresets } from "./DiagramPlayground";
+const data = {
+  direction: "LR",
+  nodes: [
+    { id: "start", type: "terminal", label: "Start" },
+    { id: "check", type: "decision", label: "Valid?" },
+    { id: "save", type: "process", label: "Save" },
+  ],
+  edges: [
+    { from: "start", to: "check", end: "arrow" },
+    { from: "check", to: "save", label: "Yes", end: "arrow" },
+  ],
+} as const;
+export const diagramCustomizations: CustomizationExamples = {
+  diagram: {
+    Preview: () => (
+      <div className="example-stack" style={{ width: "100%", minWidth: 0 }}>
+        <Diagram data={data} title="Structured data" showSource={false} />
+        <Diagram source={diagramPresets.usecase} title="Use case" />
+      </div>
+    ),
+    code:
+      "<Diagram data={" +
+      JSON.stringify(data) +
+      '} title="Structured data" showSource={false} />\n<Diagram source={' +
+      JSON.stringify(diagramPresets.usecase).replaceAll("<", "\\u003c") +
+      '} title="Use case" />',
+    api: [
+      ["data", "DiagramData", "structured model"],
+      ["showSource", "boolean", "true"],
+    ],
+    note: "The source and structured data APIs use the same native renderer. Semantic shapes and all label typography inherit SoftSurfaceUI tokens.",
+  },
+};

@@ -1,0 +1,614 @@
+import { expect, it } from "vitest";
+import { parseDiagram } from "../src/components/diagram/parser/parseDiagram";
+import { layoutGraph } from "../src/components/diagram/layout/graphLayout";
+import { createTextMetrics } from "../src/components/diagram/layout/textMetrics";
+import {
+  connectionPort,
+  relationshipPort,
+} from "../src/components/diagram/layout/nodeGeometry";
+import { segmentHits } from "../src/components/diagram/layout/edgeLabelLayout";
+import { overlaps } from "../src/components/diagram/layout/edgeLabelLayout";
+import { edgePolyline } from "../src/components/diagram/layout/edgeGeometry";
+import {
+  layoutTimeline,
+  timelineTaskDescription,
+} from "../src/components/diagram/layout/timelineLayout";
+import { layoutChart } from "../src/components/diagram/layout/chartLayout";
+import { layoutSequence } from "../src/components/diagram/layout/sequenceLayout";
+import type { Bounds } from "../src/components/diagram/types";
+const metrics = createTextMetrics(undefined, undefined, false);
+it("spreads a branching order-book boundary in two dimensions without routing through unrelated use cases", () => {
+  const data = parseDiagram(`usecase
+direction LR
+actor Trader
+actor MarketFeed <<system>>
+actor RiskEngine <<system>>
+actor ClearingOps
+systemBoundary "Order Book & Matching Engine"
+  Submit("Submit limit / market order")
+  Cancel("Cancel or modify open order")
+  Match("Match bids and asks (price-time)")
+  Publish("Publish L1/L2 market data & fills")
+  Risk("Enforce pre-trade risk & margin")
+  Halt("Halt or resume trading symbol")
+  Audit("Emit deterministic order audit log")
+end
+Trader --- Submit
+Trader --- Cancel
+MarketFeed --- Publish
+RiskEngine --- Risk
+RiskEngine --- Halt
+ClearingOps --- Audit
+Submit ..> Match : <<include>>
+Submit ..> Risk : <<include>>
+Cancel ..> Match : <<include>>
+Match ..> Publish : <<include>>
+Risk ..> Halt : <<extend>>
+Publish ..> Audit : <<include>>`);
+  const result = layoutGraph(data, metrics);
+  const cases = result.nodes.filter((node) => node.node.type === "usecase");
+  const boundary = result.groups[0];
+  expect(
+    new Set(cases.map((node) => node.x + node.width / 2)).size,
+  ).toBeGreaterThan(1);
+  expect(
+    new Set(cases.map((node) => node.y + node.height / 2)).size,
+  ).toBeGreaterThan(1);
+  expect(boundary.height).toBeLessThan(7 * 50 + 6 * 64 + 100);
+  for (const [i, node] of cases.entries()) {
+    expect(node.x).toBeGreaterThan(boundary.x);
+    expect(node.y).toBeGreaterThan(boundary.y);
+    expect(node.x + node.width).toBeLessThan(boundary.x + boundary.width);
+    expect(node.y + node.height).toBeLessThan(boundary.y + boundary.height);
+    for (const other of cases.slice(i + 1))
+      expect(overlaps(node, other)).toBe(false);
+  }
+  const dependencies = result.edges.filter((edge) => edge.edge.dashed);
+  expect(dependencies).toHaveLength(6);
+  for (const edge of dependencies) {
+    expect(edge.points).toHaveLength(2);
+    expect(edge.curve).toBeUndefined();
+    for (const node of cases.filter(
+      (node) =>
+        node.node.id !== edge.edge.from && node.node.id !== edge.edge.to,
+    )) {
+      expect(
+        segmentHits(edge.points[0], edge.points[1], node, 0),
+        edge.edge.from + " to " + edge.edge.to + " crosses " + node.node.id,
+      ).toBe(false);
+    }
+  }
+  for (const actor of result.nodes.filter(
+    (node) => node.node.type === "actor",
+  )) {
+    if (actor.node.actorKind === "system")
+      expect(actor.x).toBeGreaterThan(boundary.x + boundary.width);
+    else expect(actor.x + actor.width).toBeLessThan(boundary.x);
+  }
+  expect(layoutGraph(data, metrics)).toEqual(result);
+});
+it("keeps payment-system dependency labels and nested headings clear of straight connectors", () => {
+  const layout = layoutGraph(
+    parseDiagram(`usecase
+direction LR
+actor Merchant
+actor Cardholder
+actor ClearingHouse
+actor RiskOps
+actor ComplianceAuditor
+
+systemBoundary "Multi-Region Payment & Settlement Core"
+    systemBoundary "Ingestion & Authorization"
+        Authorize("Authorize payment (idempotent)")
+        Tokenize("Tokenize & validate credentials")
+        EvaluateRisk("Score fraud & velocity risk")
+    end
+    systemBoundary "Ledger, Routing & Settlement"
+        RouteTx("Route across active regions")
+        CommitLedger("Commit double-entry ledger")
+        SettleBatch("Execute clearing settlement")
+        Reconcile("Reconcile bank & ledger drift")
+    end
+    systemBoundary "Disputes & Governance"
+        HandleChargeback("Process dispute & chargeback")
+        FailoverRegion("Trigger regional failover")
+        AuditTrail("Export immutable audit trail")
+    end
+end
+
+Cardholder --- Authorize
+Merchant --- Authorize
+Merchant --- HandleChargeback
+ClearingHouse --- SettleBatch
+ClearingHouse --- Reconcile
+ClearingHouse --- HandleChargeback
+RiskOps --- EvaluateRisk
+RiskOps --- FailoverRegion
+ComplianceAuditor --- AuditTrail
+
+Authorize ..> Tokenize : <<include>>
+Authorize ..> EvaluateRisk : <<include>>
+Authorize ..> RouteTx : <<include>>
+RouteTx ..> CommitLedger : <<include>>
+Authorize ..> FailoverRegion : <<extend>>
+SettleBatch ..> Reconcile : <<include>>
+HandleChargeback ..> CommitLedger : <<include>>`),
+    metrics,
+  );
+  expect(layout.edges).toHaveLength(16);
+  for (const group of layout.groups) {
+    const width = metrics.width(group.group.label, 600) + 16;
+    const box = {
+      x: group.x + (group.labelX ?? group.width / 2) - width / 2,
+      y: group.y + 5,
+      width,
+      height: metrics.lineHeight + 10,
+    };
+    for (const edge of layout.edges)
+      expect(
+        segmentHits(edge.points[0], edge.points[1], box, 0),
+        group.group.label + " " + edge.edge.from + " to " + edge.edge.to,
+      ).toBe(false);
+  }
+  const labels = layout.edges
+    .filter((edge) => edge.label)
+    .map((edge) => edge.label!);
+  expect(labels).toHaveLength(7);
+  for (let i = 0; i < labels.length; i++) {
+    for (const other of labels.slice(i + 1))
+      expect(overlaps(labels[i], other, 4)).toBe(false);
+    for (const edge of layout.edges)
+      expect(
+        segmentHits(edge.points[0], edge.points[1], labels[i], 0),
+        "badge " + i + " crossed by " + edge.edge.from + " to " + edge.edge.to,
+      ).toBe(false);
+  }
+  expect(
+    layout.edges.every((edge) => edge.points.length === 2 && !edge.curve),
+  ).toBe(true);
+});
+it("centers both ends of a flowchart return edge on otherwise unused card faces", () => {
+  const result = layoutGraph(
+    parseDiagram(
+      "flowchart TD\nA[Start Process] --> B{Is Valid?}\nB -->|Yes| C[Save Data]\nB -->|No| D[Show Error]\nC --> E((End))\nD --> A",
+    ),
+    metrics,
+  );
+  const edge = result.edges.find(
+    (item) => item.edge.from === "D" && item.edge.to === "A",
+  )!;
+  const from = result.nodes.find((item) => item.node.id === "D")!;
+  const to = result.nodes.find((item) => item.node.id === "A")!;
+  expect(edge.points[0].y).toBeCloseTo(from.y + from.height / 2);
+  expect(edge.points.at(-1)!.y).toBeCloseTo(to.y + to.height / 2);
+  expect(edge.points[0].x).toBeGreaterThan(from.x + from.width / 2);
+  expect(edge.points.at(-1)!.x).toBeGreaterThan(to.x + to.width / 2);
+});
+it("uses nonoverlapping whole-day timeline ticks and a readable date range", () => {
+  const data = parseDiagram(
+    "gantt\ndateFormat YYYY-MM-DD\nsection Design\nSpecification :done, spec, 2026-12-01, 3d\nsection Development\nBuild :active, build, after spec, 7d\nTest :test, after build, 3d\nRelease :milestone, release, after test, 0d",
+  );
+  const result = layoutTimeline(data.tasks!, metrics);
+  expect(result.rangeLabel).toContain("2026");
+  expect(result.mode).toBe("day");
+  expect(result.groups.map((group) => group.label)).toEqual(["December 2026"]);
+  expect(result.ticks.map((tick) => tick.label)).toEqual(
+    Array.from({ length: 14 }, (_, i) => String(i + 1)),
+  );
+  expect(
+    result.ticks.filter((tick) => tick.weekend).map((tick) => tick.label),
+  ).toEqual(["5", "6", "12", "13"]);
+  expect(
+    result.ticks.every(
+      (tick) => tick.date % 86400000 === 0 && !tick.label.includes("2026"),
+    ),
+  ).toBe(true);
+  for (let i = 1; i < result.ticks.length; i++) {
+    const a = result.ticks[i - 1],
+      b = result.ticks[i];
+    expect(b.x - a.x).toBeGreaterThan(
+      (metrics.width(a.label) + metrics.width(b.label)) / 2 + 8,
+    );
+  }
+  expect(result.rows.map((row) => row.duration)).toEqual([3, 7, 3, 0]);
+  for (const row of result.rows) {
+    expect(row.x).toBeCloseTo(
+      result.ticks.find((tick) => tick.date === row.task.start)!.x,
+    );
+    expect(row.endX).toBeCloseTo(
+      result.ticks.find((tick) => tick.date === row.task.end)!.x,
+    );
+  }
+  expect(timelineTaskDescription(data.tasks![1])).toContain("Duration: 7 days");
+  expect(timelineTaskDescription(data.tasks![1])).toContain(
+    "End: Dec 11, 2026 (exclusive)",
+  );
+  expect(timelineTaskDescription(data.tasks![3])).toContain(
+    "Dec 14, 2026 (milestone)",
+  );
+});
+it("groups actual calendar months and uses leap days, Monday weeks and variable-length months", () => {
+  const task = (start: string, end: string) => ({
+    id: "t",
+    label: "Task",
+    start: Date.parse(start),
+    end: Date.parse(end),
+  });
+  const leap = layoutTimeline([task("2028-02-27", "2028-03-02")], metrics);
+  expect(leap.groups.map((group) => group.label)).toEqual([
+    "February 2028",
+    "March 2028",
+  ]);
+  expect(leap.ticks.map((tick) => tick.label)).toEqual([
+    "27",
+    "28",
+    "29",
+    "1",
+    "2",
+  ]);
+  const weekly = layoutTimeline([task("2026-12-03", "2027-02-15")], metrics);
+  expect(weekly.mode).toBe("week");
+  expect(
+    weekly.ticks.every(
+      (tick) =>
+        new Date(tick.date).getUTCDay() === 1 &&
+        tick.end - tick.date === 7 * 86400000,
+    ),
+  ).toBe(true);
+  const monthly = layoutTimeline([task("2027-01-15", "2027-09-01")], metrics);
+  expect(monthly.mode).toBe("month");
+  expect(monthly.ticks[0].label).toBe("Jan");
+  expect(monthly.ticks[0].width / monthly.ticks[1].width).toBeCloseTo(31 / 28);
+  expect(
+    monthly.ticks.every((tick) => new Date(tick.date).getUTCDate() === 1),
+  ).toBe(true);
+});
+it("uses readable XY ticks, retains axis title and reserves plot space", () => {
+  const data = parseDiagram(
+    'xychart-beta\nx-axis [Jan,Feb,Mar,Apr,May]\ny-axis "Requests" 0 --> 100\nbar [30,52,45,76,88]\nline [25,45,60,75,90]',
+  );
+  expect(data.chart?.yAxisTitle).toBe("Requests");
+  const result = layoutChart(data.chart!, metrics);
+  expect(result.ticks).toEqual([0, 25, 50, 75, 100]);
+  expect(result.legend).toHaveLength(2);
+  expect(result.y(0)).toBe(result.plot.y + result.plot.height);
+  expect(result.y(100)).toBe(result.plot.y);
+});
+it("retains sequence request and response semantics with compact spacing", () => {
+  const data = parseDiagram(
+    "sequenceDiagram\nactor User\nparticipant API\nUser->>API: Request\nAPI-->>User: Response",
+  );
+  expect(data.edges.map((edge) => [edge.end, edge.dashed])).toEqual([
+    ["arrow", false],
+    ["arrow", true],
+  ]);
+  const result = layoutSequence(data, metrics);
+  expect(
+    result.nodes[1].x - result.nodes[0].x - result.nodes[0].width,
+  ).toBeLessThan(160);
+  expect(
+    result.edges[1].points[0].y - result.edges[0].points[0].y,
+  ).toBeLessThan(76);
+});
+it("keeps incoming and outgoing ports distinct on the same card", () => {
+  const result = layoutGraph(
+    parseDiagram(
+      "flowchart TD\nA[Start]-->B{Valid?}\nB-->|Yes|C[Save]\nB-->|No|D[Show Error]\nD-->A\nC-->D",
+    ),
+    metrics,
+  );
+  const ports = result.edges.flatMap((edge) => [
+    ...(edge.edge.from === "D" ? [edge.points[0]] : []),
+    ...(edge.edge.to === "D" ? [edge.points.at(-1)!] : []),
+  ]);
+  expect(ports).toHaveLength(3);
+  for (let i = 0; i < ports.length; i++)
+    for (const other of ports.slice(i + 1))
+      expect(
+        Math.hypot(ports[i].x - other.x, ports[i].y - other.y),
+      ).toBeGreaterThan(10);
+});
+it("positions multiplicity badges outside class nodes and connector paths", () => {
+  const result = layoutGraph(
+    parseDiagram(
+      'classDiagram\nclass User\nclass Order\nUser "1" *-- "0..*" Order : places',
+    ),
+    metrics,
+  );
+  const edge = result.edges[0];
+  for (const box of [edge.startLabel!, edge.endLabel!]) {
+    expect(box).toBeDefined();
+    for (const node of result.nodes) expect(overlap(box, node)).toBe(false);
+    for (let i = 1; i < edge.points.length; i++)
+      expect(segmentHits(edge.points[i - 1], edge.points[i], box, 2)).toBe(
+        false,
+      );
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(result.height);
+  }
+});
+it("places cardinality markers directly against straight entity faces", () => {
+  const entity = {
+    x: 20,
+    y: 30,
+    width: 140,
+    height: 100,
+    node: { id: "A", label: "A", type: "entity" as const },
+  };
+  expect(relationshipPort(entity, "left", 0, "zero-many")).toEqual({
+    x: 20,
+    y: 80,
+  });
+  expect(relationshipPort(entity, "right", 0, "one-many")).toEqual({
+    x: 160,
+    y: 80,
+  });
+  expect(relationshipPort(entity, "top", 0, "one")).toEqual({ x: 90, y: 30 });
+  expect(relationshipPort(entity, "bottom", 0, "zero-one")).toEqual({
+    x: 90,
+    y: 130,
+  });
+  expect(
+    relationshipPort(entity, "right", 1, "zero-many").y,
+  ).toBeLessThanOrEqual(130 - 14 - 7.5);
+  expect(relationshipPort(entity, "left", 0, "arrow").x).toBe(17);
+  const layout = layoutGraph(
+    parseDiagram("erDiagram\nA ||--o{ B : contains\nA ||..|{ C : references"),
+    metrics,
+  );
+  for (const edge of layout.edges) {
+    for (const [id, point] of [
+      [edge.edge.from, edge.points[0]],
+      [edge.edge.to, edge.points.at(-1)!],
+    ] as const) {
+      const node = layout.nodes.find((node) => node.node.id === id)!;
+      expect(
+        Math.min(
+          Math.abs(point.x - node.x),
+          Math.abs(point.x - node.x - node.width),
+          Math.abs(point.y - node.y),
+          Math.abs(point.y - node.y - node.height),
+        ),
+      ).toBeCloseTo(0);
+    }
+  }
+});
+const overlap = (a: Bounds, b: Bounds) =>
+  a.x < b.x + b.width &&
+  a.x + a.width > b.x &&
+  a.y < b.y + b.height &&
+  a.y + a.height > b.y;
+it.each([
+  "TB",
+  "BT",
+  "LR",
+  "RL",
+])("lays out branching graphs and cycles without overlapping nodes in %s", (direction) => {
+  const model = parseDiagram(
+    "flowchart " +
+      direction +
+      "\nA[Start]-->B{Valid?}\nB-->|Yes|C[Save]\nB-->|No|D[Error]\nD-->A\nC-->E((End))",
+  );
+  const layout = layoutGraph(model, metrics);
+  expect(layout.edges).toHaveLength(model.edges.length);
+  for (let i = 0; i < layout.nodes.length; i++) {
+    const node = layout.nodes[i];
+    expect(node.x).toBeGreaterThanOrEqual(0);
+    expect(node.x + node.width).toBeLessThanOrEqual(layout.width);
+    for (const other of layout.nodes.slice(i + 1))
+      expect(overlap(node, other)).toBe(false);
+  }
+  for (const edge of layout.edges) {
+    expect(edge.points.length).toBeGreaterThanOrEqual(2);
+    if (!edge.curve) {
+      for (let i = 1; i < edge.points.length; i++) {
+        const a = edge.points[i - 1],
+          b = edge.points[i];
+        expect(a.x === b.x || a.y === b.y).toBe(true);
+      }
+    }
+    if (edge.label)
+      for (const node of layout.nodes)
+        expect(overlap(edge.label, node)).toBe(false);
+  }
+  const a = layout.nodes.find((node) => node.node.id === "A")!,
+    b = layout.nodes.find((node) => node.node.id === "B")!;
+  if (direction === "TB") expect(b.y).toBeGreaterThan(a.y);
+  if (direction === "BT") expect(b.y).toBeLessThan(a.y);
+  if (direction === "LR") expect(b.x).toBeGreaterThan(a.x);
+  if (direction === "RL") expect(b.x).toBeLessThan(a.x);
+});
+it("keeps nested group bounds and nodes contained, with vertical use-case alignment", () => {
+  const layout = layoutGraph(
+    parseDiagram(
+      'usecase\nactor User\nsystemBoundary "App"\nA("Sign in")\nB("Save data")\nend\nUser-->A\nUser-->B',
+    ),
+    metrics,
+  );
+  const group = layout.groups[0];
+  const a = layout.nodes.find((node) => node.node.id === "A")!,
+    b = layout.nodes.find((node) => node.node.id === "B")!;
+  expect(a.x + a.width / 2).toBeCloseTo(b.x + b.width / 2);
+  expect(a.y + a.height).toBeLessThan(b.y);
+  for (const node of [a, b]) {
+    expect(node.x).toBeGreaterThan(group.x);
+    expect(node.x + node.width).toBeLessThan(group.x + group.width);
+    expect(node.y + node.height).toBeLessThan(group.y + group.height);
+  }
+});
+
+it("separates decision branches and keeps badges away from unrelated lines", () => {
+  const layout = layoutGraph(
+    parseDiagram(
+      "flowchart TD\nA[Start Process] --> B{Is Valid?}\nB -->|Yes| C[Save Data]\nB -->|No| D[Show Error]\nC --> E((End))\nD --> A",
+    ),
+    metrics,
+  );
+  const yes = layout.edges.find((edge) => edge.edge.label === "Yes")!;
+  const no = layout.edges.find((edge) => edge.edge.label === "No")!;
+  const decision = layout.nodes.find((node) => node.node.id === "B")!;
+  expect(yes.points[0].x).toBeLessThan(decision.x + decision.width / 2);
+  expect(no.points[0].x).toBeGreaterThan(decision.x + decision.width / 2);
+  expect(yes.label!.x + yes.label!.width + 24).toBeLessThan(no.label!.x);
+  for (const edge of [yes, no]) {
+    for (const other of layout.edges.filter((other) => other !== edge)) {
+      const points = edgePolyline(other);
+      for (let i = 1; i < points.length; i++)
+        expect(segmentHits(points[i - 1], points[i], edge.label!, 4)).toBe(
+          false,
+        );
+    }
+    const target = layout.nodes.find((node) => node.node.id === edge.edge.to)!;
+    expect(edge.points.at(-1)!.y).toBeCloseTo(target.y - 3);
+  }
+});
+
+it("attaches offset ports to ellipse outlines and actor torsos instead of rectangular bounds", () => {
+  const ellipse = {
+    x: 100,
+    y: 50,
+    width: 160,
+    height: 60,
+    node: { id: "A", type: "usecase" as const, label: "A" },
+  };
+  const port = connectionPort(ellipse, "left", 0.42, 3);
+  expect(
+    ((port.x + 3 - 180) / 80) ** 2 + ((port.y - 80) / 30) ** 2,
+  ).toBeCloseTo(1);
+  const actor = {
+    x: 20,
+    y: 40,
+    width: 100,
+    height: 82,
+    node: { id: "U", type: "actor" as const, label: "User" },
+  };
+  expect(connectionPort(actor, "right")).toEqual({ x: 70, y: 72 });
+});
+
+it("uses smooth cubic branches on the two-option horizontal flowchart", () => {
+  const layout = layoutGraph(
+    parseDiagram(
+      "flowchart LR\nA([Start]) --> B{Decision}\nB --> C[Option A]\nB --> D[Option B]",
+    ),
+    metrics,
+  );
+  const branches = layout.edges.filter((edge) => edge.edge.from === "B");
+  expect(branches).toHaveLength(2);
+  for (const branch of branches) {
+    expect(branch.curve).toBeDefined();
+    const points = edgePolyline(branch);
+    for (const node of layout.nodes.filter(
+      (node) => ![branch.edge.from, branch.edge.to].includes(node.node.id),
+    )) {
+      for (let i = 1; i < points.length; i++) {
+        expect(segmentHits(points[i - 1], points[i], node, 2)).toBe(false);
+      }
+    }
+    expect(branch.curve![1].y).toBeCloseTo(branch.points.at(-1)!.y);
+  }
+  expect(branches[0].points[0].y).toBeLessThan(branches[1].points[0].y);
+});
+
+it("draws SillHa actor associations as straight torso-to-ellipse lines without markers", () => {
+  const model = parseDiagram(`usecase
+direction LR
+actor User
+actor Device as "SillHa Device" <<system>>
+systemBoundary "SillHa Mobile App"
+    Connect("Connect to SillHa Device")
+    Start("Start Saliva Test")
+    Receive("Receive Measurement Data")
+    View("View Test Result")
+end
+User --> Connect
+User --- Start
+User --- View
+Start ..> Receive : <<include>>
+Receive --- Device`);
+  const layout = layoutGraph(model, metrics);
+  const nodes = new Map(layout.nodes.map((node) => [node.node.id, node]));
+  const boundary = layout.groups[0];
+  expect(nodes.get("User")!.x + nodes.get("User")!.width).toBeLessThan(
+    boundary.x,
+  );
+  expect(nodes.get("Device")!.x).toBeGreaterThan(boundary.x + boundary.width);
+  const associations = layout.edges.filter((edge) => !edge.edge.dashed);
+  expect(associations).toHaveLength(4);
+  for (const association of associations) {
+    const from = nodes.get(association.edge.from)!;
+    const to = nodes.get(association.edge.to)!;
+    const actorFirst = from.node.type === "actor";
+    const actor = actorFirst ? from : to;
+    const ellipse = actorFirst ? to : from;
+    expect(association.points).toHaveLength(2);
+    expect(association.curve).toBeUndefined();
+    expect(association.edge.start).toBeUndefined();
+    expect(association.edge.end).toBeUndefined();
+    const torso = association.points[actorFirst ? 0 : 1];
+    const rim = association.points[actorFirst ? 1 : 0];
+    expect(torso.x).toBeCloseTo(actor.x + actor.width / 2);
+    expect(torso.y).toBeCloseTo(actor.y + 32);
+    expect(
+      ((rim.x - ellipse.x - ellipse.width / 2) / (ellipse.width / 2)) ** 2 +
+        ((rim.y - ellipse.y - ellipse.height / 2) / (ellipse.height / 2)) ** 2,
+    ).toBeCloseTo(1);
+  }
+  expect(
+    layout.edges.find((edge) => edge.edge.label === "<<include>>")?.edge,
+  ).toMatchObject({ dashed: true, end: "open" });
+  expect(
+    layout.edges.every((edge) => edge.points.length === 2 && !edge.curve),
+  ).toBe(true);
+});
+
+it("keeps all use-case relationships straight across nested boundaries and actor columns", () => {
+  const layout = layoutGraph(
+    parseDiagram(`usecase
+direction LR
+actor Customer
+actor Gateway <<system>>
+actor Auditor <<human>>
+systemBoundary "Payment"
+  systemBoundary "Authorization"
+    A("Authorize")
+    B("Validate")
+  end
+  systemBoundary "Settlement"
+    C("Settle")
+    D("Retry")
+  end
+end
+Gateway --- C
+A --- Customer
+Auditor --- B
+A ..> B : <<include>>
+D ..> C : <<extend>>
+A ..> C : <<include>>
+D --|> C`),
+    metrics,
+  );
+  const boundary = layout.groups.find(
+    (group) => group.group.label === "Payment",
+  )!;
+  for (const node of layout.nodes.filter(
+    (item) => item.node.type === "actor",
+  )) {
+    if (node.node.actorKind === "system")
+      expect(node.x).toBeGreaterThan(boundary.x + boundary.width);
+    else expect(node.x + node.width).toBeLessThan(boundary.x);
+  }
+  for (const edge of layout.edges) {
+    expect(edge.points).toHaveLength(2);
+    expect(edge.curve).toBeUndefined();
+    const target = layout.nodes.find((node) => node.node.id === edge.edge.to)!;
+    if (!edge.edge.end || target.node.type !== "usecase") continue;
+    const [start, end] = edge.points;
+    const length = Math.hypot(end.x - start.x, end.y - start.y);
+    const x = end.x + ((end.x - start.x) / length) * 3;
+    const y = end.y + ((end.y - start.y) / length) * 3;
+    expect(
+      ((x - target.x - target.width / 2) / (target.width / 2)) ** 2 +
+        ((y - target.y - target.height / 2) / (target.height / 2)) ** 2,
+    ).toBeCloseTo(1);
+  }
+});

@@ -1,0 +1,96 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, it } from "vitest";
+import { Diagram, Markdown } from "../src";
+import { createRef } from "react";
+afterEach(cleanup);
+it("renders native SVG nodes and semantic badges, exposes native ref and supports viewer actions", async () => {
+  const source =
+    "flowchart TD\nA[Start]-->B{Valid?}\nB-->|Yes|C[Save]\nB-->|No|D[Retry]";
+  const ref = createRef<HTMLDivElement>();
+  const user = userEvent.setup();
+  const { container } = render(
+    <Diagram
+      ref={ref}
+      id="native-diagram"
+      source={source}
+      title="Validation"
+    />,
+  );
+  expect(ref.current?.id).toBe("native-diagram");
+  expect(
+    screen.getByRole("img", { name: "Validation" }).tagName.toLowerCase(),
+  ).toBe("svg");
+  expect(container.querySelector('[data-node-id="B"] path')).toBeTruthy();
+  expect(
+    container
+      .querySelector('[data-edge-label="Yes"]')
+      ?.getAttribute("data-tone"),
+  ).toBe("success");
+  expect(
+    container
+      .querySelector('[data-edge-label="No"]')
+      ?.getAttribute("data-tone"),
+  ).toBe("danger");
+  await user.click(screen.getByRole("button", { name: "Zoom in" }));
+  expect(screen.getByText("125%")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Fit to view" }));
+  expect(screen.getByText("100%")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Source" }));
+  expect(container.querySelector("pre")?.textContent).toBe(source);
+  await user.click(screen.getByRole("button", { name: "Copy source" }));
+  expect(await navigator.clipboard.readText()).toBe(source);
+  await user.click(screen.getByRole("button", { name: "Diagram" }));
+  expect(screen.getByRole("img", { name: "Validation" })).toBeTruthy();
+  const proto = HTMLDialogElement.prototype;
+  const original = Object.getOwnPropertyDescriptor(proto, "showModal");
+  Object.defineProperty(proto, "showModal", {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  try {
+    await user.click(screen.getByRole("button", { name: "Expand diagram" }));
+    expect(
+      within(screen.getByRole("dialog")).getByRole("img", {
+        name: "Validation",
+      }),
+    ).toBeTruthy();
+  } finally {
+    if (original) Object.defineProperty(proto, "showModal", original);
+    else Reflect.deleteProperty(proto, "showModal");
+  }
+});
+it("renders both Markdown fence aliases using the native engine and shows precise syntax errors", () => {
+  const source = "flowchart TD\nA-->B";
+  const { rerender } = render(
+    <Markdown
+      content={
+        "\x60\x60\x60diagram\n" +
+        source +
+        "\n\x60\x60\x60\n\n\x60\x60\x60mermaid\n" +
+        source +
+        "\n\x60\x60\x60"
+      }
+    />,
+  );
+  expect(screen.getAllByRole("img", { name: "Diagram" })).toHaveLength(2);
+  rerender(<Diagram source={"classDiagram\ninvalid syntax"} />);
+  expect(screen.getByRole("note").textContent).toContain("Line 2");
+});
+it("treats HTML-like node labels as literal text, not executable SVG or HTML", () => {
+  const { container } = render(
+    <Diagram
+      source={
+        'flowchart TD\nA["<script>alert(1)</script>"]-->B["<img src=x onerror=alert(1)>"]'
+      }
+    />,
+  );
+  expect(
+    container.querySelector("script,img,foreignObject,[onerror]"),
+  ).toBeNull();
+  expect(screen.getByRole("img").textContent).toContain(
+    "<script>alert(1)</script>",
+  );
+});

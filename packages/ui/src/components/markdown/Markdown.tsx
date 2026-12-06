@@ -82,5 +82,10 @@ export * from "./tables/MarkdownTable";
 export * from "./callouts/MarkdownCallout";
 export * from "./media/MarkdownMedia";
 export * from "./math/MarkdownMath";
-export * from "./diagrams/MermaidDiagram";
+export { Diagram, DiagramPreview, DiagramSource } from "../diagram/Diagram";
+export type {
+  DiagramProps,
+  DiagramPreviewProps,
+  DiagramSourceProps,
+} from "../diagram/Diagram";
 export * from "./extensions/index";

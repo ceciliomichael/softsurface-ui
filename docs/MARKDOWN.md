@@ -21,7 +21,7 @@ export function Example() {
 }
 ```
 
-For a standalone code surface, install `code-block` and import `CodeBlock` from `./components/ui/components/markdown/code/CodeBlock`. The CLI prints only the external dependencies required by the selected source closure. Markdown parsing uses react-markdown, remark-gfm, remark-directive and remark-math; code uses Shiki with separately imported language/theme modules, math uses KaTeX directly, and diagrams use Mermaid and DOMPurify. Rendering engines load asynchronously on demand, with text or loading/error states.
+For a standalone code surface, install `code-block` and import `CodeBlock` from `./components/ui/components/markdown/code/CodeBlock`. The CLI prints only the external dependencies required by the selected source closure. Markdown parsing uses react-markdown, remark-gfm, remark-directive and remark-math; code uses Shiki with separately imported language/theme modules, and math uses KaTeX directly. Diagrams use the native SoftSurface Diagram source with no external diagram engine. Code highlighting and math load asynchronously on demand.
 
 ## Renderer API
 
@@ -91,7 +91,9 @@ export function App() {
 
 Math: `$x^2$` and display equations between separate `$$` lines. KaTeX uses trust=false, bounded expansion and size; malformed equations remain readable.
 
-A `mermaid` fence renders a static diagram, with source and expand actions. Directives and frontmatter that change Mermaid configuration, external URLs, HTML and click actions are rejected. Generated SVG is sanitized and displayed in an inert image. If you use a strict Content Security Policy, permit data: for generated diagram images or override the renderer. A `filetree` fence renders a compact file tree with continuous CSS branch lines for the standard │, ├, └ and ─ characters. Original whitespace and characters remain selectable and copyable; older browsers retain the original text rendering.
+A `diagram` fence renders a native SoftSurface diagram. The `mermaid` fence is accepted for the same supported syntax subset; it does not load Mermaid. Diagrams use typed parsing, React/SVG rendering, shared tokens, opaque centered edge labels, zoom, pan, source copy, expansion and SVG export. See [Diagram syntax and API](DIAGRAM.md) for supported families, limitations and migration. A `filetree` fence renders a compact file tree with continuous CSS branch lines for the standard │, ├, └ and ─ characters. Original whitespace and characters remain selectable and copyable; older browsers retain the original text rendering.
+
+Native node shapes inherit SoftSurfaceUI's neutral surfaces, card radius and subtle elevation. Flowchart edge labels use opaque rounded badges; Yes/True use success colors and No/False use danger colors. Other labels remain neutral. Text uses browser font measurements and supports safe line breaks. Unsupported diagram statements produce a readable error.
 
 ## Custom directives
 
@@ -218,7 +220,7 @@ All exported components have named Props types. A full Markdown install exposes 
 | callouts/MarkdownCallout.tsx | MarkdownCallout, MarkdownBlockquote |
 | media/MarkdownMedia.tsx | MarkdownImage, ImagePreview, Figure, FigureCaption, MarkdownVideo, MarkdownAudio, FileAttachment, LinkPreview |
 | math/MarkdownMath.tsx | MarkdownMath, InlineMath, MathBlock |
-| diagrams/MermaidDiagram.tsx | MermaidDiagram, DiagramPreview, DiagramSource |
+| ../diagram/Diagram.tsx | Diagram, DiagramPreview, DiagramSource |
 | extensions/MarkdownNavigation.tsx | MarkdownTabs, MarkdownAccordion, MarkdownDetails, TableOfContents |
 | extensions/MarkdownStructure.tsx | MarkdownSteps, Timeline, FileTree, MarkdownCard, CardGroup, MarkdownBadge, KeyboardShortcut |
 | extensions/MarkdownPreview.tsx | ComponentPreview, PropertyTable, APIReference |
@@ -227,7 +229,7 @@ Native formatting remains semantic HTML. MarkdownHeading covers six levels. Mark
 
 ## Security, accessibility and themes
 
-Raw HTML is skipped. URL schemes are restricted (HTTP/HTTPS and relative paths for media; mailto/tel also for links), and user-supplied directive attributes are allowlisted. Relative and remote image/media URLs can still initiate normal browser requests; use a trusted renderer override or block external media at your application's policy boundary for private/untrusted chat. The consumer's components/previews overrides are trusted application code. Mermaid output is a static, sanitized image, not interactive HTML. Do not use arbitrary source content as React components.
+Raw HTML is skipped. URL schemes are restricted (HTTP/HTTPS and relative paths for media; mailto/tel also for links), and user-supplied directive attributes are allowlisted. Relative and remote image/media URLs can still initiate normal browser requests; use a trusted renderer override or block external media at your application's policy boundary for private/untrusted chat. The consumer's components/previews overrides are trusted application code. Diagram source is bounded and parsed into typed data with escaped SVG text; it cannot execute callbacks or arbitrary HTML. Do not use arbitrary source content as React components.
 
 Prose stays flat with shared font tokens; surfaces are reserved for structured content. Tables and code scroll rather than truncate data. Components use shared elevation, radii, focus states and theme tokens. Highlighting switches colors when the ancestor theme changes. Dark mode uses the existing data-theme attribute. Keyboard navigation, task controls and dialogs use the existing SoftSurfaceUI components.
 

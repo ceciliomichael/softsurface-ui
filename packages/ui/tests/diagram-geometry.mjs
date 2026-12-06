@@ -1,0 +1,511 @@
+// Native diagram browser regression and standalone CLI consumer build.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { build, createServer } from "vite";
+import { withBrowser, pause } from "./browser.mjs";
+
+const docsUrl = process.env.DOCS_URL || "http://localhost:3100";
+const svgSelector = "main .preview svg[data-diagram-kind]";
+const families = [
+  ["Flowchart", "flowchart"],
+  ["Complex flowchart", "flowchart"],
+  ["Class diagram", "class"],
+  ["State diagram", "state"],
+  ["Use case", "usecase"],
+  ["Sequence", "sequence"],
+  ["Entity relationship", "er"],
+  ["Mindmap", "mindmap"],
+  ["Gantt", "gantt"],
+  ["Pie chart", "pie"],
+  ["XY chart", "xy"],
+];
+
+await withBrowser(async ({ send, evaluate, waitFor, click }) => {
+  await send("Page.navigate", { url: docsUrl + "/#diagram-playground" });
+  await waitFor(
+    "!!document.querySelector('textarea[aria-label=\"Diagram source\"]')",
+  );
+  async function preset(label, kind) {
+    await evaluate(
+      `document.querySelector('button[aria-label="Diagram preset"]').click()`,
+    );
+    const option = `[...document.querySelectorAll('[role=listbox][aria-label="Diagram preset"] [role=option]')].find(el=>el.firstElementChild?.textContent.trim()===${JSON.stringify(label)})`;
+    await waitFor("!!(" + option + ")", label + " preset option");
+    await evaluate(option + ".click()");
+    await waitFor(
+      `document.querySelector('button[aria-label="Diagram preset"]').textContent.trim()===${JSON.stringify(label)}`,
+    );
+    await waitFor(
+      `document.querySelector(${JSON.stringify(svgSelector)})?.dataset.diagramKind===${JSON.stringify(kind)}`,
+    );
+  }
+  for (const [label, kind] of families) {
+    await preset(label, kind);
+    const geometry = await evaluate(`(()=>{
+      const svg=document.querySelector(${JSON.stringify(svgSelector)});
+      const nodes=[...svg.querySelectorAll('[data-node-id]')];
+      const labels=[...svg.querySelectorAll('[data-edge-label],[data-multiplicity]')];
+      const rect=e=>e.getBoundingClientRect();
+      const overlaps=(a,b)=>a.left<b.right-.5&&a.right>b.left+.5&&a.top<b.bottom-.5&&a.bottom>b.top+.5;
+      let intersections=0;
+      for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)if(overlaps(rect(nodes[i]),rect(nodes[j])))intersections++;
+      for(const label of labels)for(const node of nodes)if(overlaps(rect(label),rect(node)))intersections++;
+      return {intersections,invalid:/NaN|Infinity/.test(svg.innerHTML),pageOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
+    })()`);
+    assert.equal(geometry.invalid, false, label);
+    assert.equal(geometry.intersections, 0, label);
+    assert.ok(geometry.pageOverflow <= 1, label);
+  }
+  await preset("Class diagram", "class");
+  assert.equal(
+    await evaluate("document.querySelectorAll('[data-multiplicity]').length"),
+    2,
+  );
+  assert.ok(
+    await evaluate(
+      "!!document.querySelector('[data-multiplicity=\"0..*\"] rect')",
+    ),
+  );
+  await preset("Gantt", "gantt");
+  assert.ok(
+    await evaluate(
+      `(()=>{const svg=document.querySelector(${JSON.stringify(svgSelector)});const dates=[...svg.querySelectorAll('[data-timeline-date] text')];const boxes=dates.map(t=>t.getBBox());return dates.map(t=>t.textContent).join(',')===Array.from({length:14},(_,i)=>i+1).join(',')&&boxes.every((box,i)=>i===0||box.x>=boxes[i-1].x+boxes[i-1].width+4)&&svg.querySelector('[data-timeline-period="December 2026"]')&&svg.querySelectorAll('[data-weekend="true"] rect').length===4&&svg.textContent.includes("7d")&&svg.querySelectorAll('path[marker-end]').length===3&&[...svg.querySelectorAll('path[marker-end]')].every(path=>path.getAttribute('d').includes('Q'))&&svg.querySelector('[data-timeline-task="build"] title').textContent.includes('Duration: 7 days')&&svg.getBoundingClientRect().width/svg.viewBox.baseVal.width>=.99})()`,
+    ),
+  );
+  await preset("XY chart", "xy");
+  assert.equal(
+    await evaluate("document.querySelectorAll('[data-chart-legend]').length"),
+    2,
+  );
+  assert.ok(
+    await evaluate(
+      `document.querySelector(${JSON.stringify(svgSelector)}).textContent.includes("Requests")`,
+    ),
+  );
+  await preset("Sequence", "sequence");
+  assert.ok(
+    await evaluate(
+      `(()=>{const svg=document.querySelector(${JSON.stringify(svgSelector)});const edges=[...svg.querySelectorAll('[data-edge-from]')];return edges.length===4&&edges.every(edge=>edge.getAttribute('marker-end').endsWith('-arrow)'))&&getComputedStyle(edges[0]).strokeDasharray==='none'&&getComputedStyle(edges[2]).strokeDasharray!=='none'&&[...svg.querySelectorAll('path')].some(path=>getComputedStyle(path).strokeDasharray==='4px, 5px'&&getComputedStyle(path).strokeWidth==='1px')})()`,
+    ),
+  );
+  await preset("Complex flowchart", "flowchart");
+  assert.equal(
+    await evaluate(
+      `getComputedStyle(document.querySelector('[data-node-id=Gateway] rect')).fill`,
+    ),
+    "rgb(255, 153, 102)",
+  );
+  assert.equal(
+    await evaluate(
+      `getComputedStyle(document.querySelector('[data-edge-from=Auth][data-edge-to=Gateway]')).stroke`,
+    ),
+    "rgb(255, 0, 0)",
+  );
+  const readable = await evaluate(
+    `(()=>{const svg=document.querySelector(${JSON.stringify(svgSelector)});return svg.getBoundingClientRect().width/svg.viewBox.baseVal.width})()`,
+  );
+  assert.ok(readable >= 0.84, "large diagrams remain readable");
+  await click('main .preview button[aria-label="Fit to view"]');
+  await waitFor(
+    `(()=>{const svg=document.querySelector(${JSON.stringify(svgSelector)}),v=svg.parentElement;return v.scrollWidth<=v.clientWidth+1&&v.scrollHeight<=v.clientHeight+1})()`,
+  );
+  await click('main .preview button[aria-label="Reset zoom"]');
+  await waitFor(
+    `document.querySelector(${JSON.stringify(svgSelector)}).parentElement.scrollWidth>document.querySelector(${JSON.stringify(svgSelector)}).parentElement.clientWidth`,
+  );
+  await preset("Flowchart", "flowchart");
+  const branches = await evaluate(`(()=>{
+    const edges=[...document.querySelectorAll('[data-edge-from="B"]')];
+    const badges=[...document.querySelectorAll('[data-edge-label]')];
+    const center=element=>{const box=element.getBoundingClientRect();return box.x+box.width/2;};
+    const yes=badges.find(el=>el.dataset.edgeLabel==="Yes");
+    const no=badges.find(el=>el.dataset.edgeLabel==="No");
+    return {count:edges.length,separated:Math.abs(edges[0].getPointAtLength(0).x-edges[1].getPointAtLength(0).x)>30,badgesSeparate:center(no)-center(yes)>45,curves:edges.every(edge=>edge.getAttribute('d').includes('C'))};
+  })()`);
+  assert.equal(branches.count, 2);
+  assert.ok(branches.separated && branches.badgesSeparate && branches.curves);
+  const returnArrow = await evaluate(`(()=>{
+    const svg=document.querySelector(${JSON.stringify(svgSelector)});
+    const edge=svg.querySelector('[data-edge-from="D"][data-edge-to="A"]');
+    const source=svg.querySelector('[data-node-id="D"] rect');
+    const target=svg.querySelector('[data-node-id="A"] rect');
+    const start=edge.getPointAtLength(0);
+    const length=edge.getTotalLength();
+    const end=edge.getPointAtLength(length);
+    const before=edge.getPointAtLength(length-1);
+    const marker=svg.querySelector('marker[id$="-arrow"]');
+    const inset=19-marker.refX.baseVal.value;
+    const tip={x:end.x+(end.x-before.x)*inset,y:end.y+(end.y-before.y)*inset};
+    const local=(p,rect)=>new DOMPoint(p.x,p.y).matrixTransform(rect.getCTM().inverse().multiply(edge.getCTM()));
+    const a=local(start,source),b=local(tip,target);
+    return {centered:Math.abs(a.y-source.height.baseVal.value/2)<.05&&Math.abs(b.y-target.height.baseVal.value/2)<.05,
+      shaftGap:inset,tipGap:b.x-target.width.baseVal.value,filled:marker.querySelector('path').getAttribute('stroke')==='none'};
+  })()`);
+  assert.ok(returnArrow.centered && returnArrow.filled);
+  assert.equal(returnArrow.shaftGap, 6.5);
+  assert.ok(Math.abs(returnArrow.tipGap - 3) < 0.05);
+  await preset("Entity relationship", "er");
+  for (const theme of ["light", "dark"]) {
+    await evaluate(
+      `document.documentElement.dataset.theme=${JSON.stringify(theme)}`,
+    );
+    for (const zoom of ["Reset zoom", "Zoom in", "Zoom in"]) {
+      await click('main .preview button[aria-label="' + zoom + '"]');
+      const markerStyle = await evaluate(`(()=>{
+        const svg=document.querySelector(${JSON.stringify(svgSelector)});
+        const edge=svg.querySelector('[data-edge-from]');
+        const stroke=getComputedStyle(edge);
+        const symbols=[...svg.querySelectorAll('marker path, marker circle')].filter(element=>getComputedStyle(element).stroke!=='none');
+        const fork=svg.querySelector('marker[id$="-zero-many"]');
+        const circle=fork.querySelector('circle');
+        return {count:symbols.length,width:stroke.strokeWidth,
+          matching:symbols.every(element=>{const style=getComputedStyle(element);return style.strokeWidth===stroke.strokeWidth&&style.stroke==='context-stroke'&&style.strokeLinecap==='round'&&style.strokeLinejoin==='round'}),
+          circleSize:circle.r.baseVal.value,circleClear:circle.cx.baseVal.value+circle.r.baseVal.value+Number.parseFloat(stroke.strokeWidth)<10,
+          neutral:stroke.strokeOpacity==='1',
+          prongs:fork.querySelector('path').getAttribute('d')==='M4 0H19M10 0L19 -6.5M10 0L19 6.5',
+          attached:[...svg.querySelectorAll('[data-edge-from]')].every(path=>[true,false].every(start=>{
+            const id=start?path.dataset.edgeFrom:path.dataset.edgeTo;
+            const rect=svg.querySelector('[data-node-id="'+id+'"] rect');
+            const point=path.getPointAtLength(start?0:path.getTotalLength());
+            const local=new DOMPoint(point.x,point.y).matrixTransform(rect.getCTM().inverse().multiply(path.getCTM()));
+            return Math.min(Math.abs(local.x),Math.abs(local.x-rect.width.baseVal.value),Math.abs(local.y),Math.abs(local.y-rect.height.baseVal.value))<.05;
+          }))};
+      })()`);
+      assert.ok(markerStyle.count >= 12);
+      assert.equal(markerStyle.width, "1.6px");
+      assert.ok(
+        markerStyle.matching &&
+          markerStyle.circleClear &&
+          markerStyle.neutral &&
+          markerStyle.prongs &&
+          markerStyle.attached,
+      );
+      assert.equal(markerStyle.circleSize, 3.5);
+    }
+  }
+  await click('main .preview button[aria-label="Reset zoom"]');
+  await preset("Flowchart", "flowchart");
+  for (const theme of ["light", "dark"]) {
+    for (const font of [
+      "system-ui",
+      "Arial",
+      "Segoe UI",
+      "Georgia",
+      "Verdana",
+      "var(--font-geist-sans), sans-serif",
+      "var(--font-inter), sans-serif",
+    ]) {
+      await evaluate(
+        `document.documentElement.dataset.theme=${JSON.stringify(theme)};document.documentElement.style.setProperty('--ss-font',${JSON.stringify(font)});document.fonts.ready`,
+      );
+      await pause(100);
+      const centered = await evaluate(`(()=>{
+        const canvas=document.createElement('canvas').getContext('2d');
+        return [...document.querySelectorAll('[data-edge-label]')].map(group=>{
+          const text=group.querySelector('text'),span=text.querySelector('tspan'),rect=group.querySelector('rect'),style=getComputedStyle(text);
+          canvas.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+          const m=canvas.measureText(span.textContent);
+          return Math.abs(Number(span.getAttribute('y'))+(m.actualBoundingBoxDescent-m.actualBoundingBoxAscent)/2-Number(rect.getAttribute('height'))/2);
+        });
+      })()`);
+      assert.equal(centered.length, 2);
+      assert.ok(
+        centered.every((delta) => delta < 0.6),
+        theme + " " + font,
+      );
+    }
+  }
+  await preset("Use case", "usecase");
+  const centers = await evaluate(
+    `[...document.querySelectorAll('[data-node-type=usecase]')].map(group=>{const shape=group.querySelector('ellipse'),text=group.querySelector('tspan');return Number(shape.getAttribute('cx'))-Number(text.getAttribute('x'))})`,
+  );
+  assert.equal(centers.length, 4);
+  assert.ok(centers.every((delta) => Math.abs(delta) < 0.01));
+  assert.ok(
+    await evaluate(`(()=>{
+    const svg=document.querySelector(${JSON.stringify(svgSelector)});
+    return !svg.querySelector('mask[id$="-heading-clearance"]')&&[...svg.querySelectorAll('[data-edge-from]')].every(edge=>!edge.closest('[mask]'));
+  })()`),
+  );
+  assert.ok(
+    await evaluate(`(()=>{
+    const svg=document.querySelector(${JSON.stringify(svgSelector)});
+    const customer=svg.querySelector('[data-node-id="Customer"]').getBoundingClientRect();
+    const service=svg.querySelector('[data-node-id="Service"]').getBoundingClientRect();
+    const boundary=svg.querySelector('[data-group-id] rect').getBoundingClientRect();
+    const edges=[...svg.querySelectorAll('[data-edge-from]')];
+    const dependency=edges.find(edge=>edge.hasAttribute('marker-end'));
+    return customer.right<boundary.left&&service.left>boundary.right&&edges.every(edge=>/^M[^L]+L[^LQC]+$/.test(edge.getAttribute('d')))&&dependency.getAttribute('marker-end').endsWith('-open)')&&getComputedStyle(dependency).strokeDasharray!=='none';
+  })()`),
+  );
+  const associations = await evaluate(`(()=>{
+    const svg=document.querySelector(${JSON.stringify(svgSelector)});
+    return [...svg.querySelectorAll('[data-edge-from]')].filter(edge=>{
+      return svg.querySelector('[data-node-id="'+edge.dataset.edgeFrom+'"][data-node-type=actor]') ||
+        svg.querySelector('[data-node-id="'+edge.dataset.edgeTo+'"][data-node-type=actor]');
+    }).map(edge=>{
+      const actor=svg.querySelector('[data-node-id="'+edge.dataset.edgeFrom+'"][data-node-type=actor]') ||
+        svg.querySelector('[data-node-id="'+edge.dataset.edgeTo+'"][data-node-type=actor]');
+      const first=actor.dataset.nodeId===edge.dataset.edgeFrom;
+      const point=edge.getPointAtLength(first?0:edge.getTotalLength());
+      const local=new DOMPoint(point.x,point.y).matrixTransform(actor.getCTM().inverse().multiply(edge.getCTM()));
+      return {plain:!edge.hasAttribute('marker-start')&&!edge.hasAttribute('marker-end')&&getComputedStyle(edge).strokeDasharray==='none',
+        straight:/^M[^L]+L[^LQC]+$/.test(edge.getAttribute('d')),
+        torso:Math.abs(local.x-Number(actor.querySelector('circle').getAttribute('cx')))<.01&&Math.abs(local.y-32)<.01};
+    });
+  })()`);
+  assert.equal(associations.length, 5);
+  assert.ok(
+    associations.every((edge) => edge.plain && edge.straight && edge.torso),
+  );
+  assert.ok(
+    await evaluate(`(()=>{
+    const svg=document.querySelector(${JSON.stringify(svgSelector)});
+    const actor=svg.querySelector('[data-node-type=actor] circle');
+    const line=svg.querySelector('[data-edge-from]');
+    const a=getComputedStyle(actor), b=getComputedStyle(line);
+    return a.strokeWidth===b.strokeWidth&&a.stroke===b.stroke;
+  })()`),
+  );
+  const ports = await evaluate(`(()=>{
+    const svg=document.querySelector(${JSON.stringify(svgSelector)});
+    return [...svg.querySelectorAll('[data-edge-to][marker-end]')].map(edge=>{
+      const shape=svg.querySelector('[data-node-id="'+edge.dataset.edgeTo+'"] ellipse');
+      if(!shape)return null;
+      const end=edge.getPointAtLength(edge.getTotalLength());
+      const before=edge.getPointAtLength(edge.getTotalLength()-1);
+      const transform=shape.getCTM().inverse().multiply(edge.getCTM());
+      const tip=new DOMPoint(end.x,end.y).matrixTransform(transform);
+      const ahead=new DOMPoint(end.x+(end.x-before.x)*3,end.y+(end.y-before.y)*3).matrixTransform(transform);
+      const radius=p=>((p.x-shape.cx.baseVal.value)/shape.rx.baseVal.value)**2+((p.y-shape.cy.baseVal.value)/shape.ry.baseVal.value)**2;
+      return {clear:radius(tip)>1,outline:Math.abs(radius(ahead)-1)<.015};
+    }).filter(Boolean);
+  })()`);
+  assert.ok(
+    ports.length === 1 && ports.every((port) => port.clear && port.outline),
+  );
+  for (const width of [390, 768, 1440]) {
+    await send("Emulation.setDeviceMetricsOverride", {
+      width,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await pause(100);
+    assert.ok(
+      await evaluate(
+        "document.documentElement.scrollWidth<=document.documentElement.clientWidth+1",
+      ),
+    );
+  }
+  await click('main .preview button[aria-label="Expand diagram"]');
+  await waitFor(
+    "!!document.querySelector('dialog[open] svg[data-diagram-kind]')",
+  );
+  // Capture the generated Blob before browser download; export must be standalone SVG.
+  await evaluate(
+    `window.diagramExport="";const original=URL.createObjectURL;URL.createObjectURL=function(blob){blob.text().then(value=>window.diagramExport=value);return original.call(URL,blob)}`,
+  );
+  await click('dialog[open] button[aria-label="Download SVG"]');
+  await waitFor("window.diagramExport.includes('<svg')");
+  assert.ok(
+    await evaluate("window.diagramExport.includes('Order Management')"),
+  );
+  assert.ok(await evaluate("window.diagramExport.includes('viewBox')"));
+  assert.ok(
+    await evaluate(`(()=>{
+    const svg=new DOMParser().parseFromString(window.diagramExport,'image/svg+xml');
+    const line=svg.querySelector('[data-edge-from]');
+    const symbols=[...svg.querySelectorAll('marker path, marker circle')].filter(element=>element.style.stroke!=='none');
+    return symbols.length>=12&&symbols.every(element=>element.style.strokeWidth===line.style.strokeWidth&&element.style.stroke==='context-stroke');
+  })()`),
+  );
+  await click('dialog[open] button[aria-label="Close dialog"]');
+  await waitFor("!document.querySelector('dialog[open]')");
+  const nestedSource =
+    'usecase\nactor Customer\nactor Gateway <<system>>\nsystemBoundary "Payment"\n  systemBoundary "Authorization"\n    A("Authorize")\n    B("Validate")\n  end\n  systemBoundary "Settlement"\n    C("Settle")\n    D("Retry")\n  end\nend\nCustomer --- A\nGateway --- C\nA ..> B : <<include>>\nB ..> C : <<include>>\nD ..> C : <<extend>>';
+  await evaluate(`(()=>{
+    const editor=document.querySelector('textarea[aria-label="Diagram source"]');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(editor,${JSON.stringify(nestedSource)});
+    editor.dispatchEvent(new Event('input',{bubbles:true}));
+  })()`);
+  await waitFor(
+    "document.querySelectorAll('main .preview [data-group-id]').length===3",
+  );
+  assert.ok(
+    await evaluate(`(()=>{
+    const svg=document.querySelector(${JSON.stringify(svgSelector)});
+    const titles=[...svg.querySelectorAll('[data-group-id]')];
+    const edges=[...svg.querySelectorAll('[data-edge-from]')];
+    const clear=element=>{
+      const r=element.getBoundingClientRect();
+      return edges.every(edge=>{
+        const length=edge.getTotalLength(),matrix=edge.getScreenCTM();
+        for(let i=0;i<=length;i+=1){
+          const p=edge.getPointAtLength(i).matrixTransform(matrix);
+          if(p.x>r.left&&p.x<r.right&&p.y>r.top&&p.y<r.bottom)return false;
+        }
+        return true;
+      });
+    };
+    return titles.length===3&&edges.every(edge=>/^M[^L]+L[^LQC]+$/.test(edge.getAttribute('d'))&&!edge.closest('[mask]'))&&titles.every(group=>clear(group.querySelector('text')))&&[...svg.querySelectorAll('[data-edge-label]')].every(clear);
+  })()`),
+  );
+  const orderBookSource = `usecase
+direction LR
+actor Trader
+actor MarketFeed <<system>>
+actor RiskEngine <<system>>
+actor ClearingOps
+systemBoundary "Order Book & Matching Engine"
+  Submit("Submit limit / market order")
+  Cancel("Cancel or modify open order")
+  Match("Match bids and asks (price-time)")
+  Publish("Publish L1/L2 market data & fills")
+  Risk("Enforce pre-trade risk & margin")
+  Halt("Halt or resume trading symbol")
+  Audit("Emit deterministic order audit log")
+end
+Trader --- Submit
+Trader --- Cancel
+MarketFeed --- Publish
+RiskEngine --- Risk
+RiskEngine --- Halt
+ClearingOps --- Audit
+Submit ..> Match : <<include>>
+Submit ..> Risk : <<include>>
+Cancel ..> Match : <<include>>
+Match ..> Publish : <<include>>
+Risk ..> Halt : <<extend>>
+Publish ..> Audit : <<include>>`;
+  await evaluate(`(()=>{
+    const editor=document.querySelector('textarea[aria-label="Diagram source"]');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(editor,${JSON.stringify(orderBookSource)});
+    editor.dispatchEvent(new Event('input',{bubbles:true}));
+  })()`);
+  await waitFor(
+    "document.querySelectorAll('main .preview [data-node-type=usecase]').length===7",
+  );
+  const spread = await evaluate(`(()=>{
+    const svg=document.querySelector(${JSON.stringify(svgSelector)});
+    const nodes=[...svg.querySelectorAll('[data-node-type=usecase]')];
+    const boxes=nodes.map(node=>node.querySelector('ellipse').getBoundingClientRect());
+    const edges=[...svg.querySelectorAll('[data-edge-from][marker-end]')];
+    const labels=[...svg.querySelectorAll('[data-edge-label]')].map(label=>label.getBoundingClientRect());
+    const overlaps=(a,b)=>a.left<b.right-.5&&a.right>b.left+.5&&a.top<b.bottom-.5&&a.bottom>b.top+.5;
+    const blocked=edges.some(edge=>{
+      const length=edge.getTotalLength();
+      const matrix=edge.getScreenCTM();
+      for(const [index,box] of boxes.entries()){
+        const id=nodes[index].dataset.nodeId;
+        if(id===edge.dataset.edgeFrom||id===edge.dataset.edgeTo)continue;
+        for(let i=0;i<=length;i+=1){
+          const point=edge.getPointAtLength(i).matrixTransform(matrix);
+          if(point.x>box.left+.5&&point.x<box.right-.5&&point.y>box.top+.5&&point.y<box.bottom-.5)return true;
+        }
+      }
+      return false;
+    });
+    return {
+      columns:new Set(boxes.map(box=>Math.round((box.left+box.right)/2))).size,
+      rows:new Set(boxes.map(box=>Math.round((box.top+box.bottom)/2))).size,
+      straight:edges.length===6&&edges.every(edge=>/^M[^L]+L[^LQC]+$/.test(edge.getAttribute('d'))&&!edge.closest('[mask]')),
+      blocked,
+      overlap:boxes.some((box,i)=>boxes.slice(i+1).some(other=>overlaps(box,other)))||labels.some((box,i)=>labels.slice(i+1).some(other=>overlaps(box,other))||boxes.some(other=>overlaps(box,other))),
+    };
+  })()`);
+  assert.ok(
+    spread.columns > 1 &&
+      spread.rows > 1 &&
+      spread.straight &&
+      !spread.blocked &&
+      !spread.overlap,
+    JSON.stringify(spread),
+  );
+  console.log(
+    "All 11 documentation presets, nested boundaries, two-dimensional use-case placement, font/theme centering, responsive fit/reset and SVG export verified.",
+  );
+});
+
+const playground = fileURLToPath(
+  new URL("../../../apps/playground/", import.meta.url),
+);
+const cli = fileURLToPath(
+  new URL("../../cli/bin/softsurface-ui.mjs", import.meta.url),
+);
+const root = await mkdtemp(path.join(playground, ".ss-diagram-consumer-"));
+let server;
+try {
+  await mkdir(path.join(root, "src"));
+  await writeFile(
+    path.join(root, "package.json"),
+    JSON.stringify({
+      name: "native-diagram-consumer",
+      private: true,
+      type: "module",
+      dependencies: { react: "19.3.0", "react-dom": "19.3.0" },
+    }),
+  );
+  await writeFile(
+    path.join(root, "index.html"),
+    '<html><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>',
+  );
+  await writeFile(
+    path.join(root, "src", "site.css"),
+    "body { margin: 0; padding: 16px; }",
+  );
+  await writeFile(
+    path.join(root, "src", "main.tsx"),
+    'import {createRoot} from "react-dom/client";\nimport {Diagram} from "./components/ui/components/diagram/Diagram";\nimport "./site.css";\ncreateRoot(document.getElementById("root")!).render(<Diagram source={"flowchart TD\\nA[Start]-->B{Valid?}\\nB-->|Yes|C[Save]"} />);',
+  );
+  for (const args of [["init"], ["add", "diagram"]]) {
+    const output = execFileSync(process.execPath, [cli, ...args], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    assert.doesNotMatch(output, /npm install/);
+  }
+  const config = {
+    root,
+    configFile: false,
+    esbuild: { jsx: "automatic" },
+    logLevel: "error",
+  };
+  await build(config);
+  server = await createServer({
+    ...config,
+    server: { host: "127.0.0.1", port: 0, strictPort: true },
+  });
+  await server.listen();
+  const address = server.httpServer.address();
+  await withBrowser(async ({ send, evaluate, waitFor }) => {
+    await send("Page.navigate", { url: "http://127.0.0.1:" + address.port });
+    await waitFor(
+      "!!document.querySelector('svg[data-diagram-kind=flowchart]')",
+    );
+    assert.equal(
+      await evaluate("document.querySelectorAll('[data-node-id]').length"),
+      3,
+    );
+    assert.equal(
+      await evaluate(
+        "document.querySelector('[data-edge-label=Yes]').dataset.tone",
+      ),
+      "success",
+    );
+  });
+  console.log(
+    "Standalone source-copy consumer built and rendered using only React and React DOM.",
+  );
+} finally {
+  await server?.close();
+  await rm(root, {
+    recursive: true,
+    force: true,
+    maxRetries: 5,
+    retryDelay: 300,
+  });
+}
