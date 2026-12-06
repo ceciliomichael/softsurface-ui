@@ -4,7 +4,7 @@ description: Use this file for durable information the AI should carry forward: 
 ---
 
 - The user wants a recognizable, reusable personal design language across projects: neutral light and near-black dark surfaces, soft layered shadows, smooth interactions and consistent component geometry.
-- The user prefers a single documentation playground that switches between Markdown and Diagram, with ample editor/preview space on desktop and usable mobile controls. Use subtle selected backgrounds rather than underlines in the docs primary navigation.
+- The user prefers a single documentation playground that switches between Markdown and Diagram, with ample editor/preview space on desktop and usable mobile controls. Preserve navigation and line-tab underlines: keep them thin, close to the text and aligned to the label rather than the control edges.
 - Use plain CSS, CSS Modules and shared CSS variables rather than Tailwind. Do not add unnecessary UI libraries.
 - Keep small visible gaps between adjacent interactive items, especially dropdown options and vertically stacked sidebar navigation items. Use 4px for compact groups and larger gaps where appropriate; avoid touching hover/selected backgrounds.
 - When creating Next.js apps under the templates workspace, use the user's existing `D:\templates\template` as the foundation and preserve the original. Adapt configuration to the consumer when necessary.

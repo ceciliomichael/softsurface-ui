@@ -175,7 +175,7 @@
 .previewContent {
   margin-inline: auto;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   min-height: 100%;
 }
 .workspace[data-workspace="markdown"] .previewContent {

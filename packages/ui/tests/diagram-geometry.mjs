@@ -60,6 +60,39 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     assert.ok(geometry.pageOverflow <= 1, label);
   }
   await preset("Class diagram", "class");
+  // A phone-width preview on desktop must respond to the card width,
+  // not the browser viewport.
+  await click('button[aria-label="Preview width"]');
+  await waitFor(
+    "!!document.querySelector('[role=listbox][aria-label=\"Preview width\"]')",
+  );
+  await evaluate(
+    '[...document.querySelectorAll(\'[role=listbox][aria-label="Preview width"] [role=option]\')].find(e=>e.textContent.includes("390px")).click()',
+  );
+  await pause(100);
+  const phoneHeader = await evaluate(`(()=>{
+    const canvas=document.querySelector('[aria-label="Diagram canvas; scroll to pan"]');
+    const header=canvas.parentElement.firstElementChild;
+    const title=header.querySelector(':scope > strong');
+    const toolbar=title.nextElementSibling;
+    const range=document.createRange();range.selectNodeContents(title);
+    const h=header.getBoundingClientRect(), t=title.getBoundingClientRect(), b=toolbar.getBoundingClientRect();
+    return {width:h.width,lines:range.getClientRects().length,separate:b.top>=t.bottom,contained:[...toolbar.children].every(child=>{const r=child.getBoundingClientRect();return r.left>=h.left-.5&&r.right<=h.right+.5;})};
+  })()`);
+  assert.ok(
+    phoneHeader.width <= 390 &&
+      phoneHeader.lines === 1 &&
+      phoneHeader.separate &&
+      phoneHeader.contained,
+    JSON.stringify(phoneHeader),
+  );
+  await click('button[aria-label="Preview width"]');
+  await waitFor(
+    "!!document.querySelector('[role=listbox][aria-label=\"Preview width\"]')",
+  );
+  await evaluate(
+    '[...document.querySelectorAll(\'[role=listbox][aria-label="Preview width"] [role=option]\')].find(e=>e.textContent.includes("Available width")).click()',
+  );
   assert.equal(
     await evaluate("document.querySelectorAll('[data-multiplicity]').length"),
     2,

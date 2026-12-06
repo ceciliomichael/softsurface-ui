@@ -75,7 +75,18 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     await evaluate(
       "getComputedStyle(document.querySelector('nav[aria-label=\"Primary navigation\"] a[aria-current]')).textDecorationLine",
     ),
-    "none",
+    "underline",
+  );
+  assert.equal(
+    await evaluate(
+      "getComputedStyle(document.querySelector('nav[aria-label=\"Primary navigation\"] a[aria-current]')).textDecorationThickness",
+    ),
+    "1px",
+  );
+  assert.ok(
+    await evaluate(
+      "parseFloat(getComputedStyle(document.querySelector('nav[aria-label=\"Primary navigation\"] a[aria-current]')).textUnderlineOffset)<=4",
+    ),
   );
   const setSource = async (label, value) => {
     await evaluate(
@@ -160,6 +171,48 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   await waitFor("!!document.querySelector('dialog[open] nav')");
   await escape();
   await waitFor("!document.querySelector('dialog[open]')");
+  await resize(1440);
+  await navigate(
+    "markdown-playground",
+    "document.querySelector('[data-workspace]')?.dataset.workspace==='markdown'",
+  );
+  await setSource(
+    "Markdown source",
+    "```diagram\nclassDiagram\nclass Repository\nclass Entity\nRepository --> Entity\n```",
+  );
+  await click('button[aria-label="Split view"]');
+  await waitFor(
+    "document.querySelector('[data-workspace]').dataset.mode==='split'&&!!document.querySelector('[aria-label=\"Live preview\"] svg[data-diagram-kind=\"class\"]')",
+  );
+  await click('button[aria-label="Preview width"]');
+  await waitFor(
+    "!!document.querySelector('[role=listbox][aria-label=\"Preview width\"]')",
+  );
+  await evaluate(
+    '[...document.querySelectorAll(\'[role=listbox][aria-label="Preview width"] [role=option]\')].find(e=>e.textContent.includes("390px")).click()',
+  );
+  await pause(100);
+  const embeddedHeader = `(()=>{
+    const canvas=document.querySelector('[aria-label="Live preview"] [aria-label="Diagram canvas; scroll to pan"]');
+    const header=canvas.parentElement.firstElementChild;
+    const title=header.querySelector(':scope > strong'),toolbar=title.nextElementSibling;
+    const range=document.createRange();range.selectNodeContents(title);
+    const bounds=header.getBoundingClientRect();
+    return title.textContent==='Diagram'&&range.getClientRects().length===1&&toolbar.getBoundingClientRect().top>=title.getBoundingClientRect().bottom&&[...toolbar.children].every(child=>{const r=child.getBoundingClientRect();return r.left>=bounds.left-.5&&r.right<=bounds.right+.5;});
+  })()`;
+  assert.ok(
+    await evaluate(embeddedHeader),
+    "Embedded diagram at 390px preview width",
+  );
+  await resize(360);
+  await click('button[aria-label="Preview only"]');
+  await waitFor(
+    "document.querySelector('[data-workspace]').dataset.mode==='preview'",
+  );
+  assert.ok(
+    await evaluate(embeddedHeader),
+    "Embedded diagram at 360px viewport",
+  );
   await resize(1440);
   await send("Input.dispatchKeyEvent", {
     type: "keyDown",

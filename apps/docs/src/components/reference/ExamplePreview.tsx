@@ -30,7 +30,7 @@ export function ExamplePreview({
       <Tabs
         className={s.exampleTabs}
         label="Example view"
-        variant="ghost"
+        variant="line"
         value={view}
         onValueChange={setView}
         items={[

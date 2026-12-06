@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, createServer } from "vite";
@@ -19,6 +19,13 @@ const root = await mkdtemp(path.join(playground, ".ss-consumer-"));
 let server;
 try {
   await mkdir(path.join(root, "src"));
+  // The registry now includes Markdown dependencies. Reuse installed
+  // workspace dependencies for the offline source-copy browser fixture.
+  await symlink(
+    fileURLToPath(new URL("../node_modules/", import.meta.url)),
+    path.join(root, "node_modules"),
+    "junction",
+  );
   await writeFile(
     path.join(root, "package.json"),
     JSON.stringify({
@@ -155,7 +162,7 @@ createRoot(document.getElementById("root")).render(<App/>);
       await evaluate(
         "Number(document.querySelector('#all-exports').dataset.count)",
       ),
-      43,
+      63,
     );
     const visible = (selector) =>
       "!!document.querySelector(" + JSON.stringify(selector) + ")";
@@ -397,7 +404,8 @@ createRoot(document.getElementById("root")).render(<App/>);
         const fields = fieldSelectors.map(selector=>({selector,background:style(selector).backgroundColor,shadow:style(selector).boxShadow,border:style(selector).borderTopColor,height:document.querySelector(selector).getBoundingClientRect().height}));
         const tab = document.querySelector('#variant-tabs [role=tab][aria-selected=true]');
         const tabStyle = getComputedStyle(tab);
-        return {fields,textarea:{background:style("#ghost-textarea").backgroundColor,shadow:style("#ghost-textarea").boxShadow},tab:{direction:tabStyle.flexDirection,background:tabStyle.backgroundColor,indicator: getComputedStyle(tab,"::after").height,icon:tab.querySelector("svg").getBoundingClientRect().height},flat:style("#flat-card").boxShadow,badge:style("#solid-badge").backgroundColor,switches:["#small-switch","#large-switch"].map(selector=>document.querySelector(selector).getBoundingClientRect().height),months:document.querySelectorAll('#multi-calendar [role=grid]').length};
+        const labelStyle=getComputedStyle(tab.lastElementChild);
+        return {fields,textarea:{background:style("#ghost-textarea").backgroundColor,shadow:style("#ghost-textarea").boxShadow},tab:{direction:tabStyle.flexDirection,background:tabStyle.backgroundColor,indicator:labelStyle.textDecorationThickness,decoration:labelStyle.textDecorationLine,offset:parseFloat(labelStyle.textUnderlineOffset),icon:tab.querySelector("svg").getBoundingClientRect().height},flat:style("#flat-card").boxShadow,badge:style("#solid-badge").backgroundColor,switches:["#small-switch","#large-switch"].map(selector=>document.querySelector(selector).getBoundingClientRect().height),months:document.querySelectorAll('#multi-calendar [role=grid]').length};
       })()`);
       for (const field of measurements.fields) {
         assert.equal(
@@ -416,7 +424,9 @@ createRoot(document.getElementById("root")).render(<App/>);
       assert.equal(measurements.textarea.background, "rgba(0, 0, 0, 0)");
       assert.equal(measurements.textarea.shadow, "none");
       assert.equal(measurements.tab.direction, "column");
-      assert.equal(measurements.tab.indicator, "2px");
+      assert.equal(measurements.tab.indicator, "1px");
+      assert.equal(measurements.tab.decoration, "underline");
+      assert.ok(measurements.tab.offset > 0 && measurements.tab.offset <= 4);
       assert.equal(measurements.tab.icon, 18);
       assert.notEqual(measurements.tab.background, "rgba(0, 0, 0, 0)");
       assert.equal(measurements.flat, "none");

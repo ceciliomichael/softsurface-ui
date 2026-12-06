@@ -185,15 +185,18 @@
   width: 18px;
   height: 18px;
 }
-.list:not([data-indicator="none"]) button[aria-selected="true"]::after {
+.list:not([data-indicator="none"]):not([data-indicator="bottom"])
+  button[aria-selected="true"]::after {
   content: "";
   position: absolute;
   background: var(--ss-text);
   pointer-events: none;
 }
-.list[data-indicator="bottom"] button::after {
-  inset: auto 0 0;
-  height: 2px;
+.list[data-indicator="bottom"] button[aria-selected="true"] .label {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.23em;
+  text-decoration-skip-ink: none;
 }
 .list[data-indicator="top"] button::after {
   inset: 0 0 auto;
@@ -220,5 +223,8 @@
   }
   .list:not([data-indicator="none"]) button[aria-selected="true"]::after {
     background: Highlight;
+  }
+  .list[data-indicator="bottom"] button[aria-selected="true"] .label {
+    text-decoration-color: Highlight;
   }
 }

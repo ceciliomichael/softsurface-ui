@@ -12,17 +12,24 @@
   flex-wrap: wrap;
 }
 .header > strong {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 140px;
+  min-width: min(100%, 140px);
+  overflow-wrap: break-word;
+  word-break: normal;
   font-size: var(--ss-font-size-control);
   font-weight: var(--ss-weight-medium);
 }
 .toolbar {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
   gap: 2px;
   flex-wrap: wrap;
   min-width: 0;
+  max-width: 100%;
+}
+.toolbar > * {
+  flex-shrink: 0;
 }
 .zoomValue {
   min-width: 44px;
