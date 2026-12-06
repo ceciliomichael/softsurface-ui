@@ -1,0 +1,288 @@
+.workspace {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  height: max(460px, calc(100dvh - 208px));
+  background: var(--ss-panel);
+  border-radius: 14px;
+  box-shadow: var(--ss-panel-shadow);
+  overflow: hidden;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--ss-line);
+  flex-wrap: wrap;
+  flex: none;
+}
+.presetControls,
+.actions,
+.modeButtons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.presetControls {
+  flex: 1;
+}
+.presetControls > div:first-child {
+  min-width: 160px;
+  max-width: 235px;
+}
+.actions {
+  gap: 4px;
+}
+.modeButtons {
+  gap: 2px;
+  padding: 0 4px;
+  border-left: 1px solid var(--ss-line);
+  border-right: 1px solid var(--ss-line);
+}
+.panels {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.workspace[data-mode="split"] .panels {
+  grid-template-columns: minmax(0, var(--editor-share)) 8px minmax(0, 1fr);
+}
+.editorPanel,
+.previewPanel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.editorPanel[hidden],
+.previewPanel[hidden] {
+  display: none;
+}
+.editorPanel {
+  background: var(--ss-panel);
+}
+.panelHeader {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--ss-line);
+}
+.panelHeader strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.panelHeader small {
+  font-size: 11px;
+  color: var(--ss-muted);
+  white-space: nowrap;
+}
+.panelHeader > div {
+  width: 148px;
+  min-width: 0;
+}
+.liveDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ss-success, #509272);
+}
+.editorPanel .editor {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+  background: var(--ss-panel);
+  box-shadow: none !important;
+  outline-offset: -2px;
+  padding: 16px 18px;
+  font-family: var(--ss-font-code, ui-monospace, monospace);
+  font-size: 13px;
+  line-height: 1.65;
+  tab-size: 4;
+  overflow: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.panelFooter {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+  flex: none;
+  font-size: 11px;
+  color: var(--ss-muted);
+  padding: 8px 14px;
+  border-top: 1px solid var(--ss-line);
+  min-height: 32px;
+}
+.resizer {
+  cursor: col-resize;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ss-panel-2);
+  border-left: 1px solid var(--ss-line);
+  border-right: 1px solid var(--ss-line);
+  outline-offset: -2px;
+}
+.resizer span {
+  height: 32px;
+  width: 2px;
+  background: var(--ss-muted);
+  opacity: 0.5;
+  border-radius: 4px;
+}
+.resizer:hover,
+.resizer:focus-visible {
+  background: var(--ss-selected);
+}
+.previewPanel {
+  background: var(--ss-panel-2);
+}
+.previewPanel .panelHeader,
+.previewPanel .panelFooter {
+  background: var(--ss-panel);
+}
+.previewScroll {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px;
+}
+.previewContent {
+  margin-inline: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  min-height: 100%;
+}
+.workspace[data-workspace="markdown"] .previewContent {
+  background: var(--ss-panel);
+  border-radius: 12px;
+  box-shadow: var(--ss-panel-shadow);
+  padding: clamp(12px, 2vw, 24px);
+}
+.workspace[data-workspace="diagram"] .previewContent > div {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.workspace[data-workspace="diagram"]
+  [aria-label="Diagram canvas; scroll to pan"] {
+  flex: 1;
+  min-height: 260px;
+  max-height: calc(100dvh - 350px);
+  height: 100%;
+  min-width: 0;
+}
+.mobileTabs {
+  display: none;
+}
+.expanded {
+  position: fixed;
+  inset: 8px;
+  height: auto;
+  z-index: var(--ss-z-sticky);
+  border-radius: 14px;
+}
+.expanded[data-workspace="diagram"]
+  [aria-label="Diagram canvas; scroll to pan"] {
+  max-height: calc(100dvh - 170px);
+}
+@media (max-width: 767px) {
+  .workspace {
+    height: max(480px, calc(100dvh - 220px));
+  }
+  .toolbar {
+    padding: 8px;
+    gap: 6px;
+  }
+  .presetControls {
+    flex-basis: 100%;
+  }
+  .actions {
+    margin-left: auto;
+  }
+  .panelHeader {
+    padding: 8px 10px;
+  }
+  .editorPanel .editor {
+    padding: 12px;
+  }
+  .previewScroll {
+    padding: 10px;
+  }
+  .panelFooter {
+    padding: 7px 10px;
+  }
+  .mobileTabs {
+    display: flex;
+    gap: 6px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--ss-line);
+    background: var(--ss-panel);
+    flex: none;
+  }
+  .mobileTabs > button {
+    flex: 1;
+  }
+  .workspace[data-workspace="diagram"]
+    [aria-label="Diagram canvas; scroll to pan"] {
+    max-height: calc(100dvh - 380px);
+    min-height: 220px;
+  }
+}
+@media (min-width: 768px) {
+  .mobileTabs {
+    display: flex;
+    gap: 6px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--ss-line);
+    flex: none;
+  }
+  .mobileTabs > button {
+    flex: 1;
+  }
+}
+@media (max-width: 480px) {
+  .panelHeader > div {
+    width: 124px;
+  }
+  .panelHeader strong {
+    font-size: 11px;
+  }
+  .panelFooter {
+    font-size: 10px;
+  }
+  .previewScroll {
+    padding: 8px;
+  }
+  .presetControls > div:first-child {
+    min-width: 140px;
+  }
+  .toolbar .actions {
+    gap: 2px;
+  }
+}

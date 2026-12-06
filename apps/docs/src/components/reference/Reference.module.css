@@ -1,0 +1,131 @@
+.example {
+  position: relative;
+  min-width: 0;
+  background: var(--ss-panel);
+  border-radius: 14px;
+  box-shadow: var(--ss-panel-shadow);
+}
+.exampleTabs > [role="tablist"] {
+  display: flex;
+  min-height: 48px;
+  padding: 6px 88px 6px 12px;
+  border-bottom: 1px solid var(--ss-line);
+  border-radius: 14px 14px 0 0;
+}
+.exampleTabs > [role="tabpanel"] {
+  padding: 0;
+}
+.toolbarActions {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.example :global(.preview) {
+  border-radius: 0 0 14px 14px;
+  box-shadow: none;
+  min-height: 240px;
+}
+.example :global(.preview)[hidden] {
+  display: none;
+}
+.codePanel {
+  min-width: 0;
+  padding: 12px;
+}
+.expanded {
+  min-height: min(65dvh, 600px) !important;
+  max-width: 100%;
+}
+.api {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.apiToolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.apiToolbar > span:first-child {
+  max-width: 280px;
+  flex: 1;
+  min-width: 0;
+}
+.apiToolbar > span:last-child {
+  white-space: nowrap;
+  color: var(--ss-muted);
+  font-size: 12px;
+}
+.contents {
+  position: sticky;
+  top: 94px;
+  align-self: start;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ss-muted);
+}
+.contents summary {
+  font-weight: 600;
+  color: var(--ss-text);
+  cursor: pointer;
+  list-style: none;
+  padding-bottom: 12px;
+}
+.contents nav {
+  display: grid;
+  gap: 4px;
+  border-left: 1px solid var(--ss-line);
+}
+.contents nav a {
+  line-height: 1.5;
+  padding: 6px 12px;
+  overflow-wrap: anywhere;
+  border-left: 2px solid transparent;
+  margin-left: -1px;
+}
+.contents nav a:hover,
+.contents nav a[aria-current] {
+  color: var(--ss-text);
+}
+.contents nav a[aria-current] {
+  border-color: var(--ss-text);
+  font-weight: 550;
+}
+@media (max-width: 1439px) {
+  .contents {
+    position: static;
+    grid-row: 1;
+  }
+  .contents nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    border-left: none;
+  }
+  .contents nav a {
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 6px;
+  }
+  .contents nav a[aria-current] {
+    background: var(--ss-selected);
+  }
+  .contents summary {
+    padding: 0 0 7px;
+  }
+}
+@media (max-width: 520px) {
+  .exampleToolbar {
+    padding: 6px 8px;
+  }
+  .example :global(.preview) {
+    min-height: 180px;
+  }
+  .apiToolbar {
+    gap: 8px;
+  }
+}

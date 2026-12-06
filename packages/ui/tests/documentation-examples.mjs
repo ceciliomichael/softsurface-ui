@@ -1,7 +1,7 @@
 // Check rendered docs examples against a fresh CLI installation.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { withBrowser } from "./browser.mjs";
@@ -17,6 +17,13 @@ const root = await mkdtemp(path.join(docs, ".ss-doc-consumer-"));
 const url = process.env.DOCS_URL || "http://localhost:3100";
 try {
   await mkdir(path.join(root, "src"));
+  // Source is freshly copied by the CLI; reuse the installed workspace
+  // dependency versions for this offline TypeScript contract check.
+  await symlink(
+    fileURLToPath(new URL("../node_modules/", import.meta.url)),
+    path.join(root, "node_modules"),
+    "junction",
+  );
   await writeFile(
     path.join(root, "package.json"),
     JSON.stringify({ name: "docs-examples", private: true, type: "module" }),
@@ -45,13 +52,13 @@ try {
     });
   const examples = [];
   await withBrowser(async ({ send, evaluate, waitFor }) => {
-    await send("Page.navigate", { url });
+    await send("Page.navigate", { url: url + "/#components" });
     await waitFor("!!document.querySelector('.sidebar nav a')");
     const ids = await evaluate(
-      "[...document.querySelectorAll('.sidebar nav h3')].filter(h=>h.textContent!=='Getting started').flatMap(h=>[...h.parentElement.querySelectorAll('a')].map(a=>a.hash.slice(1)))",
+      "[...document.querySelectorAll('.sidebar nav a[href^=\"#\"]')].map(a=>a.hash.slice(1)).filter(id=>id!=='components')",
     );
     const pages = [...new Set(ids)];
-    assert.equal(pages.length, 43);
+    assert.equal(pages.length, 75);
     let variants = 0;
     for (const page of pages) {
       await evaluate("location.hash=" + JSON.stringify(page));
@@ -85,7 +92,7 @@ try {
         }
       }
     }
-    assert.equal(variants, 40);
+    assert.equal(variants, 44);
     await evaluate("location.hash='#tabs'");
     await waitFor(
       "!!document.querySelector('.customization-preview [aria-label=Workspace]')",
@@ -122,7 +129,7 @@ try {
   console.log(
     "Typechecked " +
       examples.length +
-      " copyable examples against a fresh CLI consumer.",
+      " copyable examples against freshly copied CLI source and installed workspace dependencies.",
   );
 } finally {
   await rm(root, {

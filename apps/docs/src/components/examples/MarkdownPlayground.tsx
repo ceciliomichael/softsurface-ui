@@ -1,14 +1,9 @@
 "use client";
 import { useState } from "react";
-import {
-  Button,
-  Checkbox,
-  Dropdown,
-  Markdown,
-  Textarea,
-} from "../../../../../packages/ui/src";
+import { Checkbox, Dropdown, Markdown } from "../../../../../packages/ui/src";
 import { diagramPresets, diagramPresetLabels } from "./DiagramPlayground";
-
+import { PlaygroundWorkspace } from "../workspace/PlaygroundWorkspace";
+import { usePlaygroundDraft } from "../workspace/usePlaygroundDraft";
 export const markdownPresets = {
   overview: [
     "# Project notes",
@@ -87,19 +82,26 @@ export const markdownPresets = {
   state: "```diagram\n" + diagramPresets.state + "\n```",
   usecase: "```diagram\n" + diagramPresets.usecase + "\n```",
 };
-export function MarkdownPlayground() {
-  const [preset, setPreset] =
-    useState<keyof typeof markdownPresets>("overview");
-  const [content, setContent] = useState(markdownPresets.overview);
+export function useMarkdownWorkspace() {
+  const draft = usePlaygroundDraft(
+    "markdown",
+    markdownPresets,
+    "overview" as keyof typeof markdownPresets,
+  );
   const [compact, setCompact] = useState(false);
   const [numbers, setNumbers] = useState(false);
   const [extensions, setExtensions] = useState(true);
-  return (
-    <div className="markdown-playground">
-      <div className="markdown-playground-toolbar">
+  return {
+    kind: "markdown" as const,
+    source: draft.source,
+    onSourceChange: draft.setSource,
+    onReset: draft.reset,
+    dirty: draft.dirty,
+    toolbar: (
+      <>
         <Dropdown
           label="Example preset"
-          value={preset}
+          value={draft.preset}
           options={[
             { value: "overview", label: "Overview" },
             { value: "extensions", label: "Extensions" },
@@ -108,11 +110,9 @@ export function MarkdownPlayground() {
               (key) => ({ value: key, label: diagramPresetLabels[key] }),
             ),
           ]}
-          onValueChange={(value) => {
-            const next = value as keyof typeof markdownPresets;
-            setPreset(next);
-            setContent(markdownPresets[next]);
-          }}
+          onValueChange={(value) =>
+            draft.setPreset(value as keyof typeof markdownPresets)
+          }
         />
         <Checkbox
           label="Compact"
@@ -129,35 +129,20 @@ export function MarkdownPlayground() {
           checked={extensions}
           onCheckedChange={setExtensions}
         />
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => setContent(markdownPresets[preset])}
-        >
-          Reset
-        </Button>
-      </div>
-      <div className="markdown-playground-grid">
-        <div className="markdown-playground-editor">
-          <strong>Markdown source</strong>
-          <Textarea
-            aria-label="Markdown source"
-            value={content}
-            onValueChange={setContent}
-            rows={20}
-          />
-        </div>
-        <div className="markdown-playground-preview">
-          <strong>Preview</strong>
-          <Markdown
-            content={content}
-            idPrefix="markdown-playground"
-            variant={compact ? "compact" : "default"}
-            codeOptions={{ lineNumbers: numbers }}
-            extensions={{ directives: extensions }}
-          />
-        </div>
-      </div>
-    </div>
-  );
+      </>
+    ),
+    children: (
+      <Markdown
+        content={draft.source}
+        idPrefix="markdown-playground"
+        variant={compact ? "compact" : "default"}
+        codeOptions={{ lineNumbers: numbers }}
+        extensions={{ directives: extensions }}
+      />
+    ),
+  };
+}
+export function MarkdownPlayground() {
+  const workspace = useMarkdownWorkspace();
+  return <PlaygroundWorkspace {...workspace} />;
 }

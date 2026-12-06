@@ -1,11 +1,7 @@
 "use client";
-import { useState } from "react";
-import {
-  Button,
-  Diagram,
-  Dropdown,
-  Textarea,
-} from "../../../../../packages/ui/src";
+import { Diagram, Dropdown } from "../../../../../packages/ui/src";
+import { PlaygroundWorkspace } from "../workspace/PlaygroundWorkspace";
+import { usePlaygroundDraft } from "../workspace/usePlaygroundDraft";
 export const diagramPresets = {
   flowchart: `flowchart TD
     A[Start Process] --> B{Is Valid?}
@@ -174,49 +170,40 @@ export const diagramPresetLabels: Record<keyof typeof diagramPresets, string> =
     pie: "Pie chart",
     xy: "XY chart",
   };
-export function DiagramPlayground() {
-  const [preset, setPreset] =
-    useState<keyof typeof diagramPresets>("flowchart");
-  const [source, setSource] = useState(diagramPresets.flowchart);
-  return (
-    <div className="diagram-playground">
-      <div className="markdown-playground-toolbar">
-        <Dropdown
-          label="Diagram preset"
-          value={preset}
-          options={Object.keys(diagramPresets).map((key) => ({
-            value: key,
-            label: diagramPresetLabels[key as keyof typeof diagramPresets],
-          }))}
-          onValueChange={(value) => {
-            const key = value as keyof typeof diagramPresets;
-            setPreset(key);
-            setSource(diagramPresets[key]);
-          }}
-        />
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setSource(diagramPresets[preset])}
-        >
-          Reset
-        </Button>
-      </div>
-      <div className="diagram-playground-grid">
-        <div className="markdown-playground-editor">
-          <strong>Diagram source</strong>
-          <Textarea
-            aria-label="Diagram source"
-            rows={22}
-            value={source}
-            onValueChange={setSource}
-          />
-        </div>
-        <div className="markdown-playground-preview">
-          <strong>Preview</strong>
-          <Diagram source={source} title={diagramPresetLabels[preset]} />
-        </div>
-      </div>
-    </div>
+export function useDiagramWorkspace() {
+  const draft = usePlaygroundDraft(
+    "diagram",
+    diagramPresets,
+    "flowchart" as keyof typeof diagramPresets,
   );
+  return {
+    kind: "diagram" as const,
+    source: draft.source,
+    onSourceChange: draft.setSource,
+    dirty: draft.dirty,
+    onReset: draft.reset,
+    toolbar: (
+      <Dropdown
+        label="Diagram preset"
+        value={draft.preset}
+        options={Object.keys(diagramPresets).map((key) => ({
+          value: key,
+          label: diagramPresetLabels[key as keyof typeof diagramPresets],
+        }))}
+        onValueChange={(value) =>
+          draft.setPreset(value as keyof typeof diagramPresets)
+        }
+      />
+    ),
+    children: (
+      <Diagram
+        source={draft.source}
+        title={diagramPresetLabels[draft.preset]}
+      />
+    ),
+  };
+}
+export function DiagramPlayground() {
+  const workspace = useDiagramWorkspace();
+  return <PlaygroundWorkspace {...workspace} />;
 }

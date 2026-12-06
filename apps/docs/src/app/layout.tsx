@@ -15,9 +15,9 @@ const geistMono = Geist_Mono({
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Soft Surface UI",
+  title: "SoftSurfaceUI | Components, documentation and playgrounds",
   description:
-    "A reusable React design system with quiet surfaces and purposeful details.",
+    "Explore source-owned React components, design foundations, rich Markdown and native diagrams in interactive SoftSurfaceUI workspaces.",
 };
 
 export default function RootLayout({

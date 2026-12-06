@@ -1,0 +1,302 @@
+import { Card } from "../../../../../packages/ui/src";
+import { Code } from "../reference/ExamplePreview";
+export function GuidePage({ page }: { page: string }) {
+  return page === "installation" ? (
+    <>
+      <div className="eyebrow">Getting started</div>
+      <h1>Installation</h1>
+      <p className="lead">
+        Copy editable component source and CSS Modules into your React project.
+      </p>
+      <h2 id="initialize">Initialize</h2>
+      <Code code="npx softsurface-ui@latest init" />
+      <h2 id="add-components">Add components</h2>
+      <Code code="npx softsurface-ui@latest add button input switch" />
+      <p className="note">
+        Init integrates shared styles into a detected global stylesheet. If
+        detection is inconclusive, select your stylesheet with
+        <code> --css src/styles/main.css</code> using its actual path.
+      </p>
+      <h2 id="import-components">Import components</h2>
+      <Code
+        code={
+          'import { Button } from "@/components/ui/components/button/Button";'
+        }
+      />
+      <p className="note">
+        If init did not integrate styles, import the shared globals.css once
+        from your application entry point. It loads tokens and shared defaults.
+        Customize theme variables in your application stylesheet. Existing
+        global styles are preserved.
+      </p>
+    </>
+  ) : page === "component-api" ? (
+    <>
+      <div className="eyebrow">Getting started</div>
+      <h1>Component API</h1>
+      <p className="lead">
+        Learn the shared conventions once and use them across the library.
+      </p>
+      <h2 id="start-with-defaults">Start with defaults</h2>
+      <Code
+        code={
+          '<Switch label="Notifications" defaultChecked />\n<Input aria-label="Search" placeholder="Search projects..." />\n<Select label="Environment" defaultValue="prod" options={[{ value: "prod", label: "Production" }]} />'
+        }
+      />
+      <h2 id="control-values-when-needed">Control values when needed</h2>
+      <Code
+        code={
+          'const [enabled, setEnabled] = useState(true);\nconst [query, setQuery] = useState("");\n\n<Switch label="Notifications" checked={enabled} onCheckedChange={setEnabled} />\n<Input aria-label="Search" value={query} onValueChange={setQuery} />'
+        }
+      />
+      <div className="api-table">
+        <div className="api-table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>State</th>
+                <th>Default</th>
+                <th>Callback</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ["value", "defaultValue", "onValueChange"],
+                ["checked", "defaultChecked", "onCheckedChange"],
+                ["pressed", "defaultPressed", "onPressedChange"],
+                ["open", "defaultOpen", "onOpenChange"],
+                ["page", "defaultPage", "onPageChange"],
+              ].map(([state, initial, callback]) => (
+                <tr key={state}>
+                  <td>
+                    <code>{state}</code>
+                  </td>
+                  <td>
+                    <code>{initial}</code>
+                  </td>
+                  <td>
+                    <code>{callback}</code>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p>
+        Native onChange is still a React event handler on native fields. The
+        explicit callbacks receive the next value directly. Use either
+        controlled or default state, not both.
+      </p>
+      <h2 id="customize-without-rebuilding">Customize without rebuilding</h2>
+      <p>
+        Check each component's Variants and customization section before
+        creating a new component. Use variant for appearance, size for
+        dimensions, tone for semantic color and orientation for layout. Compose
+        independent options such as Tabs indicators and icon positions instead
+        of duplicating the component.
+      </p>
+      <Code
+        code={
+          '<Button size="sm" variant="primary" leadingIcon={<LuPlus />} className={styles.action}>Create project</Button>\n<Popover label="Filters" triggerProps={{ size: "sm", leadingIcon: <LuSearch /> }}>Filter content</Popover>'
+        }
+      />
+      <p>
+        Icons are optional and caller-owned. Use sizes sm, md and lg for
+        standard controls. Native attributes and refs target the documented
+        control or container; each component page identifies it. Edit shared CSS
+        variables or local CSS Modules for other styling.
+      </p>
+      <h2 id="forms">Forms</h2>
+      <p>
+        Native fields support browser form submission and validation. Named
+        Switch, Dropdown and date/time pickers submit via hidden inputs and
+        support uncontrolled form reset; use Checkbox or Select for native
+        required validation. NumberInput provides native onChange for typing and
+        onValueChange for both typing and step buttons. RangeSlider uses two
+        native range controls with a numeric tuple, and submits separate Min and
+        Max values. Dropdown prevents option clicks from activating a
+        surrounding label.
+      </p>
+      <h2 id="migration">Migration</h2>
+      <p>
+        Replace value callbacks named onChange with onValueChange, boolean
+        callbacks with onCheckedChange, overlay onClose with onOpenChange, and
+        pagination onChange with onPageChange. Questionnaire answers becomes
+        value. Accordion starts with defaultValue containing expanded IDs. Input
+        size is now visual; use htmlSize for the native character count. Popover
+        triggerVariant becomes triggerProps.variant.
+      </p>
+    </>
+  ) : page === "theming" ? (
+    <>
+      <div className="eyebrow">Foundations</div>
+      <h1>Theming</h1>
+      <p className="lead">
+        Neutral light and near-black dark surfaces, controlled by CSS custom
+        properties.
+      </p>
+      <div className="swatches">
+        {["bg", "panel", "panel-2", "text", "muted", "accent"].map((name) => (
+          <Card key={name}>
+            <div
+              style={{ background: "var(--ss-" + name + ")" }}
+              className="swatch"
+            />
+            <code>--ss-{name}</code>
+          </Card>
+        ))}
+      </div>
+      <h2 id="switch-themes">Switch themes</h2>
+      <Code
+        code={
+          'document.documentElement.dataset.theme = "dark";\n// Use "light" for light mode.'
+        }
+      />
+      <h2 id="customize-your-brand">Customize your brand</h2>
+      <Code
+        code={
+          ":root {\n  --ss-accent: #2458b7;\n  --ss-card-radius: 14px;\n  --ss-control-radius: 8px;\n}"
+        }
+      />
+    </>
+  ) : page === "elevation" ? (
+    <>
+      <div className="eyebrow">Foundations</div>
+      <h1>Elevation</h1>
+      <p className="lead">
+        Four levels establish hierarchy without heavy outlines.
+      </p>
+      <div className="elevation-grid">
+        {[
+          ["Flat", "--ss-bg", "none"],
+          ["Recessed", "--ss-input", "--ss-field-shadow"],
+          ["Raised", "--ss-panel", "--ss-panel-shadow"],
+          ["Floating", "--ss-panel", "--ss-floating-shadow"],
+        ].map(([name, bg, shadow]) => (
+          <div key={name}>
+            <div
+              className="elevation-sample"
+              style={{
+                background: "var(" + bg + ")",
+                boxShadow: shadow === "none" ? "none" : "var(" + shadow + ")",
+              }}
+            >
+              {name}
+            </div>
+            <code>{shadow}</code>
+          </div>
+        ))}
+      </div>
+    </>
+  ) : page === "markdown-guide" ? (
+    <>
+      <div className="eyebrow">Content / Syntax</div>
+      <h1>Markdown syntax</h1>
+      <p className="lead">
+        Render rich documents with native SoftSurface components, standard
+        Markdown and optional extensions.
+      </p>
+      <a
+        className="hero-link"
+        style={{ width: "fit-content" }}
+        href="#markdown-playground"
+      >
+        Open Markdown Playground
+      </a>
+      <h2 id="standard-markdown">Standard Markdown</h2>
+      <p>
+        CommonMark supports headings, paragraphs, emphasis, links, images, lists
+        and quotes. GFM adds tables, task lists, strikethrough and footnotes.
+      </p>
+      <Code
+        language="markdown"
+        code={
+          "# Project notes\n\n**Ready** and *in review*.\n\n- [x] Setup\n- [ ] Review\n\n> [!TIP]\n> Edit the source to see the result."
+        }
+      />
+      <h2 id="code-and-math">Code and math</h2>
+      <p>
+        Use fenced code with a language, optional filename, lineNumbers and
+        highlighted line ranges. Inline math uses dollar signs; display math
+        uses double dollar delimiters. A diagram fence uses the native diagram
+        engine.
+      </p>
+      <Code
+        language="markdown"
+        code={
+          '```tsx filename="App.tsx" lineNumbers {2}\nexport function App() {\n  return <Button>Save</Button>;\n}\n```'
+        }
+      />
+      <h2 id="directives">Directives</h2>
+      <p>
+        One colon creates inline directives, two create leaf directives, and
+        three or more create containers. Nested containers require fewer colons
+        than their enclosing container.
+      </p>
+      <Code
+        language="markdown"
+        code={
+          "::toc\n\n:badge[Stable]{tone=success}\n\n:::details[Advanced settings]\nUse :kbd[Ctrl+K] to search.\n:::"
+        }
+      />
+      <h2 id="reference">Reference</h2>
+      <p>
+        <a href="#markdown">Markdown component API</a> ·{" "}
+        <a href="#code-block">CodeBlock API</a> ·{" "}
+        <a href="https://github.com/ceciliomichael/softsurface-ui/blob/main/docs/MARKDOWN.md">
+          Complete Markdown grammar on GitHub
+        </a>
+      </p>
+    </>
+  ) : page === "diagram-guide" ? (
+    <>
+      <div className="eyebrow">Diagrams / Syntax</div>
+      <h1>Diagram syntax</h1>
+      <p className="lead">
+        Native React and SVG rendering, without an external diagram engine. The
+        supported grammar is a documented subset, not complete Mermaid
+        compatibility.
+      </p>
+      <a
+        className="hero-link"
+        style={{ width: "fit-content" }}
+        href="#diagram-playground"
+      >
+        Open Diagram Playground
+      </a>
+      <h2 id="families">Diagram families</h2>
+      <p>
+        Flowcharts, class diagrams, state diagrams, use cases, sequence
+        diagrams, ER diagrams, mindmaps, Gantt timelines, pie charts and XY
+        charts. Choose a preset in the playground to explore each grammar.
+      </p>
+      <h2 id="flowcharts">Flowcharts</h2>
+      <Code
+        language="text"
+        code={
+          "flowchart TD\n  A[Start] --> B{Valid?}\n  B -->|Yes| C[Save]\n  B -->|No| D[Error]"
+        }
+      />
+      <h2 id="use-cases">Use cases</h2>
+      <p>
+        Human actors appear on the left and explicitly classified systems on the
+        right. Associations are solid and unmarked; include and extend
+        dependencies are straight dashed arrows.
+      </p>
+      <Code
+        language="text"
+        code={
+          'usecase\nactor Customer\nactor Gateway <<system>>\nsystemBoundary "Payments"\n  A("Authorize")\n  B("Validate")\nend\nCustomer --- A\nGateway --- B\nA ..> B : <<include>>'
+        }
+      />
+      <h2 id="reference">Reference</h2>
+      <p>
+        <a href="#diagram">Diagram component API</a> ·{" "}
+        <a href="https://github.com/ceciliomichael/softsurface-ui/blob/main/docs/DIAGRAM.md">
+          Complete native grammar on GitHub
+        </a>
+      </p>
+    </>
+  ) : null;
+}
