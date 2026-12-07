@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from "node:fs/promises";
+import {
+  mkdtemp,
+  mkdir,
+  writeFile,
+  readFile,
+  rm,
+  symlink,
+} from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, createServer } from "vite";
@@ -162,7 +169,7 @@ createRoot(document.getElementById("root")).render(<App/>);
       await evaluate(
         "Number(document.querySelector('#all-exports').dataset.count)",
       ),
-      63,
+      new Set([...imports.values()].flat()).size,
     );
     const visible = (selector) =>
       "!!document.querySelector(" + JSON.stringify(selector) + ")";
@@ -333,6 +340,7 @@ createRoot(document.getElementById("root")).render(<App/>);
       await evaluate("document.activeElement.getAttribute('aria-label')"),
       "Dialog dropdown",
     );
+    assert.equal(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "none", "Dropdown Escape focus");
     await click('button[aria-label="Dialog popover"]');
     await waitFor(
       "!!document.querySelector('[data-ss-floating]:popover-open')",
@@ -347,6 +355,7 @@ createRoot(document.getElementById("root")).render(<App/>);
     await waitFor(
       "!document.querySelector('[data-ss-floating]:popover-open') && !!document.querySelector('dialog[open]')",
     );
+    assert.equal(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "none", "Nested popover Escape focus");
     await evaluate(
       "Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Modal help').focus()",
     );
@@ -358,9 +367,16 @@ createRoot(document.getElementById("root")).render(<App/>);
       "!!document.querySelector('dialog[open] [data-ss-toast-layer]:popover-open')",
       "toast in modal",
     );
-    await click('button[aria-label="Dismiss notification"]');
+    await evaluate(
+      "document.querySelector('button[aria-label=\"Dismiss notification\"]').focus()",
+    );
+    await escape();
     await waitFor(
       "!document.querySelector('[data-ss-toast-layer]:popover-open')",
+    );
+    assert.ok(
+      await evaluate("!!document.querySelector('dialog[open]')"),
+      "Dismissing focused toast must not close the modal",
     );
     await click("#open-confirm");
     await waitFor("document.querySelectorAll('dialog[open]').length===2");
@@ -378,7 +394,7 @@ createRoot(document.getElementById("root")).render(<App/>);
     await waitFor(
       "!document.querySelector('[role=menu]') && !!document.querySelector('dialog[open]')",
     );
-    await click("#close-drawer");
+    await escape();
     await waitFor("!document.querySelector('dialog[open]')");
     await click("#protected-dropdown");
     await waitFor("!!document.querySelector('[role=listbox]:popover-open')");

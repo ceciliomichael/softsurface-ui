@@ -20,6 +20,7 @@ export const customizationTargets: Record<string, string> = {
   "time-picker": "outer time-control group",
   "number-input": "number input",
   dialog: "native dialog",
+  "command-palette": "native dialog",
   drawer: "native dialog",
   "alert-dialog": "native dialog",
   table: "table (wrapperClassName styles the scrolling wrapper)",
@@ -93,6 +94,12 @@ const openRows = [
   ["onOpenChange", "(open: boolean) => void", "optional"],
 ];
 export const additionalApi: Record<string, string[][]> = {
+  "command-palette": [
+    ...openRows,
+    ["value / defaultValue", "string", '""'],
+    ["onValueChange", "(query: string) => void", "optional"],
+    ["closeOnBackdrop", "boolean", "true"],
+  ],
   "color-picker": [
     sizeRow,
     ["value / defaultValue", "string", "#527DAD"],

@@ -197,42 +197,6 @@
   padding-bottom: 12px;
   border-bottom: 1px solid var(--ss-line);
 }
-.searchDialog {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-.searchResults {
-  max-height: min(50dvh, 420px);
-  overflow: auto;
-  display: grid;
-  gap: 4px;
-}
-.searchResults a {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
-}
-.searchResults a:hover,
-.searchResults a[data-active="true"] {
-  background: var(--ss-selected);
-}
-.searchResults a span {
-  display: grid;
-  gap: 3px;
-}
-.searchResults small,
-.searchHint {
-  font-size: 12px;
-  color: var(--ss-muted);
-}
-.searchResults svg {
-  flex: none;
-  color: var(--ss-muted);
-}
 .skip {
   position: fixed;
   top: 6px;

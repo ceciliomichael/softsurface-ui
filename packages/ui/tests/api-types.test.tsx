@@ -13,6 +13,8 @@ import {
   Card,
   Checkbox,
   Dialog,
+  CommandPalette,
+  type CommandPaletteProps,
   Drawer,
   Dropdown,
   DropdownMenu,
@@ -93,6 +95,9 @@ import {
 } from "../src";
 
 it("exports a typed props contract for every component", () => {
+  expectTypeOf<
+    ComponentProps<typeof CommandPalette>
+  >().toEqualTypeOf<CommandPaletteProps>();
   expectTypeOf<
     ComponentProps<typeof ColorPicker>
   >().toEqualTypeOf<ColorPickerProps>();

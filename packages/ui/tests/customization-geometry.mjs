@@ -89,11 +89,105 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     code: "Tab",
     windowsVirtualKeyCode: 9,
   });
+  await pause(200);
   const keyboard = await focusStyle();
   assert.ok(
-    keyboard.visible && keyboard.outline === "solid",
+    keyboard.visible && keyboard.outline === "none",
     JSON.stringify(keyboard),
   );
+  // Compare actual surface paint, not only CSS outline. The former
+  // focus-only inset shadow looked like a dark border even without outline.
+  const compareFocus = async (selector) => {
+    const style = () =>
+      evaluate(
+        `(()=>{const el=document.querySelector(${JSON.stringify(selector)}),s=getComputedStyle(el);return {shadow:s.boxShadow,outline:s.outlineStyle,border:s.border,bg:s.backgroundColor,visible:el.matches(':focus-visible')};})()`,
+      );
+    await evaluate(
+      `document.activeElement?.blur();document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:"center",behavior:"instant"})`,
+    );
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
+    await pause(200);
+    const before = await style();
+    await evaluate(
+      `document.querySelector(${JSON.stringify(selector)}).focus({preventScroll:true})`,
+    );
+    await pause(200);
+    const after = await style();
+    assert.equal(after.visible, true, selector + " keyboard focus");
+    assert.equal(after.outline, "none", selector + " outline");
+    assert.equal(
+      after.shadow,
+      before.shadow,
+      selector + " original elevation must remain",
+    );
+    assert.equal(
+      after.border,
+      before.border,
+      selector + " original border must remain",
+    );
+    return { before, after };
+  };
+  for (const theme of ["light", "dark"]) {
+    await evaluate(
+      "document.documentElement.dataset.theme=" + JSON.stringify(theme),
+    );
+    await compareFocus(root + " button");
+    await compareFocus(root + " button[aria-label='Sample environment']");
+    await compareFocus(root + " [role=tab]");
+    // A focusable Card must retain its real elevation and border as well.
+    await evaluate(
+      "document.querySelector('[data-radius-preview] > div').tabIndex=0",
+    );
+    await compareFocus(root + " > div");
+    for (const selector of [
+      root + " button",
+      root + " [role=tab]",
+      root + " button[aria-label='Sample environment']",
+      root + " input[type=checkbox]",
+      root + " textarea",
+    ]) {
+      await evaluate(
+        `document.querySelector(${JSON.stringify(selector)}).focus()`,
+      );
+      await send("Input.dispatchKeyEvent", { type: "keyDown", ...shift });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", ...shift });
+      const style = await focusStyle();
+      assert.equal(style.outline, "none", theme + " keyboard " + selector);
+    }
+    await evaluate(
+      "document.querySelector('[data-radius-preview] button').focus()",
+    );
+    await send("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      key: " ",
+      code: "Space",
+      windowsVirtualKeyCode: 32,
+    });
+    await send("Input.dispatchKeyEvent", {
+      type: "keyUp",
+      key: " ",
+      code: "Space",
+      windowsVirtualKeyCode: 32,
+    });
+    assert.equal(
+      (await focusStyle()).outline,
+      "none",
+      theme + " Space activation",
+    );
+  }
+  await send("Emulation.setEmulatedMedia", {
+    features: [{ name: "forced-colors", value: "active" }],
+  });
+  await evaluate(
+    "document.querySelector('[data-radius-preview] button').focus()",
+  );
+  assert.equal(
+    (await focusStyle()).outline,
+    "solid",
+    "High contrast keyboard indicator",
+  );
+  await send("Emulation.setEmulatedMedia", { features: [] });
+  await evaluate("document.documentElement.dataset.theme='light'");
   const strokes = () =>
     evaluate(`(()=>{
     const root=document.querySelector('[data-radius-preview]');
@@ -352,6 +446,76 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     assert.ok(
       offsets.every((row) => Math.abs(row.offset) <= 1.5),
       JSON.stringify({ font, offsets }),
+    );
+  }
+  // Reproduce the real documentation preview, not a synthetic focusable Card.
+  // A focus-only paint on the enclosing tab panel used to obscure the corners.
+  await evaluate(
+    "document.documentElement.style.removeProperty('--ss-font');location.hash='alert-dialog'",
+  );
+  await waitFor(
+    "document.querySelector('main h1')?.textContent==='Alert Dialog' && !!document.querySelector('.preview button')",
+  );
+  for (const theme of ["light", "dark"]) {
+    await evaluate(
+      "document.documentElement.dataset.theme=" +
+        JSON.stringify(theme) +
+        ";document.activeElement?.blur();document.querySelector('.preview').scrollIntoView({block:'center',behavior:'instant'})",
+    );
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
+    await pause(250);
+    const surface = () =>
+      evaluate(
+        `(()=>{const p=document.querySelector('.preview'),panel=p.closest('[role=tabpanel]'),outer=panel.parentElement.parentElement,s=getComputedStyle(outer),r=p.getBoundingClientRect();return {shadow:s.boxShadow,border:s.border,panelBackground:getComputedStyle(panel).backgroundColor,corners:[{x:r.left+scrollX-10,y:r.bottom+scrollY-30,width:40,height:40,scale:1},{x:r.right+scrollX-30,y:r.bottom+scrollY-30,width:40,height:40,scale:1}],position:{x:r.right-50,y:r.bottom-50}}})()`,
+      );
+    const before = await surface();
+    // Capture sequentially: captureBeyondViewport can temporarily change the
+    // capture viewport, so concurrent CDP requests can race each other.
+    const capture = async () => {
+      const images = [];
+      for (const clip of before.corners) {
+        const result = await send("Page.captureScreenshot", {
+          format: "png",
+          clip,
+          captureBeyondViewport: true,
+        });
+        images.push(result.data);
+      }
+      return images;
+    };
+    const original = await capture();
+    for (const type of ["mousePressed", "mouseReleased"])
+      await send("Input.dispatchMouseEvent", {
+        type,
+        ...before.position,
+        button: "left",
+        clickCount: 1,
+      });
+    for (const type of ["keyDown", "keyUp"])
+      await send("Input.dispatchKeyEvent", {
+        type,
+        key: "Escape",
+        code: "Escape",
+        windowsVirtualKeyCode: 27,
+      });
+    await pause(250);
+    assert.ok(
+      await evaluate(
+        "document.activeElement.matches('[role=tabpanel]:focus-visible')",
+      ),
+      theme + " reproduction must actually focus the tab panel",
+    );
+    const after = await surface();
+    assert.deepEqual(
+      after,
+      before,
+      theme + " panel focus must preserve the original surface",
+    );
+    assert.deepEqual(
+      await capture(),
+      original,
+      theme +
+        " both painted rounded corners must remain pixel-identical after Escape",
     );
   }
   console.log(

@@ -234,6 +234,22 @@ describe("navigation and overlays", () => {
     expect(screen.queryByText("Project detail")).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });
+  it("dismisses a menu from its trigger on Escape without invoking an action", async () => {
+    const select = vi.fn();
+    render(
+      <DropdownMenu
+        label="Actions"
+        items={[{ id: "edit", label: "Edit", onSelect: select }]}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "Actions" });
+    await userEvent.click(trigger);
+    trigger.focus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expect(select).not.toHaveBeenCalled();
+  });
   it("supports controlled popover visibility, placement and outside dismissal", async () => {
     const change = vi.fn();
     function Example() {

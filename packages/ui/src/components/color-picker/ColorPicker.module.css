@@ -133,7 +133,12 @@ button.swatch[aria-pressed="true"] {
   cursor: not-allowed;
   opacity: 0.55;
 }
-.panel :focus-visible {
-  outline: 2px solid var(--ss-focus);
-  outline-offset: 2px;
+.panel input[type="range"]:focus-visible {
+  accent-color: var(--ss-muted);
+}
+button.swatch:focus-visible {
+  outline: none;
+}
+button.swatch:focus-visible > span {
+  opacity: 0.75;
 }

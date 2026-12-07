@@ -22,6 +22,7 @@ import {
   Card,
   Checkbox,
   Dialog,
+  CommandPalette,
   Drawer,
   Dropdown,
   DropdownMenu,
@@ -79,7 +80,7 @@ const questions = [
 ];
 
 describe("shared component API", () => {
-  it("forwards className, style, id, data attributes and refs on all 44 documented targets", () => {
+  it("forwards className, style, id, data attributes and refs on all 45 documented targets", () => {
     const nodes = new Map<string, HTMLElement>();
     function attributes(id: string) {
       return {
@@ -116,6 +117,7 @@ describe("shared component API", () => {
         <Card {...attributes("card")}>Card</Card>
         <Checkbox {...attributes("checkbox")} label="Checkbox" />
         <Dialog {...attributes("dialog")} title="Dialog" />
+        <CommandPalette {...attributes("command-palette")} items={[]} />
         <Drawer {...attributes("drawer")} title="Drawer" />
         <Dropdown
           {...attributes("dropdown")}
@@ -184,7 +186,7 @@ describe("shared component API", () => {
         </Tooltip>
       </>,
     );
-    expect(nodes.size).toBe(44);
+    expect(nodes.size).toBe(45);
     for (const [id, node] of nodes) {
       expect(node).toBe(screen.getByTestId(id));
       expect(node.id).toBe(id);
@@ -194,6 +196,7 @@ describe("shared component API", () => {
     expect(screen.getByTestId("input").tagName).toBe("INPUT");
     expect(screen.getByTestId("table").tagName).toBe("TABLE");
     expect(screen.getByTestId("switch").tagName).toBe("BUTTON");
+    expect(screen.getByTestId("command-palette").tagName).toBe("DIALOG");
     unmount();
     expect(nodes.size).toBe(0);
   });

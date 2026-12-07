@@ -84,8 +84,10 @@
 }
 
 .track:focus-visible .surface {
-  stroke: var(--ss-focus);
-  stroke-width: 1px;
+  fill: color-mix(in srgb, var(--ss-switch-off-track), var(--ss-text) 20%);
+}
+.track[aria-checked="true"]:focus-visible .surface {
+  fill: var(--ss-switch-on-hover);
 }
 
 .track:disabled {

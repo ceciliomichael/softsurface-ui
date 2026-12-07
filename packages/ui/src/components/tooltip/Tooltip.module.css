@@ -6,8 +6,7 @@
   display: inline-flex;
 }
 .anchor:focus-visible {
-  outline: 2px solid var(--ss-focus);
-  outline-offset: 2px;
+  background: var(--ss-focus-surface);
 }
 .tip {
   composes: layer from "../../styles/floating.module.css";

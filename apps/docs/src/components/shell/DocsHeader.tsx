@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import { IconButton, Button, Popover } from "../../../../../packages/ui/src";
 import {
   LuLayers,
@@ -27,6 +28,10 @@ export function DocsHeader({
   onMenu: () => void;
 }) {
   const destination = destinationFor(page);
+  const [shortcut, setShortcut] = useState("Ctrl K");
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/i.test(navigator.platform)) setShortcut("⌘ K");
+  }, []);
   return (
     <header className={s.header}>
       <div className={s.brand}>
@@ -63,7 +68,7 @@ export function DocsHeader({
           leadingIcon={<LuSearch />}
           onClick={onSearch}
         >
-          Search <kbd>Ctrl K</kbd>
+          Search <kbd>{shortcut}</kbd>
         </Button>
         <IconButton
           className={s.mobileSearch}

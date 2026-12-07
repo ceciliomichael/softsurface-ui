@@ -89,8 +89,13 @@
   box-shadow: var(--ss-field-hover-shadow);
 }
 .group input:focus-visible {
-  outline: 2px solid var(--ss-focus);
-  outline-offset: 4px;
+  box-shadow: none;
+}
+.group input:focus-visible::-webkit-slider-thumb {
+  background: var(--ss-muted);
+}
+.group input:focus-visible::-moz-range-thumb {
+  background: var(--ss-muted);
 }
 .group input:disabled {
   opacity: 0.45;

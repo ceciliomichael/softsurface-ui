@@ -24,12 +24,14 @@
 }
 .outline.outline.outline:focus-visible,
 .ghost.ghost.ghost:focus-visible {
-  outline: 1px solid var(--ss-focus);
-  outline-offset: 1px;
+  outline: none;
+  background: var(--ss-focus-surface);
 }
 .outline.outline.outline:is(input, textarea):focus,
 .ghost.ghost.ghost:is(input, textarea):focus {
   outline: none;
+  background: var(--ss-field-focus);
+  box-shadow: var(--ss-field-hover-shadow);
 }
 .outline.outline.outline[aria-invalid="true"],
 .ghost.ghost.ghost[aria-invalid="true"] {

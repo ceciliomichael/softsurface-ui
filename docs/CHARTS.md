@@ -1,6 +1,6 @@
 # Charts
 
-Charts are separate from diagrams in the component catalog and playground. All 15 chart components use the same native React/SVG viewer, including source display, zoom, pan, expanded view and PNG copy. No chart engine dependency is required.
+Charts are separate from diagrams in the component catalog and playground. All 15 chart components use the same native React/SVG viewer, including source display, cursor-centered Ctrl+scroll zoom, unrestricted mouse/touch/keyboard/wheel panning in a fixed camera viewport, fullscreen expansion and PNG copy. Panning never enlarges the viewport or its scrollable area. Expansion starts centered and fitted, has a stationary toolbar, and preserves the independent inline view on close. No chart engine dependency is required.
 
 Install the desired component:
 

@@ -19,8 +19,10 @@
 }
 .imageButton:focus-visible,
 .action:focus-visible {
-  outline: 2px solid var(--ss-focus);
-  outline-offset: 2px;
+  background: var(--ss-focus-surface);
+}
+.imageButton:focus-visible .image {
+  opacity: 0.8;
 }
 .figure {
   margin: 0;

@@ -82,5 +82,11 @@ describe("interactive controls", () => {
     await userEvent.keyboard("{Escape}");
     expect(change).not.toHaveBeenCalled();
     expect(screen.queryByRole("listbox")).toBeNull();
+    const trigger = screen.getByRole("button", { name: "Environment" });
+    await userEvent.click(trigger);
+    trigger.focus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 });

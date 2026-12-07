@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "../card/Card";
 import { Dialog } from "../dialog/Dialog";
 import { Alert } from "../alert/Alert";
@@ -12,7 +12,8 @@ import { validateData } from "./parser/validation";
 import { createTextMetrics } from "./layout/textMetrics";
 import { layoutGraph } from "./layout/graphLayout";
 import { layoutSequence } from "./layout/sequenceLayout";
-import { DiagramCanvas, diagramDimensions } from "./DiagramCanvas";
+import { DiagramViewport } from "./viewer/DiagramViewport";
+import type { ZoomMode } from "./viewer/viewportGeometry";
 import { DiagramToolbar } from "./DiagramToolbar";
 import { copyDiagramImage } from "./utilities/exportSvg";
 import type { DiagramData, DiagramLayout, DiagramTextMetrics } from "./types";
@@ -88,256 +89,6 @@ function useMetrics(root: React.RefObject<HTMLDivElement | null>) {
     [font],
   );
 }
-type ZoomMode = "auto" | "fit" | number;
-function DiagramViewport({
-  data,
-  layout,
-  metrics,
-  title,
-  zoom,
-  onZoomChange,
-  onResolvedZoom,
-  resetKey,
-  svgRef,
-}: {
-  data: DiagramData;
-  layout?: DiagramLayout;
-  metrics: DiagramTextMetrics;
-  title: string;
-  zoom: ZoomMode;
-  onZoomChange: (zoom: number) => void;
-  onResolvedZoom: (zoom: number) => void;
-  resetKey: number;
-  svgRef: React.RefObject<SVGSVGElement | null>;
-}) {
-  const viewport = useRef<HTMLDivElement>(null);
-  const wheelAnchor = useRef<{
-    x: number;
-    y: number;
-    clientX: number;
-    clientY: number;
-    nextScale: number;
-  } | null>(null);
-  const [viewportSize, setViewportSize] = useState({ width: 0, maxHeight: 0 });
-  const hovering = useRef(false);
-  const [spaceHeld, setSpaceHeld] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const drag = useRef<{
-    x: number;
-    y: number;
-    left: number;
-    top: number;
-  } | null>(null);
-  useEffect(() => {
-    const element = viewport.current;
-    if (!element) return;
-    const sync = () => {
-      const width = element.clientWidth;
-      const style = getComputedStyle(element);
-      // A growing, zero-basis viewport receives its height from the parent
-      // panel rather than its content or the standalone max-height limit.
-      const fillsPanel =
-        Number.parseFloat(style.flexGrow) > 0 &&
-        Number.parseFloat(style.flexBasis) === 0;
-      const maxHeight = fillsPanel
-        ? element.clientHeight
-        : Number.parseFloat(style.maxHeight) || 0;
-      setViewportSize((previous) =>
-        previous.width === width && previous.maxHeight === maxHeight
-          ? previous
-          : { width, maxHeight },
-      );
-    };
-    sync();
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? undefined
-        : new ResizeObserver(sync);
-    observer?.observe(element);
-    window.addEventListener("resize", sync);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", sync);
-    };
-  }, []);
-  useEffect(() => {
-    const element = viewport.current;
-    if (!element) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.code !== "Space" ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.metaKey
-      )
-        return;
-      if (!hovering.current && !element.contains(document.activeElement))
-        return;
-      const target = event.target;
-      if (
-        target instanceof Element &&
-        target.closest(
-          "input, textarea, select, button, a[href], [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='button']",
-        )
-      )
-        return;
-      // Only capture Space when the canvas is the active interaction surface.
-      if (event.defaultPrevented) return;
-      event.preventDefault();
-      setSpaceHeld(true);
-    };
-    const release = (event: KeyboardEvent) => {
-      if (event.code === "Space") setSpaceHeld(false);
-    };
-    const cancel = () => {
-      setSpaceHeld(false);
-      setDragging(false);
-      drag.current = null;
-    };
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", release);
-    window.addEventListener("blur", cancel);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", release);
-      window.removeEventListener("blur", cancel);
-    };
-  }, []);
-  useEffect(() => {
-    if (viewport.current) {
-      viewport.current.scrollLeft = 0;
-      viewport.current.scrollTop = 0;
-    }
-  }, [resetKey]);
-  const size = diagramDimensions(data, layout, metrics);
-  const widthRatio = viewportSize.width ? viewportSize.width / size.width : 1;
-  const heightRatio = viewportSize.maxHeight
-    ? viewportSize.maxHeight / size.height
-    : 1;
-  let scale: number;
-  if (zoom === "fit") scale = Math.min(1, widthRatio, heightRatio);
-  else if (zoom === "auto")
-    scale = data.kind === "gantt" ? 1 : Math.min(1, Math.max(0.85, widthRatio));
-  else scale = zoom;
-  useEffect(() => onResolvedZoom(scale), [scale, onResolvedZoom]);
-  // A non-passive listener is needed to cancel browser zoom. Keep it local
-  // to this viewport so ordinary page scrolling and zoom remain available.
-  useEffect(() => {
-    const element = viewport.current;
-    if (!element) return;
-    const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey) return;
-      event.preventDefault();
-      if (!event.deltaY || !svgRef.current) return;
-      const current = wheelAnchor.current?.nextScale ?? scale;
-      if (event.deltaY > 0 && current <= 0.25) return;
-      const delta =
-        event.deltaY *
-        (event.deltaMode === 1
-          ? 16
-          : event.deltaMode === 2
-            ? element.clientHeight
-            : 1);
-      const nextScale = Math.min(
-        3,
-        Math.max(0.25, current * Math.exp(-delta * 0.002)),
-      );
-      if (current === nextScale) return;
-      const rect = svgRef.current.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      wheelAnchor.current = {
-        x: (event.clientX - rect.left) / rect.width,
-        y: (event.clientY - rect.top) / rect.height,
-        clientX: event.clientX,
-        clientY: event.clientY,
-        nextScale,
-      };
-      onZoomChange(nextScale);
-    };
-    element.addEventListener("wheel", onWheel, { passive: false });
-    return () => element.removeEventListener("wheel", onWheel);
-  }, [scale, onZoomChange, svgRef]);
-  useLayoutEffect(() => {
-    const anchor = wheelAnchor.current;
-    const element = viewport.current;
-    const svg = svgRef.current;
-    if (!anchor || !element || !svg) return;
-    wheelAnchor.current = null;
-    const rect = svg.getBoundingClientRect();
-    element.scrollLeft += rect.left + anchor.x * rect.width - anchor.clientX;
-    element.scrollTop += rect.top + anchor.y * rect.height - anchor.clientY;
-  }, [scale, svgRef]);
-  return (
-    <div
-      ref={viewport}
-      className={s.viewport}
-      tabIndex={0}
-      aria-label="Diagram canvas; scroll to pan"
-      aria-description="Hold Control and scroll to zoom. Hold Space and drag to pan."
-      data-space-held={spaceHeld || undefined}
-      data-dragging={dragging || undefined}
-      onPointerEnter={() => {
-        hovering.current = true;
-      }}
-      onPointerLeave={() => {
-        hovering.current = false;
-        if (!drag.current) setSpaceHeld(false);
-      }}
-      onPointerDown={(event) => {
-        if (
-          event.button !== 0 ||
-          event.pointerType !== "mouse" ||
-          !viewport.current
-        )
-          return;
-        const element = viewport.current;
-        element.focus({ preventScroll: true });
-        if (
-          element.scrollWidth <= element.clientWidth &&
-          element.scrollHeight <= element.clientHeight
-        )
-          return;
-        drag.current = {
-          x: event.clientX,
-          y: event.clientY,
-          left: element.scrollLeft,
-          top: element.scrollTop,
-        };
-        event.preventDefault();
-        setDragging(true);
-        element.setPointerCapture(event.pointerId);
-      }}
-      onPointerMove={(event) => {
-        const start = drag.current,
-          element = viewport.current;
-        if (!start || !element) return;
-        element.scrollLeft = start.left + start.x - event.clientX;
-        element.scrollTop = start.top + start.y - event.clientY;
-      }}
-      onPointerUp={() => {
-        drag.current = null;
-        setDragging(false);
-      }}
-      onPointerCancel={() => {
-        drag.current = null;
-        setDragging(false);
-      }}
-      onLostPointerCapture={() => {
-        drag.current = null;
-        setDragging(false);
-      }}
-    >
-      <DiagramCanvas
-        ref={svgRef}
-        data={data}
-        layout={layout}
-        metrics={metrics}
-        title={title}
-        style={{ width: size.width * scale, height: "auto", maxWidth: "none" }}
-      />
-    </div>
-  );
-}
 export interface DiagramSourceProps
   extends Omit<ElementProps<"div">, "children"> {
   source: string;
@@ -392,6 +143,9 @@ export function Diagram({
   const [zoom, setZoom] = useState<ZoomMode>("auto");
   const [resolvedZoom, setResolvedZoom] = useState(1);
   const [resetKey, setResetKey] = useState(0);
+  const [expandedZoom, setExpandedZoom] = useState<ZoomMode>("fit");
+  const [expandedResolvedZoom, setExpandedResolvedZoom] = useState(1);
+  const [expandedResetKey, setExpandedResetKey] = useState(0);
   const metrics = useMetrics(root);
   const result = useMemo(() => {
     try {
@@ -460,8 +214,8 @@ export function Diagram({
           2,
         )
       : JSON.stringify(data, null, 2));
-  async function copyImage() {
-    const element = expanded ? expandedSvg.current : svg.current;
+  async function copyImage(isExpanded: boolean) {
+    const element = isExpanded ? expandedSvg.current : svg.current;
     if (!element) throw new Error("Diagram unavailable.");
     await copyDiagramImage(element);
   }
@@ -478,33 +232,40 @@ export function Diagram({
         layout={result.layout}
         metrics={metrics}
         title={effectiveTitle}
-        zoom={zoom}
-        onZoomChange={setZoom}
-        onResolvedZoom={setResolvedZoom}
-        resetKey={resetKey}
+        zoom={isExpanded ? expandedZoom : zoom}
+        onZoomChange={isExpanded ? setExpandedZoom : setZoom}
+        onResolvedZoom={isExpanded ? setExpandedResolvedZoom : setResolvedZoom}
+        resetKey={isExpanded ? expandedResetKey : resetKey}
         svgRef={isExpanded ? expandedSvg : svg}
+        active={isExpanded ? expanded : !expanded && !sourceView}
+        hidden={!isExpanded && sourceView}
       />
     );
   }
   function toolbar(isExpanded = false) {
+    const changeZoom = isExpanded ? setExpandedZoom : setZoom;
+    const recenter = isExpanded ? setExpandedResetKey : setResetKey;
     return (
       <DiagramToolbar
-        zoom={resolvedZoom}
-        onZoomChange={setZoom}
+        zoom={isExpanded ? expandedResolvedZoom : resolvedZoom}
+        onZoomChange={changeZoom}
         onFit={() => {
-          setZoom("fit");
-          setResetKey((value) => value + 1);
+          changeZoom("fit");
+          recenter((value) => value + 1);
         }}
         onReset={() => {
-          setZoom("auto");
-          setResetKey((value) => value + 1);
+          changeZoom(isExpanded ? "fit" : "auto");
+          recenter((value) => value + 1);
         }}
-        onExport={copyImage}
+        onExport={() => copyImage(isExpanded)}
         onExpand={
           isExpanded
             ? undefined
             : () => {
                 setSourceView(false);
+                setExpandedZoom("fit");
+                setExpandedResolvedZoom(1);
+                setExpandedResetKey((value) => value + 1);
                 setExpanded(true);
               }
         }
@@ -524,16 +285,12 @@ export function Diagram({
         <strong>{effectiveTitle}</strong>
         {toolbar()}
       </div>
-      {sourceView ? (
-        <DiagramSource source={sourceText} />
-      ) : expanded ? (
-        <div className={s.placeholder} />
-      ) : (
-        viewer()
-      )}
+      {sourceView && <DiagramSource source={sourceText} />}
+      {(result.model || !sourceView) && viewer()}
       <Dialog
         title={effectiveTitle}
-        size="xl"
+        size="full"
+        className={s.expandedDialog}
         open={expanded}
         onOpenChange={setExpanded}
       >

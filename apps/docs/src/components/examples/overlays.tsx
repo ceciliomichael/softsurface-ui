@@ -7,8 +7,59 @@ import {
   Button,
   Input,
   FormField,
+  CommandPalette,
 } from "../../../../../packages/ui/src";
+import { LuFolderPlus, LuSettings, LuSearch } from "react-icons/lu";
 import type { ComponentExample } from "./types";
+function CommandPalettePreview() {
+  const [open, setOpen] = useState(false);
+  const [action, setAction] = useState("");
+  return (
+    <div className="example-stack">
+      <Button onClick={() => setOpen(true)}>Open command palette</Button>
+      <CommandPalette
+        open={open}
+        onOpenChange={setOpen}
+        items={[
+          {
+            id: "new",
+            label: "Create project",
+            description: "Start a new workspace",
+            group: "Actions",
+            icon: <LuFolderPlus />,
+            keywords: ["new", "workspace"],
+            shortcut: ["Ctrl", "N"],
+            onSelect: () => setAction("Create project selected"),
+          },
+          {
+            id: "find",
+            label: "Find files",
+            group: "Actions",
+            icon: <LuSearch />,
+            shortcut: ["Ctrl", "P"],
+            onSelect: () => setAction("Find files selected"),
+          },
+          {
+            id: "settings",
+            label: "Settings",
+            group: "Preferences",
+            icon: <LuSettings />,
+            keywords: ["preferences", "theme"],
+            onSelect: () => setAction("Settings selected"),
+          },
+          {
+            id: "disabled",
+            label: "Archived project",
+            group: "Preferences",
+            disabled: true,
+            onSelect: () => {},
+          },
+        ]}
+      />
+      {action && <p role="status">{action}</p>}
+    </div>
+  );
+}
 function PopoverPreview() {
   const [open, setOpen] = useState(false);
   return (
@@ -85,6 +136,26 @@ function ConfirmPreview() {
   );
 }
 export const overlayExamples: ComponentExample[] = [
+  {
+    id: "command-palette",
+    name: "Command Palette",
+    group: "Overlays",
+    description:
+      "Search and execute grouped commands with ranked fuzzy matching, icons, keyboard navigation and a responsive modal. Global opening shortcuts are opt-in.",
+    code: '<CommandPalette open={open} onOpenChange={setOpen} shortcut="mod+k" items={[\n  { id: "new", label: "Create project", group: "Actions", keywords: ["new", "workspace"], icon: <LuFolderPlus />, shortcut: ["Ctrl", "N"], onSelect: () => setAction("Create project") },\n  { id: "settings", label: "Settings", group: "Preferences", icon: <LuSettings />, onSelect: () => setAction("Settings") },\n]} />\n<p role="status">{action}</p>',
+    api: [
+      ["items", "readonly CommandItem[]", "required"],
+      ["title / searchLabel", "string", "Command palette / Search commands"],
+      ["placeholder", "string", "Type a command or search…"],
+      ["shortcut", "string (e.g. mod+k)", "optional"],
+      ["filter", "fuzzy | substring | external", "fuzzy"],
+      ["loading", "boolean", "false"],
+      ["emptyContent", "ReactNode", "No commands found."],
+      ["showFooter / closeOnSelect", "boolean", "true"],
+      ["size", "sm | md | lg", "lg"],
+    ],
+    Preview: CommandPalettePreview,
+  },
   {
     id: "popover",
     name: "Popover",

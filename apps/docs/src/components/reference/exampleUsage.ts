@@ -31,6 +31,15 @@ export function makeUsage(
 ) {
   let code = item.code;
   let setup = "";
+  if (item.id === "command-palette") {
+    setup =
+      '  const [open, setOpen] = useState(false);\n  const [action, setAction] = useState("");\n';
+    if (code.includes("value={query}"))
+      setup += '  const [query, setQuery] = useState("");\n';
+    code =
+      "<Button onClick={() => setOpen(true)}>Open command palette</Button>\n" +
+      code;
+  }
   if (item.id === "color-picker" && code.includes("value={color}")) {
     setup = '  const [color, setColor] = useState("#527DAD");\n';
   }

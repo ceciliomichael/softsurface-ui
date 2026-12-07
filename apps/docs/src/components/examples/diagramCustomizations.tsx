@@ -32,6 +32,6 @@ export const diagramCustomizations: CustomizationExamples = {
       ["data", "DiagramData", "structured model"],
       ["showSource", "boolean", "true"],
     ],
-    note: "The source and structured data APIs use the same native renderer. Semantic shapes and all label typography inherit SoftSurfaceUI tokens.",
+    note: "Both input APIs use the same native renderer. Expand to a fitted fullscreen viewer, drag or use arrow keys to explore, and use Fit or Reset to recenter. Closing restores the independent inline view. Semantic shapes and typography inherit SoftSurfaceUI tokens.",
   },
 };

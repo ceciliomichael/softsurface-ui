@@ -1,4 +1,6 @@
 .button {
+  --button-shadow: 0 0 0 0 transparent;
+  --button-background: transparent;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -12,6 +14,8 @@
   color: var(--ss-text);
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: var(--button-shadow);
+  background: var(--button-background);
   transition:
     background var(--ss-motion),
     box-shadow var(--ss-motion);
@@ -29,38 +33,35 @@
   min-height: 44px;
 }
 .primary {
-  background: var(--ss-text);
+  --button-background: var(--ss-text);
   color: var(--ss-bg);
-  box-shadow: var(--ss-field-shadow);
+  --button-shadow: var(--ss-field-shadow);
 }
 .primary:hover:not(:disabled) {
-  background: var(--ss-muted);
+  --button-background: var(--ss-muted);
 }
 .secondary {
-  background: var(--ss-panel);
-  box-shadow: var(--ss-field-shadow);
+  --button-background: var(--ss-panel);
+  --button-shadow: var(--ss-field-shadow);
 }
 .secondary:hover:not(:disabled) {
-  background: var(--ss-hover);
-  box-shadow: var(--ss-hover-shadow);
+  --button-background: var(--ss-hover);
+  --button-shadow: var(--ss-hover-shadow);
 }
 .ghost {
-  background: transparent;
   color: var(--ss-muted);
 }
 .ghost:hover:not(:disabled) {
-  background: var(--ss-hover);
+  --button-background: var(--ss-hover);
   color: var(--ss-text);
 }
 .outline {
-  background: transparent;
   border-color: var(--ss-line);
 }
 .outline:hover:not(:disabled) {
-  background: var(--ss-hover);
+  --button-background: var(--ss-hover);
 }
 .link {
-  background: transparent;
   color: var(--ss-text);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -69,16 +70,17 @@
   color: var(--ss-muted);
 }
 .destructive {
-  background: var(--ss-red-bg);
+  --button-background: var(--ss-red-bg);
   color: var(--ss-red);
-  box-shadow: var(--ss-field-shadow);
+  --button-shadow: var(--ss-field-shadow);
 }
 .destructive:hover:not(:disabled) {
-  box-shadow: var(--ss-hover-shadow);
+  --button-shadow: var(--ss-hover-shadow);
 }
 .button:focus-visible {
-  outline: 2px solid var(--ss-focus);
-  outline-offset: 2px;
+  outline: none;
+  background: color-mix(in srgb, var(--button-background), currentColor 10%);
+  box-shadow: var(--button-shadow);
 }
 .button:disabled {
   opacity: 0.45;

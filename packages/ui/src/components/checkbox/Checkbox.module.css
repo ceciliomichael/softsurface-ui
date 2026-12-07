@@ -66,8 +66,14 @@
   background: var(--ss-muted);
 }
 .control input:focus-visible + .surface {
-  outline: 2px solid var(--ss-focus);
-  outline-offset: 3px;
+  background: var(--ss-focus-surface);
+}
+.control input:checked:focus-visible + .surface {
+  background: var(--ss-muted);
+}
+.label:has(input:focus-visible) .text {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .label:has(input:disabled) {
   opacity: 0.45;

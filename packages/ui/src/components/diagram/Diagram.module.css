@@ -44,11 +44,45 @@
   min-width: 0;
   max-width: 100%;
   max-height: 640px;
-  overflow: auto;
-  overscroll-behavior: contain;
+  position: relative;
+  overflow: clip;
+  touch-action: none;
+  direction: ltr;
   cursor: grab;
   border-radius: var(--ss-control-radius);
   background: var(--ss-panel);
+}
+.viewport[hidden] {
+  display: none;
+}
+.viewport:focus,
+.viewport :focus {
+  outline: none;
+}
+@media (forced-colors: active) {
+  .viewport:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  contain: strict;
+  background: inherit;
+  --ss-diagram-pan-x: 0px;
+  --ss-diagram-pan-y: 0px;
+}
+.stage > .canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(
+    calc(-50% + var(--ss-diagram-pan-x)),
+    calc(-50% + var(--ss-diagram-pan-y))
+  );
+  margin: 0;
 }
 .viewport[data-space-held] {
   cursor: grab;
@@ -57,9 +91,10 @@
   cursor: grabbing;
   user-select: none;
 }
-.viewport:focus-visible {
-  outline: 2px solid var(--ss-focus);
-  outline-offset: -2px;
+.diagram:has(> .viewport:focus-visible) > .header .zoomValue,
+.expanded:has(> .viewport:focus-visible) > .toolbar .zoomValue {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .canvas {
   display: block;
@@ -256,16 +291,52 @@
   stroke: var(--ss-panel);
   stroke-width: 1.5;
 }
-.placeholder {
-  min-height: 120px;
+.expandedDialog.expandedDialog {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  --ss-dialog-offset: none;
+}
+.expandedDialog > div {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.expandedDialog > div > header {
+  flex: none;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ss-line);
+}
+.expandedDialog > div > header + div {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
 }
 .expanded {
-  display: grid;
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
   min-width: 0;
+  min-height: 0;
+}
+.expanded > .toolbar {
+  flex: none;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--ss-line);
 }
 .expanded .viewport {
-  max-height: 65vh;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  border-radius: 0;
 }
 .source {
   min-width: 0;

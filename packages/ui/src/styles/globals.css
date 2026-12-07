@@ -15,14 +15,23 @@
 :where(button, input, select, textarea) {
   font: inherit;
 }
-/* Focusable native elements (including scroll containers) must not fall back
-   to a browser-specific black outline. Keep a themed keyboard indicator. */
-:where(:focus:not(:focus-visible)) {
+/* Never introduce a focus-only outline or shadow. Use surface feedback
+   instead; keep the existing elevation and geometry intact. */
+:where(:focus) {
   outline: none;
 }
-:where(:focus-visible) {
-  outline: var(--ss-stroke-width, 1.5px) solid var(--ss-focus);
-  outline-offset: 2px;
+:where(
+    button:focus-visible,
+    select:focus-visible,
+    summary:focus-visible,
+    [role="button"]:focus-visible
+  ) {
+  background-color: var(--ss-focus-surface);
+}
+:where(a:focus-visible) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
 }
 ::selection {
   background: var(--ss-selected);
@@ -73,8 +82,9 @@
   }
 }
 @media (forced-colors: active) {
-  :where(:focus-visible) {
-    outline: 2px solid Highlight;
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: -2px !important;
   }
   :where(*) {
     scrollbar-width: auto;

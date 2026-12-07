@@ -39,6 +39,7 @@ export function Toast({
   icon,
   className,
   ref,
+  onKeyDown,
   ...props
 }: ToastProps) {
   const [open, setOpen] = useControllableState(
@@ -87,6 +88,14 @@ export function Toast({
       className={cx(s.region, className)}
       aria-live={props["aria-live"] ?? "polite"}
       aria-atomic="true"
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (!event.defaultPrevented && open && event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen(false);
+        }
+      }}
     >
       {open && (
         <div className={s.toast} data-tone={tone} data-variant={variant}>

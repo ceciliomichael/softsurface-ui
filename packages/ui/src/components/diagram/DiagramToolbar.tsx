@@ -86,7 +86,7 @@ export function DiagramToolbar({
           </svg>
         </IconButton>
       </Tooltip>
-      <Tooltip content="Fit to view">
+      <Tooltip content="Fit and center diagram">
         <IconButton
           label="Fit to view"
           size="sm"
@@ -106,7 +106,7 @@ export function DiagramToolbar({
         </IconButton>
       </Tooltip>
       {onReset && (
-        <Tooltip content="Reset zoom">
+        <Tooltip content="Reset zoom and center diagram">
           <IconButton
             label="Reset zoom"
             size="sm"

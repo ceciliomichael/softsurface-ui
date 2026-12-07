@@ -76,9 +76,7 @@
   overflow-wrap: anywhere;
 }
 .link:focus-visible {
-  outline: 2px solid var(--ss-focus);
-  outline-offset: 2px;
-  border-radius: var(--ss-inline-radius, 3px);
+  text-decoration-thickness: 2px;
 }
 .inline[data-kind="mark"] {
   background: var(--ss-amber-bg);

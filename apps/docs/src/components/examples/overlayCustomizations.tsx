@@ -8,6 +8,7 @@ import {
   Popover,
   Tooltip,
   Select,
+  CommandPalette,
   type DialogProps,
   type DrawerProps,
 } from "../../../../../packages/ui/src";
@@ -135,6 +136,43 @@ function TooltipVariants() {
   );
 }
 export const overlayCustomizations: CustomizationExamples = {
+  "command-palette": {
+    api: [
+      ["value / defaultValue", "string", '""'],
+      ["onValueChange", "(query: string) => void", "optional"],
+    ],
+    code: '<CommandPalette open={open} onOpenChange={setOpen} value={query} onValueChange={setQuery} filter="substring" size="sm" closeOnSelect={false} emptyContent="No matching actions." items={[{ id: "theme", label: "Toggle theme", keywords: ["dark", "light"], onSelect: () => setAction("Theme selected") }]} />\n<p role="status">{action}</p>',
+    Preview: () => {
+      const [open, setOpen] = useState(false);
+      const [query, setQuery] = useState("");
+      const [action, setAction] = useState("");
+      return (
+        <div className="example-stack">
+          <Button onClick={() => setOpen(true)}>Open compact palette</Button>
+          <CommandPalette
+            open={open}
+            onOpenChange={setOpen}
+            value={query}
+            onValueChange={setQuery}
+            filter="substring"
+            size="sm"
+            closeOnSelect={false}
+            emptyContent="No matching actions."
+            items={[
+              {
+                id: "theme",
+                label: "Toggle theme",
+                keywords: ["dark", "light"],
+                onSelect: () => setAction("Theme selected"),
+              },
+            ]}
+          />
+          {action && <p role="status">{action}</p>}
+        </div>
+      );
+    },
+    note: "Use external filtering with caller-provided items for remote search. A controlled query remains caller-owned when the palette closes. Command shortcut badges are display-only.",
+  },
   dialog: {
     api: [dialogSizes],
     code: '<Dialog size="lg" title="Project details" open={open} onOpenChange={setOpen} actions={<Button onClick={()=>setOpen(false)}>Done</Button>}><p>Project information</p></Dialog>',

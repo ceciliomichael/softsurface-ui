@@ -6,6 +6,7 @@ export * from "./components/card/Card";
 export * from "./components/badge/Badge";
 export * from "./components/switch/Switch";
 export * from "./components/dialog/Dialog";
+export * from "./components/command-palette/CommandPalette";
 export * from "./components/tooltip/Tooltip";
 export * from "./components/dropdown/Dropdown";
 export * from "./components/table/Table";

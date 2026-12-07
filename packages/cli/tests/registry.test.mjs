@@ -50,6 +50,24 @@ test("new chart types and ColorPicker resolve independently with no extra packag
 });
 execFileSync(process.execPath, [generator], { stdio: "pipe" });
 
+test("command palette resolves its independent source and modal utilities", async () => {
+  const registry = await loadRegistry();
+  const files = resolveFiles(registry, ["command-palette"]);
+  for (const file of [
+    "CommandPalette.tsx",
+    "CommandPalette.module.css",
+    "types.ts",
+    "internal/CommandResults.tsx",
+    "internal/commandSearch.ts",
+    "internal/useCommandShortcut.ts",
+  ])
+    assert.ok(files.includes("components/command-palette/" + file), file);
+  assert.ok(files.includes("components/dialog/Dialog.tsx"));
+  assert.ok(files.includes("components/input/Input.tsx"));
+  assert.ok(files.includes("utilities/modalLayer.ts"));
+  assert.deepEqual(resolveDependencies(registry, files), {});
+});
+
 test("registry resolves all component sources and their new shared utilities", async () => {
   const registry = await loadRegistry();
   const names = Object.keys(registry.components);

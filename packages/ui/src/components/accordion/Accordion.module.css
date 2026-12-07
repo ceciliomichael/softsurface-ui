@@ -29,8 +29,7 @@
   border-radius: var(--ss-group-radius, 10px);
 }
 .trigger:focus-visible {
-  outline: 2px solid var(--ss-focus);
-  outline-offset: 2px;
+  background: var(--ss-focus-surface);
 }
 .chevron {
   transition: transform var(--ss-motion) ease;

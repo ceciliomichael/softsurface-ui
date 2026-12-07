@@ -57,9 +57,7 @@
   background: var(--ss-hover);
 }
 .menuItem:focus-visible {
-  background: var(--ss-hover);
-  outline: 1px solid var(--ss-focus);
-  outline-offset: -1px;
+  background: var(--ss-focus-surface);
 }
 .menuItem[data-danger="true"] {
   color: var(--ss-red);

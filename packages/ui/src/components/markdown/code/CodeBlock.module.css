@@ -71,9 +71,9 @@
     var(--ss-weight-regular) var(--ss-font-size-control) / 1.55
     var(--ss-font-code, monospace);
 }
-.pre:focus-visible {
-  outline: 2px solid var(--ss-focus);
-  outline-offset: -2px;
+.block:has(.pre:focus-visible) .filename {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .pre code {
   font: inherit;

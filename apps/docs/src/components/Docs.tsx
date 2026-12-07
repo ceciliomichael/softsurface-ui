@@ -35,14 +35,6 @@ export default function Docs() {
       if (font && families[font])
         document.documentElement.style.setProperty("--ss-font", families[font]);
     } catch {}
-    const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setSearch(true);
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
   }, []);
   function toggle() {
     const next = theme === "light" ? "dark" : "light";

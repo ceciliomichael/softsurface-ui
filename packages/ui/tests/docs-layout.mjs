@@ -25,7 +25,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   const ids = await evaluate(
     "[...document.querySelectorAll('.sidebar nav a[href^=\"#\"]')].map(a=>a.hash.slice(1)).filter(id=>id!=='components')",
   );
-  assert.equal(new Set(ids).size, 92);
+  assert.equal(new Set(ids).size, 93);
   for (const width of [360, 390, 768, 1024, 1440, 1920]) {
     await resize(width);
     for (const [id, title] of [
@@ -262,13 +262,13 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     await evaluate(`(()=>{
     const canvas=document.querySelector('[aria-label="Diagram canvas; scroll to pan"]');
     const panel=document.querySelector('[aria-label="Live preview"]');
-    return canvas.clientHeight>40&&panel.lastElementChild.getBoundingClientRect().bottom<=innerHeight+1&&document.documentElement.scrollHeight<=innerHeight+1;
+    return canvas.clientHeight>40&&canvas.scrollWidth===canvas.clientWidth&&canvas.scrollHeight===canvas.clientHeight&&panel.lastElementChild.getBoundingClientRect().bottom<=innerHeight+1&&document.documentElement.scrollHeight<=innerHeight+1;
   })()`),
     "Diagram preview at 360x640",
   );
   await click('button[aria-label="Fit to view"]');
   await waitFor(
-    `(()=>{const canvas=document.querySelector('[aria-label="Diagram canvas; scroll to pan"]');return canvas.scrollHeight<=canvas.clientHeight+1&&canvas.scrollWidth<=canvas.clientWidth+1;})()`,
+    `(()=>{const canvas=document.querySelector('[aria-label="Diagram canvas; scroll to pan"]'),svg=canvas.querySelector('svg[data-diagram-kind]'),a=svg.getBoundingClientRect(),b=canvas.getBoundingClientRect();return a.width<=canvas.clientWidth+1&&a.height<=canvas.clientHeight+1&&Math.abs(a.left+a.width/2-b.left-canvas.clientWidth/2)<2&&Math.abs(a.top+a.height/2-b.top-canvas.clientHeight/2)<2;})()`,
   );
   await click('button[aria-label="Expand workspace"]');
   await waitFor(
@@ -345,8 +345,10 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   await evaluate(
     "(()=>{const el=document.querySelector('dialog[open] input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'button');el.dispatchEvent(new Event('input',{bubbles:true}));})()",
   );
-  await waitFor("!!document.querySelector('dialog[open] a[href=\"#button\"]')");
-  await click('dialog[open] a[href="#button"]');
+  await waitFor(
+    "!!document.querySelector('dialog[open] [data-command-id=\"button\"]')",
+  );
+  await click('dialog[open] [data-command-id="button"]');
   await waitFor(
     "document.querySelector('main h1')?.textContent==='Button'&&!document.querySelector('dialog[open]')",
   );

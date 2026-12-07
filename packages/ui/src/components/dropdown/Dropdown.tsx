@@ -175,6 +175,12 @@ export function Dropdown({
         onKeyDown={(e) => {
           onKeyDown?.(e);
           if (e.defaultPrevented) return;
+          if (e.key === "Escape" && open) {
+            e.preventDefault();
+            e.stopPropagation();
+            close();
+            return;
+          }
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
             show(e.key === "ArrowUp");

@@ -16,6 +16,7 @@
   max-width: 100%;
 }
 .list button {
+  --tab-shadow: 0 0 0 0 transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -28,6 +29,7 @@
   font-weight: 550;
   color: var(--ss-muted);
   cursor: pointer;
+  box-shadow: var(--tab-shadow);
   transition:
     background-color var(--ss-motion),
     color var(--ss-motion),
@@ -36,21 +38,25 @@
 .list button[aria-selected="true"] {
   background: var(--ss-panel);
   color: var(--ss-text);
-  box-shadow:
-    0 1px 3px #00000012,
-    0 4px 8px #00000006;
+  --tab-shadow: 0 1px 3px #00000012, 0 4px 8px #00000006;
 }
 .list button[aria-selected="false"]:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ss-panel-2), var(--ss-text) 12%);
   color: var(--ss-text);
 }
 .list button[aria-selected="true"]:hover:not(:disabled) {
-  box-shadow: 0 3px 8px #00000014;
+  --tab-shadow: 0 3px 8px #00000014;
 }
-.list button:focus-visible,
-.panel:focus-visible {
-  outline: 2px solid var(--ss-focus);
-  outline-offset: 2px;
+.list button:focus-visible {
+  color: var(--ss-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+/* A panel can contain rounded surfaces. Painting its rectangular background
+   on focus would cover their corners. Indicate focus on its active tab instead. */
+.root:has(> .panel:focus-visible) > .list button[aria-selected="true"] .label {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .list button:disabled {
   opacity: 0.45;
@@ -119,22 +125,22 @@
 .list[data-variant="line"] button[aria-selected="true"],
 .list[data-selected-style="none"] button[aria-selected="true"] {
   background: transparent;
-  box-shadow: none;
+  --tab-shadow: 0 0 0 0 transparent;
 }
 .list[data-variant="ghost"] button[aria-selected="true"],
 .list[data-selected-style="ghost"] button[aria-selected="true"] {
   background: var(--ss-selected);
-  box-shadow: none;
+  --tab-shadow: 0 0 0 0 transparent;
 }
 .list[data-selected-style="none"] button[aria-selected="true"] {
   background: transparent;
-  box-shadow: none;
+  --tab-shadow: 0 0 0 0 transparent;
 }
 .list:not([data-variant="default"])
   button[aria-selected="true"]:hover:not(:disabled),
 .list:not([data-selected-style="default"])
   button[aria-selected="true"]:hover:not(:disabled) {
-  box-shadow: none;
+  --tab-shadow: 0 0 0 0 transparent;
 }
 .list[data-size="md"] button {
   min-height: 36px;

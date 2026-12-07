@@ -16,13 +16,13 @@
 .root .trigger {
   width: 100%;
   justify-content: flex-start;
-  background: var(--ss-input);
-  box-shadow: var(--ss-field-shadow);
+  --button-background: var(--ss-input);
+  --button-shadow: var(--ss-field-shadow);
 }
 .root .trigger:hover:not(:disabled),
 .root .trigger[aria-expanded="true"] {
-  background: var(--ss-field-focus);
-  box-shadow: var(--ss-field-hover-shadow);
+  --button-background: var(--ss-field-focus);
+  --button-shadow: var(--ss-field-hover-shadow);
 }
 .label {
   composes: compact from "../styles/typography.module.css";

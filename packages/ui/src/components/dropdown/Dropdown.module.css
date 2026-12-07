@@ -13,6 +13,7 @@
   color: var(--ss-text);
 }
 .trigger {
+  --dropdown-shadow: var(--ss-field-shadow);
   width: 100%;
   min-height: 36px;
   display: flex;
@@ -26,7 +27,7 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
-  box-shadow: var(--ss-field-shadow);
+  box-shadow: var(--dropdown-shadow);
   transition:
     background-color var(--ss-motion),
     box-shadow var(--ss-motion);
@@ -34,11 +35,11 @@
 .trigger:hover:not(:disabled),
 .trigger[aria-expanded="true"] {
   background: var(--ss-hover);
-  box-shadow: var(--ss-hover-shadow);
+  --dropdown-shadow: var(--ss-hover-shadow);
 }
 .trigger:focus-visible {
-  outline: 2px solid var(--ss-focus);
-  outline-offset: 2px;
+  outline: none;
+  background: var(--ss-focus-surface);
 }
 .trigger[aria-invalid="true"] {
   border-color: var(--ss-red);

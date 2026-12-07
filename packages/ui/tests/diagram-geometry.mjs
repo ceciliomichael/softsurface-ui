@@ -42,7 +42,7 @@ const families = [
   ["XY chart", "xy"],
 ];
 
-await withBrowser(async ({ send, evaluate, waitFor, click }) => {
+await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   await send("Page.navigate", { url: docsUrl + "/#diagram-playground" });
   await waitFor(
     "!!document.querySelector('textarea[aria-label=\"Diagram source\"]')",
@@ -72,7 +72,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     const measure = () =>
       evaluate(`(()=>{
       const svg=document.querySelector(${JSON.stringify(selector)});
-      const viewport=svg.parentElement,rect=viewport.getBoundingClientRect(),box=svg.getBoundingClientRect();
+      const viewport=svg.closest('[aria-label="Diagram canvas; scroll to pan"]'),rect=viewport.getBoundingClientRect(),box=svg.getBoundingClientRect();
       const x=rect.left+viewport.clientWidth*.45,y=rect.top+viewport.clientHeight*.45;
       return {x,y,scale:box.width/svg.viewBox.baseVal.width,svgX:(x-box.left)/box.width,svgY:(y-box.top)/box.height,left:viewport.scrollLeft,top:viewport.scrollTop,scrollWidth:viewport.scrollWidth,clientWidth:viewport.clientWidth,scrollHeight:viewport.scrollHeight,clientHeight:viewport.clientHeight,pageWidth:innerWidth,pageHeight:innerHeight,dpr:devicePixelRatio};
     })()`);
@@ -96,43 +96,35 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     assert.equal(after.pageHeight, before.pageHeight);
     assert.equal(after.dpr, before.dpr);
     const zoomText = await evaluate(
-      `document.querySelector(${JSON.stringify(selector)}).parentElement.parentElement.querySelector('[aria-live="polite"]')?.textContent`,
+      `document.querySelector(${JSON.stringify(selector)}).closest('[aria-label="Diagram canvas; scroll to pan"]').parentElement.querySelector('[aria-live="polite"]')?.textContent`,
     );
     assert.equal(zoomText, Math.round(after.scale * 100) + "%");
-    // The cursor anchor is preserved whenever the enlarged SVG can pan.
-    if (
-      before.scrollWidth > before.clientWidth &&
-      after.scrollWidth > after.clientWidth
-    )
-      assert.ok(
-        Math.abs(after.svgX - before.svgX) < 0.01,
-        JSON.stringify({ before, after }),
-      );
-    if (
-      before.scrollHeight > before.clientHeight &&
-      after.scrollHeight > after.clientHeight
-    )
-      assert.ok(
+    // Both axes retain the cursor anchor even when the diagram fits.
+    assert.ok(
+      Math.abs(after.svgX - before.svgX) < 0.01 &&
         Math.abs(after.svgY - before.svgY) < 0.01,
-        JSON.stringify({ before, after }),
-      );
+      JSON.stringify({ before, after }),
+    );
     const out = await wheel(100);
     assert.ok(out.scale < after.scale);
     const normal = await wheel(80, 0);
     assert.ok(Math.abs(normal.scale - out.scale) < 0.002);
-    if (out.top + out.clientHeight < out.scrollHeight - 1)
-      assert.ok(normal.top > out.top);
+    assert.ok(normal.svgY > out.svgY, JSON.stringify({ out, normal }));
     const events = await evaluate(`(()=>{
-      const svg=document.querySelector(${JSON.stringify(selector)}),target=svg.parentElement;
-      const dispatch=(element,ctrlKey)=>!element.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey,deltaY:0}));
+      const svg=document.querySelector(${JSON.stringify(selector)}),target=svg.closest('[aria-label="Diagram canvas; scroll to pan"]');
+      const dispatch=(element,ctrlKey)=>!element.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey,deltaY:20}));
       return {inside:dispatch(target,true),normal:dispatch(target,false),outside:dispatch(document.body,true)};
     })()`);
-    assert.deepEqual(events, { inside: true, normal: false, outside: false });
+    assert.deepEqual(events, { inside: true, normal: true, outside: false });
+    assert.equal(normal.scrollWidth, normal.clientWidth);
+    assert.equal(normal.scrollHeight, normal.clientHeight);
+    assert.equal(normal.left, 0);
+    assert.equal(normal.top, 0);
     // Holding Space after focusing the canvas must pan rather than scroll
     // the page, while the same key in the source editor remains editable.
-    const viewportExpression = `document.querySelector(${JSON.stringify(selector)}).parentElement`;
+    const viewportExpression = `document.querySelector(${JSON.stringify(selector)}).closest('[aria-label="Diagram canvas; scroll to pan"]')`;
     await evaluate(
-      `(()=>{const v=${viewportExpression};v.focus({preventScroll:true});v.scrollLeft=0;v.scrollTop=0;})()`,
+      `(()=>{const v=${viewportExpression};v.focus({preventScroll:true});})()`,
     );
     const start = await measure();
     const key = {
@@ -178,7 +170,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     );
     const panned = await measure();
     assert.ok(
-      panned.left > start.left || panned.top > start.top,
+      panned.svgX > start.svgX && panned.svgY > start.svgY,
       JSON.stringify({ start, panned }),
     );
   }
@@ -489,11 +481,11 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   assert.ok(readable >= 0.84, "large diagrams remain readable");
   await click('main .preview button[aria-label="Fit to view"]');
   await waitFor(
-    `(()=>{const svg=document.querySelector(${JSON.stringify(svgSelector)}),v=svg.parentElement;return v.scrollWidth<=v.clientWidth+1&&v.scrollHeight<=v.clientHeight+1})()`,
+    `(()=>{const svg=document.querySelector(${JSON.stringify(svgSelector)}),v=svg.closest('[aria-label="Diagram canvas; scroll to pan"]'),a=svg.getBoundingClientRect(),b=v.getBoundingClientRect();return a.width<=v.clientWidth+1&&a.height<=v.clientHeight+1&&Math.abs(a.left+a.width/2-b.left-v.clientWidth/2)<2&&Math.abs(a.top+a.height/2-b.top-v.clientHeight/2)<2})()`,
   );
   await click('main .preview button[aria-label="Reset zoom"]');
   await waitFor(
-    `document.querySelector(${JSON.stringify(svgSelector)}).parentElement.scrollWidth>document.querySelector(${JSON.stringify(svgSelector)}).parentElement.clientWidth`,
+    `(()=>{const svg=document.querySelector(${JSON.stringify(svgSelector)});return svg.getBoundingClientRect().width/svg.viewBox.baseVal.width>=.84})()`,
   );
   await checkWheelZoom(svgSelector);
   await click('main .preview button[aria-label="Reset zoom"]');
@@ -731,9 +723,167 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
       ),
     );
   }
+  const inlineState = () =>
+    evaluate(
+      `(()=>{const svg=document.querySelector(${JSON.stringify(svgSelector)}),v=svg.closest('[aria-label="Diagram canvas; scroll to pan"]'),a=svg.getBoundingClientRect(),b=v.getBoundingClientRect();return {scale:a.width/svg.viewBox.baseVal.width,x:a.left+a.width/2-b.left-v.clientWidth/2,y:a.top+a.height/2-b.top-v.clientHeight/2}})()`,
+    );
+  await click('main .preview button[aria-label="Zoom in"]');
+  await evaluate(
+    `(()=>{const v=document.querySelector(${JSON.stringify(svgSelector)}).closest('[aria-label="Diagram canvas; scroll to pan"]');v.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaX:75,deltaY:55}))})()`,
+  );
+  await pause(150);
+  const priorInline = await inlineState();
   await click('main .preview button[aria-label="Expand diagram"]');
   await waitFor(
     "!!document.querySelector('dialog[open] svg[data-diagram-kind]')",
+  );
+  const expandedState = () =>
+    evaluate(
+      `(()=>{const d=document.querySelector('dialog[open]'),svg=d.querySelector('svg[data-diagram-kind]'),v=svg.closest('[aria-label="Diagram canvas; scroll to pan"]'),a=svg.getBoundingClientRect(),b=v.getBoundingClientRect(),r=d.getBoundingClientRect(),header=d.querySelector('header').getBoundingClientRect(),toolbar=v.previousElementSibling.getBoundingClientRect();return {full:Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2,canvasHeight:b.height,remaining:Math.abs(b.bottom-r.bottom)<2&&Math.abs(b.top-toolbar.bottom)<2&&toolbar.top>=header.bottom-1,scale:a.width/svg.viewBox.baseVal.width,x:a.left+a.width/2-b.left-v.clientWidth/2,y:a.top+a.height/2-b.top-v.clientHeight/2,fits:a.width<=v.clientWidth+1&&a.height<=v.clientHeight+1,toolbar:toolbar.toJSON(),scrollWidth:v.scrollWidth,scrollHeight:v.scrollHeight,clientWidth:v.clientWidth,clientHeight:v.clientHeight,outline:getComputedStyle(v).outlineStyle}})()`,
+    );
+  await waitFor(
+    `(()=>{const d=document.querySelector('dialog[open]'),v=d.querySelector('[aria-label="Diagram canvas; scroll to pan"]');return v.clientHeight>innerHeight*.7&&v.scrollWidth===v.clientWidth&&v.scrollHeight===v.clientHeight})()`,
+  );
+  await pause(200);
+  let full = await expandedState();
+  assert.ok(
+    full.full &&
+      full.remaining &&
+      full.fits &&
+      Math.abs(full.x) < 2 &&
+      Math.abs(full.y) < 2,
+    JSON.stringify(full),
+  );
+  const centerPoint = await evaluate(
+    `(()=>{const r=document.querySelector('dialog[open] [aria-label="Diagram canvas; scroll to pan"]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`,
+  );
+  await send("Input.dispatchMouseEvent", {
+    type: "mouseMoved",
+    ...centerPoint,
+  });
+  await pause(100);
+  assert.ok(
+    await evaluate(
+      "!document.querySelector('dialog[open] [data-ss-scrollbar-thumb]')",
+    ),
+    "Camera viewport must not create overlay scrollbar thumbs",
+  );
+  const dragCanvas = async (dx, dy) => {
+    const point = await evaluate(
+      `(()=>{const r=document.querySelector('dialog[open] [aria-label="Diagram canvas; scroll to pan"]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`,
+    );
+    for (const [type, x, y, buttons] of [
+      ["mousePressed", point.x, point.y, 1],
+      ["mouseMoved", point.x + dx, point.y + dy, 1],
+      ["mouseReleased", point.x + dx, point.y + dy, 0],
+    ])
+      await send("Input.dispatchMouseEvent", {
+        type,
+        x,
+        y,
+        button: "left",
+        buttons,
+        clickCount: 1,
+      });
+    await pause(60);
+  };
+  await dragCanvas(95, 85);
+  let moved = await expandedState();
+  assert.ok(
+    moved.x > full.x + 90 && moved.y > full.y + 80,
+    JSON.stringify({ full, moved }),
+  );
+  assert.deepEqual(
+    moved.toolbar,
+    full.toolbar,
+    "Toolbar does not move with the canvas",
+  );
+  await dragCanvas(-180, -160);
+  moved = await expandedState();
+  assert.ok(moved.x < 0 && moved.y < 0, JSON.stringify(moved));
+  for (const [key, code] of [
+    ["ArrowRight", 39],
+    ["ArrowDown", 40],
+    ["Shift", 16],
+    [" ", 32],
+  ]) {
+    await send("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      key,
+      code: key === " " ? "Space" : key,
+      windowsVirtualKeyCode: code,
+    });
+    await send("Input.dispatchKeyEvent", {
+      type: "keyUp",
+      key,
+      code: key === " " ? "Space" : key,
+      windowsVirtualKeyCode: code,
+    });
+  }
+  const keyed = await expandedState();
+  assert.ok(
+    keyed.x < moved.x - 35 &&
+      keyed.y < moved.y - 35 &&
+      keyed.outline === "none",
+    JSON.stringify({ moved, keyed }),
+  );
+  await send("Emulation.setEmulatedMedia", {
+    features: [{ name: "forced-colors", value: "active" }],
+  });
+  await pause(150);
+  assert.equal(
+    (await expandedState()).outline,
+    "solid",
+    "Canvas keeps a system focus indicator in forced-colors mode",
+  );
+  await send("Emulation.setEmulatedMedia", { features: [] });
+  await pause(150);
+  // Repeated long-distance wheel movement must translate the SVG, not grow a
+  // scroll workspace or change its zoom. Reverse through the opposite edges.
+  const fixedDimensions = (state) => [
+    state.clientWidth,
+    state.clientHeight,
+    state.scrollWidth,
+    state.scrollHeight,
+    state.scale,
+  ];
+  const baseline = await expandedState();
+  for (const direction of [1, -1, -1, 1]) {
+    const before = await expandedState();
+    for (let i = 0; i < 8; i++) {
+      await send("Input.dispatchMouseEvent", {
+        type: "mouseWheel",
+        ...centerPoint,
+        deltaX: direction * 800,
+        deltaY: direction * 650,
+      });
+    }
+    await pause(150);
+    const after = await expandedState();
+    assert.ok(
+      Math.abs(after.x - before.x + direction * 6400) < 2 &&
+        Math.abs(after.y - before.y + direction * 5200) < 2,
+      JSON.stringify({ before, after }),
+    );
+    assert.deepEqual(
+      fixedDimensions(after),
+      fixedDimensions(baseline),
+      "Panning must not enlarge the viewport or change zoom",
+    );
+    assert.deepEqual(after.toolbar, baseline.toolbar);
+  }
+  assert.ok(
+    await evaluate(
+      "(()=>{const v=document.querySelector('dialog[open] [aria-label=\"Diagram canvas; scroll to pan\"]');v.scrollLeft=99999;v.scrollTop=99999;return v.scrollLeft===0&&v.scrollTop===0})()",
+    ),
+    "Camera viewport cannot be programmatically scrolled",
+  );
+  await click('dialog[open] button[aria-label="Fit to view"]');
+  await pause(150);
+  full = await expandedState();
+  assert.ok(
+    full.fits && Math.abs(full.x) < 2 && Math.abs(full.y) < 2,
+    JSON.stringify(full),
   );
   await checkWheelZoom("dialog[open] svg[data-diagram-kind]");
   // Read back a real PNG from the clipboard. The rasterization must include the
@@ -788,6 +938,94 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   );
   await click('dialog[open] button[aria-label="Close dialog"]');
   await waitFor("!document.querySelector('dialog[open]')");
+  await pause(200);
+  assert.deepEqual(
+    await inlineState(),
+    priorInline,
+    "Expanded navigation must preserve the inline view",
+  );
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 390,
+    height: 700,
+    deviceScaleFactor: 1,
+    mobile: true,
+  });
+  await send("Emulation.setTouchEmulationEnabled", {
+    enabled: true,
+    maxTouchPoints: 1,
+  });
+  await pause(200);
+  if (
+    await evaluate(
+      "document.querySelector('[data-workspace]').dataset.mode==='source'",
+    )
+  ) {
+    await evaluate(
+      "document.querySelector('button[aria-label=\"Preview only\"]').click()",
+    );
+    await waitFor(
+      "document.querySelector('[data-workspace]').dataset.mode==='preview'",
+    );
+  }
+  await waitFor(
+    "document.querySelector('main .preview button[aria-label=\"Expand diagram\"]').getBoundingClientRect().width>0",
+  );
+  await click('main .preview button[aria-label="Expand diagram"]');
+  await waitFor(
+    "!!document.querySelector('dialog[open] svg[data-diagram-kind]')",
+  );
+  await pause(300);
+  const mobile = await expandedState();
+  assert.ok(
+    mobile.full &&
+      mobile.remaining &&
+      mobile.fits &&
+      Math.abs(mobile.x) < 2 &&
+      Math.abs(mobile.y) < 2,
+    JSON.stringify(mobile),
+  );
+  const point = await evaluate(
+    `(()=>{const r=document.querySelector('dialog[open] [aria-label="Diagram canvas; scroll to pan"]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`,
+  );
+  await send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [point],
+  });
+  await send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: point.x + 70, y: point.y + 90 }],
+  });
+  await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await pause(100);
+  const touched = await expandedState();
+  assert.ok(
+    touched.x > mobile.x + 60 && touched.y > mobile.y + 80,
+    JSON.stringify({ mobile, touched }),
+  );
+  await click('dialog[open] button[aria-label="Reset zoom"]');
+  await pause(100);
+  const reset = await expandedState();
+  assert.ok(
+    reset.fits && Math.abs(reset.x) < 2 && Math.abs(reset.y) < 2,
+    JSON.stringify(reset),
+  );
+  // A focused toolbar tooltip dismisses first; test Escape from the canvas.
+  await evaluate(
+    "document.querySelector('dialog[open] [aria-label=\"Diagram canvas; scroll to pan\"]').focus({preventScroll:true})",
+  );
+  await escape();
+  await waitFor("!document.querySelector('dialog[open]')");
+  await send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await waitFor(
+    "!!document.querySelector('button[aria-label=\"Split view\"]')",
+  );
+  await click('button[aria-label="Split view"]');
   const taskBoardSource = `usecase
 direction LR
 actor Member

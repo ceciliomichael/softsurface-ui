@@ -1,22 +1,30 @@
 .toggle[aria-pressed="true"] {
-  background: var(--ss-selected);
+  --button-background: var(--ss-selected);
   color: var(--ss-text);
-  box-shadow: var(--ss-field-shadow);
+  --button-shadow: var(--ss-field-shadow);
 }
 .toggle[aria-pressed="true"]:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ss-selected), var(--ss-text) 9%);
-  box-shadow: var(--ss-field-hover-shadow);
+  --button-background: color-mix(
+    in srgb,
+    var(--ss-selected),
+    var(--ss-text) 9%
+  );
+  --button-shadow: var(--ss-field-hover-shadow);
 }
 .toggle[aria-pressed="false"]:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ss-panel-2), var(--ss-text) 10%);
+  --button-background: color-mix(
+    in srgb,
+    var(--ss-panel-2),
+    var(--ss-text) 10%
+  );
   color: var(--ss-text);
 }
 .toggle[data-toggle-variant="solid"][aria-pressed="true"] {
-  background: var(--ss-text);
+  --button-background: var(--ss-text);
   color: var(--ss-bg);
 }
 .toggle[data-toggle-variant="solid"][aria-pressed="true"]:hover:not(:disabled) {
-  background: var(--ss-muted);
+  --button-background: var(--ss-muted);
 }
 .toggle[data-icon-position="end"],
 .toggle[data-icon-position="bottom"] {

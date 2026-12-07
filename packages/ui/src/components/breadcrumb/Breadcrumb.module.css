@@ -75,8 +75,12 @@ a.crumb:hover,
   color: var(--ss-text);
 }
 a.crumb:focus-visible {
-  outline: 2px solid var(--ss-focus);
-  outline-offset: 3px;
+  color: var(--ss-text);
+}
+a.crumb:focus-visible .text {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
 }
 .nav[data-underline="always"] a.crumb .text,
 .nav[data-underline="hover"] a.crumb:is(:hover, :focus-visible) .text {
