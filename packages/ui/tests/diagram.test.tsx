@@ -35,7 +35,7 @@ it("renders activity Yes and No as semantic badges without brackets", () => {
     expect(badge?.querySelector("rect")).toBeTruthy();
   }
 });
-it("renders compact ER entity attributes and key indicators", () => {
+it("renders compact ER attributes, key indicators and relationship cards", () => {
   const { container } = render(
     <Diagram
       source={
@@ -52,6 +52,10 @@ it("renders compact ER entity attributes and key indicators", () => {
       el.getAttribute("data-entity-key"),
     ),
   ).toEqual(expect.arrayContaining(["PK", "UK", "FK"]));
+  const relationship = container.querySelector('[data-edge-label="places"]');
+  expect(relationship?.getAttribute("data-label-style")).toBe("badge");
+  expect(relationship?.querySelector("rect")).toBeTruthy();
+  expect(relationship?.textContent).toBe("places");
 });
 it("renders native activity and deployment diagrams in Markdown without external engines", () => {
   const { container } = render(

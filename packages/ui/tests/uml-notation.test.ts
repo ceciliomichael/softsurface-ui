@@ -9,6 +9,8 @@ import {
 import {
   labelSize,
   adjacentLabelBoxes,
+  relationshipLabelGap,
+  placeEdgeLabel,
 } from "../src/components/diagram/layout/edgeLabelLayout";
 import { segmentHits } from "../src/components/diagram/layout/edgeGeometry";
 import {
@@ -43,7 +45,7 @@ A ..> C : «include»`);
         ).toBe(false);
     }
   });
-  it("uses plain labels for the six UML families and ER, preserving flowchart badges", () => {
+  it("uses plain labels for the six UML families and badges for ER and flowcharts", () => {
     for (const kind of [
       "usecase",
       "class",
@@ -51,10 +53,16 @@ A ..> C : «include»`);
       "activity",
       "deployment",
       "sequence",
-      "er",
     ] as const)
       expect(usesPlainRelationshipLabels(kind)).toBe(true);
-    for (const kind of ["flowchart", "mindmap", "gantt", "pie", "xy"] as const)
+    for (const kind of [
+      "er",
+      "flowchart",
+      "mindmap",
+      "gantt",
+      "pie",
+      "xy",
+    ] as const)
       expect(usesPlainRelationshipLabels(kind)).toBe(false);
     expect(usesPlainRelationshipLabels()).toBe(false);
     expect(relationshipText("<<include>>", false)).toBe("<<include>>");
@@ -77,13 +85,44 @@ A ..> C : «include»`);
           Math.abs(Math.sin(radians) * b.x - Math.cos(radians) * b.y),
         ).toBeLessThan(0.001);
       }
-      for (const box of boxes) expect(segmentHits(a, b, box, 3)).toBe(false);
+      for (const box of boxes) {
+        expect(segmentHits(a, b, box, 1)).toBe(false);
+        const distance = Math.abs(
+          (b.x * (box.y + box.height / 2) - b.y * (box.x + box.width / 2)) /
+            Math.hypot(b.x, b.y),
+        );
+        expect(distance - box.height / 2).toBeCloseTo(2);
+      }
       expect(adjacentLabelBoxes(b, a, 0.5, size)).toEqual(boxes);
     }
     expect(
       adjacentLabelBoxes({ x: 0, y: 0 }, { x: 120, y: 0 }, 0.5, size)[0].y +
         size.height,
     ).toBeLessThan(0);
+  });
+  it("keeps relationship text close while moving away from blocked corridors", () => {
+    const edge = {
+      edge: { from: "A", to: "B", label: "inherits" },
+      points: [
+        { x: 0, y: 0 },
+        { x: 160, y: 0 },
+      ],
+    };
+    const label = placeEdgeLabel(edge, [], [], [], metrics, true, true)!;
+    expect(label.y + label.height).toBeCloseTo(-relationshipLabelGap);
+    expect(label.height).toBe(metrics.fontSize + 2);
+    const obstacle = { x: -10, y: -35, width: 180, height: 34 };
+    const moved = placeEdgeLabel(
+      edge,
+      [obstacle],
+      [],
+      [],
+      metrics,
+      true,
+      true,
+    )!;
+    expect(moved.y).toBeGreaterThanOrEqual(relationshipLabelGap);
+    expect(segmentHits(edge.points[0], edge.points[1], moved, 1)).toBe(false);
   });
   it("keeps class marker meanings, plain stereotypes and multiplicity values", () => {
     const data = parseDiagram(`classDiagram
@@ -147,5 +186,9 @@ API->>API: A long self message that should not overlap its lifeline`);
     const self = result.edges.at(-1)!;
     expect(self.label!.x).toBeGreaterThan(self.points[0].x);
     expect(self.points).toHaveLength(4);
+    for (const edge of result.edges)
+      expect(edge.points[0].y - edge.label!.y - edge.label!.height).toBeCloseTo(
+        relationshipLabelGap,
+      );
   });
 });

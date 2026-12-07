@@ -15,7 +15,12 @@ import {
   portStub,
   type Side,
 } from "./nodeGeometry";
-import { labelSize, segmentHits } from "./edgeLabelLayout";
+import {
+  endpointLabelRun,
+  labelSize,
+  relationshipEndClearance,
+  segmentHits,
+} from "./edgeLabelLayout";
 import { availablePortOffsets, portCrowding } from "./edgeGeometry";
 const forward: Record<Direction, Side> = {
   TB: "bottom",
@@ -212,9 +217,22 @@ export function routeEdge(
   routed: readonly PositionedEdge[],
   index = 0,
   metrics?: DiagramTextMetrics,
+  plain = false,
 ): PositionedEdge {
   const extent =
-    metrics && edge.label ? labelSize(edge.label, metrics) : undefined;
+    metrics && edge.label ? labelSize(edge.label, metrics, plain) : undefined;
+  const startRun =
+    metrics && edge.startLabel ? endpointLabelRun(edge, false, metrics) : 0;
+  const endRun =
+    metrics && edge.endLabel ? endpointLabelRun(edge, true, metrics) : 0;
+  const labelStartSpace =
+    metrics && extent
+      ? endpointLabelRun(edge, false, metrics) + relationshipEndClearance
+      : 0;
+  const labelEndSpace =
+    metrics && extent
+      ? endpointLabelRun(edge, true, metrics) + relationshipEndClearance
+      : 0;
   const labelExtents = new Map<PositionedEdge, LabelExtent>();
   if (metrics)
     for (const prior of routed) {
@@ -334,8 +352,13 @@ export function routeEdge(
               edge.start,
             ),
             b = relationshipPort(target, endSide, targetOffset, edge.end);
-          const ap = portStub(source, startSide, a, 22),
-            bp = portStub(target, endSide, b, 22);
+          const ap = portStub(
+              source,
+              startSide,
+              a,
+              Math.max(22, startRun + 10),
+            ),
+            bp = portStub(target, endSide, b, Math.max(22, endRun + 10));
           const midX = (ap.x + bp.x) / 2,
             midY = (ap.y + bp.y) / 2;
           const near = (rails: number[], mid: number) =>
@@ -414,8 +437,29 @@ export function routeEdge(
                   sum + Math.max(0, 20 - distance(points[i + 1], p)) * 14,
                 0,
               );
+            let labelPenalty = 0;
+            if (extent) {
+              let bestRoom = -Infinity;
+              for (let j = 1; j < points.length; j++) {
+                const a = points[j - 1],
+                  b = points[j];
+                const required =
+                  plain || a.y === b.y ? extent.width : extent.height;
+                const startSpace = j === 1 ? labelStartSpace : 12;
+                const endSpace = j === points.length - 1 ? labelEndSpace : 12;
+                bestRoom = Math.max(
+                  bestRoom,
+                  distance(a, b) - required - startSpace - endSpace,
+                );
+              }
+              labelPenalty = Math.max(0, -bestRoom) * 8;
+            }
             const baseScore =
-              pathLength(points) + points.length * 16 + preference + shortBends;
+              pathLength(points) +
+              points.length * 16 +
+              preference +
+              shortBends +
+              labelPenalty;
             if (baseScore >= bestScore) continue;
             const collisions = collisionCount(middle, inner) + stubCollisions;
             const score =

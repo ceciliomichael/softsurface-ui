@@ -29,6 +29,7 @@ const families = [
   ["Class diagram", "class"],
   ["State diagram", "state"],
   ["Activity diagram", "activity"],
+  ["Activity loops", "activity"],
   ["Parallel activities", "activity"],
   ["Activity swimlanes", "activity"],
   ["Deployment diagram", "deployment"],
@@ -205,7 +206,6 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
         "deployment",
         "usecase",
         "sequence",
-        "er",
       ].includes(kind)
     ) {
       assert.ok(
@@ -214,6 +214,16 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
         return [...svg.querySelectorAll('[data-edge-label],[data-multiplicity]')].every(group=>!!group.querySelector('text')&&(!group.querySelector('rect')||(svg.dataset.diagramKind==='activity'&&['Yes','No'].includes(group.textContent)&&group.dataset.tone===(group.textContent==='Yes'?'success':'danger'))));
       })()`),
         label + " plain relationship notation",
+      );
+    }
+    if (kind === "er") {
+      assert.ok(
+        await evaluate(`(()=>{
+          const svg=document.querySelector(${JSON.stringify(svgSelector)});
+          const labels=[...svg.querySelectorAll('[data-edge-label]')];
+          return labels.length>0&&labels.every(group=>group.dataset.labelStyle==='badge'&&!!group.querySelector('rect')&&!!group.querySelector('text'))&&!!svg.querySelector('[data-entity-key="PK"]');
+        })()`),
+        "ER relationship cards and entity key indicators",
       );
     }
     const markers = await evaluate(`(()=>{
@@ -403,6 +413,41 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
       "!!document.querySelector('[data-multiplicity=\"0..*\"] text')&&!document.querySelector('[data-multiplicity=\"0..*\"] rect')",
     ),
   );
+  const multiplicityGeometry = await evaluate(`(()=>{
+    const svg=document.querySelector(${JSON.stringify(svgSelector)});
+    const path=svg.querySelector('[data-edge-from="User"][data-edge-to="Order"]');
+    const a=path.getPointAtLength(0),b=path.getPointAtLength(path.getTotalLength());
+    const box=value=>{
+      const group=svg.querySelector('[data-multiplicity="'+value+'"]');
+      const text=group.querySelector('text'),bounds=text.getBBox();
+      const matrix=path.getCTM().inverse().multiply(text.getCTM());
+      return {top:new DOMPoint(bounds.x,bounds.y).matrixTransform(matrix).y,
+        bottom:new DOMPoint(bounds.x+bounds.width,bounds.y+bounds.height).matrixTransform(matrix).y,
+        right:new DOMPoint(bounds.x+bounds.width,bounds.y).matrixTransform(matrix).x};
+    };
+    const start=box('1'),end=box('0..*');
+    return {straight:Math.abs(a.x-b.x)<.05&&!/[QC]/.test(path.getAttribute('d')),
+      startGap:start.top-a.y,endGap:b.y-end.bottom,
+      startSide:a.x-start.right,endSide:b.x-end.right};
+  })()`);
+  assert.ok(
+    multiplicityGeometry.straight,
+    JSON.stringify(multiplicityGeometry),
+  );
+  assert.ok(
+    multiplicityGeometry.startGap >= 10 &&
+      multiplicityGeometry.startGap <= 32 &&
+      multiplicityGeometry.endGap >= 0 &&
+      multiplicityGeometry.endGap <= 20,
+    JSON.stringify(multiplicityGeometry),
+  );
+  assert.ok(
+    multiplicityGeometry.startSide >= 1 &&
+      multiplicityGeometry.startSide <= 12 &&
+      multiplicityGeometry.endSide >= 1 &&
+      multiplicityGeometry.endSide <= 12,
+    JSON.stringify(multiplicityGeometry),
+  );
   await preset("Gantt", "gantt");
   assert.ok(
     await evaluate(
@@ -483,6 +528,32 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   assert.ok(returnArrow.centered && returnArrow.filled);
   assert.equal(returnArrow.shaftGap, 9.5);
   assert.ok(Math.abs(returnArrow.tipGap - 0.5) < 0.05);
+  await preset("Activity diagram", "activity");
+  const activityBranches = await evaluate(`(()=>{
+    const svg=document.querySelector(${JSON.stringify(svgSelector)});
+    const decision=svg.querySelector('[data-node-type="decision"]');
+    const paths=[...svg.querySelectorAll('[data-edge-from]')].filter(path=>path.dataset.edgeFrom===decision.dataset.nodeId);
+    return paths.length===2&&paths.every(path=>{
+      const target=svg.querySelector('[data-node-id="'+path.dataset.edgeTo+'"] rect');
+      const end=path.getTotalLength();
+      const a=path.getPointAtLength(end),b=path.getPointAtLength(end-10);
+      const local=new DOMPoint(a.x,a.y).matrixTransform(target.getCTM().inverse().multiply(path.getCTM()));
+      return Math.abs(a.x-b.x)<.05&&Math.abs(local.x-target.width.baseVal.value/2)<.05;
+    });
+  })()`);
+  assert.ok(
+    activityBranches,
+    "Activity branches approach the target vertically at its center",
+  );
+  await preset("Activity loops", "activity");
+  assert.ok(
+    await evaluate(`(()=>{
+    const svg=document.querySelector(${JSON.stringify(svgSelector)});
+    const paths=[...svg.querySelectorAll('[data-edge-from]')];
+    return paths.filter(path=>path.getPointAtLength(0).y>path.getPointAtLength(path.getTotalLength()).y).length===2&&svg.querySelectorAll('[data-node-type="merge"]').length===2;
+  })()`),
+    "Both loop returns render",
+  );
   await preset("Entity relationship", "er");
   for (const theme of ["light", "dark"]) {
     await evaluate(
@@ -555,6 +626,22 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     }
   }
   await preset("Use case", "usecase");
+  const dependencyClearance = await evaluate(`(()=>{
+    const svg=document.querySelector(${JSON.stringify(svgSelector)});
+    const path=svg.querySelector('[data-edge-from="Order"][data-edge-to="Login"]');
+    const text=svg.querySelector('[data-edge-label="<<include>>"] text');
+    const length=path.getTotalLength(),a=path.getPointAtLength(0),b=path.getPointAtLength(length);
+    const box=text.getBBox(),matrix=path.getCTM().inverse().multiply(text.getCTM());
+    const projections=[box.x,box.x+box.width].flatMap(x=>[box.y,box.y+box.height].map(y=>{
+      const p=new DOMPoint(x,y).matrixTransform(matrix);
+      return ((p.x-a.x)*(b.x-a.x)+(p.y-a.y)*(b.y-a.y))/length;
+    }));
+    return {before:Math.min(...projections),after:length-Math.max(...projections)};
+  })()`);
+  assert.ok(
+    dependencyClearance.before >= 16 && dependencyClearance.after >= 26,
+    JSON.stringify(dependencyClearance),
+  );
   // No marker may add a solid extension over the default dashed shaft.
   // That extension previously fused adjacent dashes at the endpoint.
   assert.ok(

@@ -54,6 +54,48 @@ stop`);
       parseDiagram("activityDiagram\nstart\nif (Valid?) then (yes)\n:A;"),
     ).toThrow(/endif/);
   });
+  it("parses pre-test and post-test activity loops with return and exit guards", () => {
+    const data = parseDiagram(`activityDiagram
+start
+while (More?) is (yes)
+  :Process;
+endwhile (no)
+repeat
+  :Retry;
+repeat while (Again?) is (yes) not (no)
+stop`);
+    const [before, after] = data.nodes.filter(
+      (node) => node.type === "decision",
+    );
+    expect([before.label, after.label]).toEqual(["More?", "Again?"]);
+    const entries = data.nodes.filter((node) => node.type === "merge");
+    const process = data.nodes.find((node) => node.label === "Process")!;
+    const retry = data.nodes.find((node) => node.label === "Retry")!;
+    expect(data.edges).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          from: before.id,
+          to: process.id,
+          label: "[yes]",
+        }),
+        expect.objectContaining({ from: process.id, to: entries[0].id }),
+        expect.objectContaining({
+          from: before.id,
+          to: entries[1].id,
+          label: "[no]",
+        }),
+        expect.objectContaining({ from: retry.id, to: after.id }),
+        expect.objectContaining({
+          from: after.id,
+          to: entries[1].id,
+          label: "[yes]",
+        }),
+      ]),
+    );
+    expect(() =>
+      parseDiagram("activityDiagram\nstart\nwhile (More?)\n:Process;\nstop"),
+    ).toThrow(/endwhile/);
+  });
   it("parses nested deployment nodes, artifacts and labeled communication and dependency links", () => {
     const data = parseDiagram(`deploymentDiagram
 direction LR

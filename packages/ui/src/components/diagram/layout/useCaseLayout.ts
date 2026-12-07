@@ -12,7 +12,10 @@ import type {
 import { segmentHits, straightUseCaseEdge } from "./edgeGeometry";
 import {
   adjacentLabelBoxes,
+  endpointLabelRun,
+  relationshipEndClearance,
   labelSize,
+  relationshipRun,
   overlaps,
   placeEdgeLabel,
 } from "./edgeLabelLayout";
@@ -119,7 +122,23 @@ export function layoutUseCaseBoundary(
     132,
     ...links.map((link) => (link.label?.width ?? 0) + 24),
   );
-  const baseGapY = Math.max(80, metrics.lineHeight * 3 + 20);
+  const baseGapY = Math.max(
+    80,
+    metrics.lineHeight * 3 + 20,
+    ...links.map((link) =>
+      (link.label?.width ?? 0) > 104 ? link.label!.width + 28 : 0,
+    ),
+  );
+  // Try a roomier grid as well as the compact one. Do not discard a
+  // crossing-free arrangement merely because another grid is larger.
+  const dependencyRun = Math.max(
+    0,
+    ...localEdges
+      .filter(
+        (edge) => edge.label && indices.has(edge.from) && indices.has(edge.to),
+      )
+      .map((edge) => relationshipRun(edge, metrics, true) + 8),
+  );
   const cellWidth = width + gapX;
   const cellHeight = height + baseGapY;
   const padding = 34;
@@ -149,20 +168,28 @@ export function layoutUseCaseBoundary(
     .map((_, index) => index)
     .sort((a, b) => degree[b] - degree[a] || a - b);
   let bestRoutedScore = Infinity;
-  for (const { cols, staggerFactor } of columns.flatMap((cols) =>
-    (cols > 1 && count <= 8 && count > cols ? [0, 1, -1] : [1]).map(
-      (staggerFactor) => ({ cols, staggerFactor }),
-    ),
-  )) {
-    const gapY =
-      cols === 1 || group.group
-        ? Math.max(
-            baseGapY,
-            ...links.map(
-              (link) => (link.label?.width ?? 0) + (group.group ? 84 : 28),
-            ),
-          )
-        : baseGapY;
+  const compactOrders = new Map<string, number[][]>();
+  for (const { cols, staggerFactor, gapY } of columns
+    .flatMap((cols) =>
+      (cols > 1 && count <= 8 && count > cols ? [0, 1, -1] : [1]).map(
+        (staggerFactor) => ({ cols, staggerFactor }),
+      ),
+    )
+    .flatMap(({ cols, staggerFactor }) => {
+      const compactGap =
+        cols === 1 || group.group
+          ? Math.max(
+              baseGapY,
+              ...links.map(
+                (link) => (link.label?.width ?? 0) + (group.group ? 84 : 28),
+              ),
+            )
+          : baseGapY;
+      const gaps = [
+        ...new Set([compactGap, Math.max(compactGap, dependencyRun)]),
+      ];
+      return gaps.map((gapY) => ({ cols, staggerFactor, gapY }));
+    })) {
     const cellHeight = height + gapY;
     const rows = Math.ceil(count / cols);
     const stagger =
@@ -276,7 +303,13 @@ export function layoutUseCaseBoundary(
           }
         }
       }
-      return { cost, positions, candidateNodes, candidateActors };
+      return {
+        cost,
+        positions,
+        candidateNodes,
+        candidateActors,
+        order: [...order],
+      };
     }
     // Keep a few geometrically distinct finalists for exact port routing and
     // label placement. A center-line score is only a cheap prefilter.
@@ -313,7 +346,13 @@ export function layoutUseCaseBoundary(
       (a, b) =>
         preferences[a] - preferences[b] || degree[b] - degree[a] || a - b,
     );
-    if (count <= 6 && allLinks.length <= 18) {
+    const gridKey = cols + ":" + staggerFactor;
+    const previousOrders = compactOrders.get(gridKey);
+    if (previousOrders) {
+      // Expanding the rows preserves the shortlisted topology. Re-score
+      // those arrangements instead of repeating the permutation search.
+      for (const order of previousOrders) retain(score(order));
+    } else if (count <= 6 && allLinks.length <= 18) {
       visitPermutations([...natural], (order) => retain(score(order)));
     } else
       for (const seed of [natural, byDegree, byActor]) {
@@ -339,6 +378,12 @@ export function layoutUseCaseBoundary(
         }
         retain(current);
       }
+    if (!previousOrders) {
+      compactOrders.set(
+        gridKey,
+        finalists.map((candidate) => candidate.order),
+      );
+    }
     // The full routing/label pass is expensive for dense inputs. Keep the
     // bounded center-line search for those inputs and route only the winner.
     if (count > 16 || localEdges.length > 40) {
@@ -392,6 +437,24 @@ export function layoutUseCaseBoundary(
           true,
         );
         if (!label) continue;
+        const [a, b] = route.points;
+        const length = Math.hypot(b.x - a.x, b.y - a.y);
+        if (length) {
+          const projection =
+            ((label.x + label.width / 2 - a.x) * (b.x - a.x) +
+              (label.y + label.height / 2 - a.y) * (b.y - a.y)) /
+            length;
+          const startSpace =
+            endpointLabelRun(route.edge, false, metrics) +
+            relationshipEndClearance;
+          const endSpace =
+            endpointLabelRun(route.edge, true, metrics) +
+            relationshipEndClearance;
+          exact +=
+            (Math.max(0, startSpace + label.width / 2 - projection) +
+              Math.max(0, endSpace + label.width / 2 - (length - projection))) *
+            80;
+        }
         exact +=
           all.filter((node) => overlaps(node, label, 2)).length * 100_000;
         exact +=
@@ -444,13 +507,21 @@ export function layoutUseCaseColumns(
   blocks: Block[],
   actors: PositionedNode[],
   edges: readonly DiagramEdgeData[],
+  metrics: DiagramTextMetrics,
 ): Block {
   const human = actors.filter((actor) => actor.node.actorKind !== "system");
   const system = actors.filter((actor) => actor.node.actorKind === "system");
   const leftWidth = Math.max(0, ...human.map((actor) => actor.width));
   const rightWidth = Math.max(0, ...system.map((actor) => actor.width));
   const centerWidth = Math.max(1, ...blocks.map((block) => block.width));
-  const centerX = leftWidth + (human.length ? boundaryGap : 0);
+  const actorIds = new Set(actors.map((actor) => actor.node.id));
+  const columnGap = Math.max(
+    boundaryGap,
+    ...edges
+      .filter((edge) => actorIds.has(edge.from) || actorIds.has(edge.to))
+      .map((edge) => relationshipRun(edge, metrics, true)),
+  );
+  const centerX = leftWidth + (human.length ? columnGap : 0);
   let y = 0;
   for (const block of blocks) {
     const x = centerX + (centerWidth - block.width) / 2;
@@ -471,7 +542,7 @@ export function layoutUseCaseColumns(
   function placeColumn(column: PositionedNode[], x: number, width: number) {
     placeActorColumn(column, x, width, contentHeight, positions, edges);
   }
-  const rightX = centerX + centerWidth + (system.length ? boundaryGap : 0);
+  const rightX = centerX + centerWidth + (system.length ? columnGap : 0);
   placeColumn(human, 0, leftWidth);
   placeColumn(system, rightX, rightWidth);
   nodes.push(...actors);

@@ -9,6 +9,51 @@ import { edgePolyline, segmentHits } from "./edgeGeometry";
 import { relationshipText } from "../utilities/umlNotation";
 export { segmentHits } from "./edgeGeometry";
 
+export const relationshipLabelGap = 2;
+export const relationshipEndClearance = 20;
+const cornerClearance = 12;
+
+function markerLength(marker: PositionedEdge["edge"]["start"]) {
+  if (!marker) return 0;
+  if (marker === "diamond" || marker === "filled-diamond") return 12;
+  if (["arrow", "open", "triangle"].includes(marker)) return 10;
+  return 19;
+}
+
+export function multiplicitySize(value: string, metrics: DiagramTextMetrics) {
+  return { width: metrics.width(value, 500) + 4, height: metrics.fontSize + 2 };
+}
+
+export function endpointLabelRun(
+  edge: PositionedEdge["edge"],
+  end: boolean,
+  metrics: DiagramTextMetrics,
+) {
+  const value = end ? edge.endLabel : edge.startLabel;
+  const marker = markerLength(end ? edge.end : edge.start);
+  if (!value) return marker + 4;
+  const { width, height } = multiplicitySize(value, metrics);
+  return marker + Math.max(width, height) + 8;
+}
+
+export function relationshipRun(
+  edge: PositionedEdge["edge"],
+  metrics: DiagramTextMetrics,
+  plain: boolean,
+  horizontal = true,
+) {
+  const size = edge.label ? labelSize(edge.label, metrics, plain) : undefined;
+  const body = size
+    ? (plain || horizontal ? size.width : size.height) +
+      relationshipEndClearance * 2
+    : 0;
+  return (
+    body +
+    endpointLabelRun(edge, false, metrics) +
+    endpointLabelRun(edge, true, metrics)
+  );
+}
+
 export function overlaps(a: Bounds, b: Bounds, padding = 0) {
   if (a.angle || b.angle) {
     // Separating-axis projections for two oriented rectangles. Use their
@@ -50,7 +95,9 @@ export function labelSize(
       plain ? 8 : 28,
       ...lines.map((line) => metrics.width(line, 500) + (plain ? 4 : 16)),
     ),
-    height: lines.length * metrics.lineHeight + (plain ? 0 : 8),
+    height: plain
+      ? (lines.length - 1) * metrics.lineHeight + metrics.fontSize + 2
+      : lines.length * metrics.lineHeight + 8,
   };
 }
 
@@ -60,7 +107,7 @@ export function adjacentLabelBoxes(
   b: Point,
   fraction: number,
   size: Pick<Bounds, "width" | "height">,
-  clearance = 4,
+  clearance = relationshipLabelGap,
 ): Bounds[] {
   const length = Math.hypot(b.x - a.x, b.y - a.y);
   if (!length) return [];
@@ -88,11 +135,17 @@ export function placeMultiplicity(
   edges: readonly PositionedEdge[],
   labels: readonly Bounds[],
   metrics: DiagramTextMetrics,
+  plain = false,
 ): Bounds | undefined {
   const value = end ? edge.edge.endLabel : edge.edge.startLabel;
   if (!value) return undefined;
-  const width = Math.max(24, metrics.width(value, 500) + 12);
-  const height = metrics.lineHeight + 4;
+  const { width, height } = plain
+    ? multiplicitySize(value, metrics)
+    : {
+        width: Math.max(24, metrics.width(value, 500) + 12),
+        height: metrics.lineHeight + 4,
+      };
+  const marker = markerLength(end ? edge.edge.end : edge.edge.start);
   const points = end ? [...edgePolyline(edge)].reverse() : edgePolyline(edge);
   const paths = edges.map(edgePolyline);
   let best: Bounds | undefined,
@@ -105,12 +158,24 @@ export function placeMultiplicity(
     if (!length) continue;
     const dx = (b.x - a.x) / length,
       dy = (b.y - a.y) / length;
-    for (const fraction of [0.25, 0.5, 0.75]) {
-      const distance = traversed + fraction * length;
-      if (distance < 18) continue;
+    const halfAlong = (Math.abs(dx) * width + Math.abs(dy) * height) / 2;
+    const near = Math.max(halfAlong + 4, marker + halfAlong + 4 - traversed);
+    const far =
+      length - halfAlong - (i < points.length - 1 ? cornerClearance : 4);
+    const distances = [
+      ...new Set([near, near + 4, near + 8, (near + far) / 2, far]),
+    ];
+    const preferredSide =
+      Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) : -Math.sign(dx);
+    for (const along of distances) {
+      if (along < near || along > far) continue;
+      const fraction = along / length;
+      const distance = traversed + along;
       for (const side of [-1, 1]) {
         const offset =
-          (Math.abs(dy) * width) / 2 + (Math.abs(dx) * height) / 2 + 8;
+          (Math.abs(dy) * width) / 2 +
+          (Math.abs(dx) * height) / 2 +
+          (plain ? 3 : 8);
         const x = a.x + dx * fraction * length - dy * offset * side - width / 2;
         const y =
           a.y + dy * fraction * length + dx * offset * side - height / 2;
@@ -121,9 +186,13 @@ export function placeMultiplicity(
         let crossings = 0;
         for (const path of paths)
           for (let j = 1; j < path.length; j++)
-            if (segmentHits(path[j - 1], path[j], box, 4)) crossings++;
+            if (segmentHits(path[j - 1], path[j], box, 2)) crossings++;
         const cost =
-          collisions * 100000 + crossings * 10000 + Math.abs(distance - 32);
+          collisions * 100000 +
+          crossings * 10000 +
+          traversed * 3 +
+          distance +
+          (side === preferredSide ? 0 : 0.5);
         if (cost < score) {
           score = cost;
           best = box;
@@ -131,6 +200,22 @@ export function placeMultiplicity(
       }
     }
     traversed += length;
+  }
+  // Keep a label visible even on an unusually short externally positioned edge.
+  if (!best && points.length > 1) {
+    const a = points[0],
+      b = points[1];
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const dx = (b.x - a.x) / length,
+      dy = (b.y - a.y) / length;
+    const along = Math.min(length / 2, marker + height / 2 + 4);
+    const offset = (Math.abs(dy) * width + Math.abs(dx) * height) / 2 + 3;
+    return {
+      x: a.x + dx * along - dy * offset - width / 2,
+      y: a.y + dy * along + dx * offset - height / 2,
+      width,
+      height,
+    };
   }
   return best;
 }
@@ -154,11 +239,17 @@ export function placeEdgeLabel(
     .slice(1)
     .map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
   const total = lengths.reduce((a, b) => a + b, 0);
+  const startSpace =
+    endpointLabelRun(edge.edge, false, metrics) + relationshipEndClearance;
+  const endSpace =
+    endpointLabelRun(edge.edge, true, metrics) + relationshipEndClearance;
   let best: Bounds | undefined;
   let score = Infinity;
   let bestCollisions = Infinity;
   // Keep the text close unless every candidate at that clearance collides.
-  for (const clearance of plain ? [4, 8, 14, 22, 32, 48, 64] : [4]) {
+  for (const clearance of plain
+    ? [relationshipLabelGap, 4, 8, 14, 22, 32, 48, 64]
+    : [relationshipLabelGap]) {
     let traversed = 0;
     for (let i = 0; i < lengths.length; i++) {
       const a = points[i],
@@ -211,7 +302,12 @@ export function placeEdgeLabel(
                 actualCrossings++;
             }
           }
-          const cornerPenalty = Math.max(0, 14 - clear) * 30;
+          const endpointPenalty =
+            Math.max(0, startSpace + halfExtent - position) +
+            Math.max(0, endSpace + halfExtent - (total - position));
+          const cornerPenalty =
+            (endpointPenalty + Math.max(0, cornerClearance - clear)) *
+            (plain ? 200 : 60);
           const hardCollisions =
             obstacles.filter((r) => overlaps(candidate, r, 1)).length +
             labels.filter((r) => overlaps(candidate, r, 4)).length +
@@ -222,7 +318,7 @@ export function placeEdgeLabel(
             cornerPenalty +
             Math.abs(traversed + length * fraction - total / 2) +
             side * 24 +
-            (clearance - 4) * 80;
+            (clearance - relationshipLabelGap) * 80;
           if (
             hardCollisions < bestCollisions ||
             (hardCollisions === bestCollisions && value < score)

@@ -14,6 +14,7 @@ import { layoutActivityLanes } from "./activityLayout";
 import { routeEdge } from "./edgeRouting";
 import {
   labelSize,
+  relationshipRun,
   placeEdgeLabel,
   placeMultiplicity,
 } from "./edgeLabelLayout";
@@ -120,7 +121,7 @@ export function layoutGraph(
           x: 0,
           y: 0,
         }));
-      return layoutUseCaseColumns(blocks, actors, data.edges);
+      return layoutUseCaseColumns(blocks, actors, data.edges, metrics);
     }
     const ids = new Set(blocks.map((block) => block.id));
     const adjacent = new Map(
@@ -200,44 +201,92 @@ export function layoutGraph(
     }
     if (!useCase) optimizeLayers(layers, adjacent);
     const horizontal = dir === "LR" || dir === "RL";
-    const labelExtents = data.edges
-      .filter((edge) => {
-        const from = immediate(edge.from, group?.id),
-          to = immediate(edge.to, group?.id);
-        return (
-          edge.label &&
-          from &&
-          to &&
-          from !== to &&
-          ids.has(from) &&
-          ids.has(to)
-        );
-      })
-      .map((edge) => labelSize(edge.label!, metrics));
-    const labelGap =
-      Math.max(
-        0,
-        ...labelExtents.map((size) => (horizontal ? size.width : size.height)),
-      ) + 48;
-    const layerGap = Math.max(
+    const localEdges = data.edges.filter((edge) => {
+      const from = immediate(edge.from, group?.id),
+        to = immediate(edge.to, group?.id);
+      return (
+        (edge.label || edge.startLabel || edge.endLabel) &&
+        from &&
+        to &&
+        from !== to &&
+        ids.has(from) &&
+        ids.has(to)
+      );
+    });
+    const plainLabel = (edge: (typeof localEdges)[number]) =>
+      usesPlainRelationshipLabels(data.kind) &&
+      !(data.kind === "activity" && activityDecisionText(edge.label));
+    const baseLayerGap =
       data.kind === "activity"
         ? 76
         : data.kind === "usecase" && group
           ? 64
-          : spacing,
-      labelGap,
+          : spacing;
+    const rankGaps = layers.slice(1).map((_, index) =>
+      Math.max(
+        baseLayerGap,
+        ...localEdges
+          .filter((edge) => {
+            const from = rank.get(immediate(edge.from, group?.id)!)!;
+            const to = rank.get(immediate(edge.to, group?.id)!)!;
+            return Math.min(from, to) <= index && Math.max(from, to) > index;
+          })
+          .map((edge) =>
+            relationshipRun(edge, metrics, plainLabel(edge), horizontal),
+          ),
+      ),
     );
     const main = (block: Block) => (horizontal ? block.width : block.height);
     const cross = (block: Block) => (horizontal ? block.height : block.width);
+    // Reserve enough room for decision branches to enter the next row at
+    // the target centers without a corrective bend near the arrowhead.
+    const layerGaps = layers.map((layer) => {
+      let gap = crossGap;
+      const layerIds = new Set(layer.map((block) => block.id));
+      for (const edge of localEdges) {
+        if (
+          layerIds.has(immediate(edge.from, group?.id)!) &&
+          layerIds.has(immediate(edge.to, group?.id)!)
+        ) {
+          gap = Math.max(
+            gap,
+            relationshipRun(edge, metrics, plainLabel(edge), !horizontal),
+          );
+        } else if (
+          edge.label &&
+          (layerIds.has(immediate(edge.from, group?.id)!) ||
+            layerIds.has(immediate(edge.to, group?.id)!))
+        ) {
+          const size = labelSize(edge.label, metrics, plainLabel(edge));
+          gap = Math.max(
+            gap,
+            (plainLabel(edge) || horizontal ? size.height : size.width) + 28,
+          );
+        }
+      }
+      if (data.kind !== "activity" || horizontal) return gap;
+      for (const decision of blocks) {
+        if (decision.nodes[0].node.type !== "decision") continue;
+        const targets = layer.filter((target) =>
+          forward.get(decision.id)?.includes(target.id),
+        );
+        if (targets.length !== 2) continue;
+        gap = Math.max(
+          gap,
+          decision.width + 64 - Math.min(...targets.map(cross)),
+        );
+      }
+      return gap;
+    });
     const extents = layers.map(
-      (layer) =>
+      (layer, index) =>
         layer.reduce((sum, block) => sum + cross(block), 0) +
-        Math.max(0, layer.length - 1) * crossGap,
+        Math.max(0, layer.length - 1) * layerGaps[index],
     );
     const maxCross = Math.max(0, ...extents);
     const maxMain =
       layers.reduce((sum, layer) => sum + Math.max(0, ...layer.map(main)), 0) +
-      Math.max(0, layers.length - 1) * layerGap;
+      rankGaps.reduce((sum, gap) => sum + gap, 0);
     const contentWidth = horizontal ? maxMain : maxCross,
       contentHeight = horizontal ? maxCross : maxMain;
     const padding = group ? 34 : 0;
@@ -272,9 +321,9 @@ export function layoutGraph(
           padding +
           header;
         shift(block, x, y);
-        crossOffset += cross(block) + crossGap;
+        crossOffset += cross(block) + layerGaps[i];
       }
-      mainOffset += mainSize + layerGap;
+      mainOffset += mainSize + (rankGaps[i] ?? 0);
     }
     const nodes = blocks.flatMap((block) => block.nodes);
     const groups = blocks.flatMap((block) => block.groups);
@@ -312,6 +361,15 @@ export function layoutGraph(
     height: group.headerHeight ?? groupHeaderHeight(group.group, metrics),
   }));
   const edgeOrder = data.edges.map((edge, index) => ({ edge, index }));
+  // Secure the direct connection and both endpoint label corridors before
+  // other relationships claim the same attachment points.
+  if (data.kind === "class") {
+    const priority = (edge: (typeof edgeOrder)[number]["edge"]) =>
+      Number(!!edge.startLabel) + Number(!!edge.endLabel);
+    edgeOrder.sort(
+      (a, b) => priority(b.edge) - priority(a.edge) || a.index - b.index,
+    );
+  }
   if (data.kind === "usecase")
     edgeOrder.sort(
       (a, b) =>
@@ -382,6 +440,8 @@ export function layoutGraph(
         edges,
         index,
         metrics,
+        usesPlainRelationshipLabels(data.kind) &&
+          !(data.kind === "activity" && activityDecisionText(edge.label)),
       );
       if (data.kind === "flowchart" || !data.kind) {
         result = smoothForwardEdge(
@@ -411,6 +471,28 @@ export function layoutGraph(
           return length(a) - length(b);
         })
       : edges;
+  for (const edge of edges) {
+    edge.startLabel = placeMultiplicity(
+      edge,
+      false,
+      [...block.nodes, ...headers],
+      edges,
+      labels,
+      metrics,
+      usesPlainRelationshipLabels(data.kind),
+    );
+    if (edge.startLabel) labels.push(edge.startLabel);
+    edge.endLabel = placeMultiplicity(
+      edge,
+      true,
+      [...block.nodes, ...headers],
+      edges,
+      labels,
+      metrics,
+      usesPlainRelationshipLabels(data.kind),
+    );
+    if (edge.endLabel) labels.push(edge.endLabel);
+  }
   for (const edge of labelOrder) {
     edge.label = placeEdgeLabel(
       edge,
@@ -424,27 +506,7 @@ export function layoutGraph(
     );
     if (edge.label) labels.push(edge.label);
   }
-  for (const edge of edges) {
-    edge.startLabel = placeMultiplicity(
-      edge,
-      false,
-      [...block.nodes, ...headers],
-      edges,
-      labels,
-      metrics,
-    );
-    if (edge.startLabel) labels.push(edge.startLabel);
-    edge.endLabel = placeMultiplicity(
-      edge,
-      true,
-      [...block.nodes, ...headers],
-      edges,
-      labels,
-      metrics,
-    );
-    if (edge.endLabel) labels.push(edge.endLabel);
-  }
-  if (data.kind === "usecase")
+  if (data.kind === "usecase" || data.kind === "class")
     edges.sort((a, b) => originalOrder.get(a)! - originalOrder.get(b)!);
   const bounds = [
     ...block.nodes,

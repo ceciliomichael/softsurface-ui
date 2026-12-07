@@ -7,7 +7,10 @@ import {
   relationshipPort,
 } from "../src/components/diagram/layout/nodeGeometry";
 import { segmentHits } from "../src/components/diagram/layout/edgeLabelLayout";
-import { overlaps } from "../src/components/diagram/layout/edgeLabelLayout";
+import {
+  overlaps,
+  relationshipEndClearance,
+} from "../src/components/diagram/layout/edgeLabelLayout";
 import { edgePolyline } from "../src/components/diagram/layout/edgeGeometry";
 import { connectorCrossings } from "../src/components/diagram/layout/layoutOptimization";
 import {
@@ -135,6 +138,42 @@ Persist --- Sync`);
   expect(layoutGraph(data, metrics)).toEqual(layout);
 });
 
+it.each([
+  "include",
+  "extend",
+])("reserves room around the %s label in the Order Management example", (relation) => {
+  const data = parseDiagram(`usecase
+direction LR
+actor Customer
+actor Service as "Order Service" <<system>>
+systemBoundary "Order Management"
+    Login("Sign in")
+    Order("Place order")
+    Track("Track order")
+    Manage("Manage orders")
+end
+Customer --- Login
+Customer --- Order
+Customer --- Track
+Service --- Login
+Service --- Manage
+Order ..> Login : <<${relation}>>`);
+  const layout = layoutGraph(data, metrics);
+  const edge = layout.edges.find((edge) => edge.edge.label)!;
+  expect(edge.points).toHaveLength(2);
+  const [a, b] = edge.points;
+  const label = edge.label!;
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  const projection =
+    ((label.x + label.width / 2 - a.x) * (b.x - a.x) +
+      (label.y + label.height / 2 - a.y) * (b.y - a.y)) /
+    length;
+  expect(projection - label.width / 2).toBeGreaterThanOrEqual(20);
+  expect(length - projection - label.width / 2).toBeGreaterThanOrEqual(30);
+  for (const other of layout.edges)
+    expect(segmentHits(other.points[0], other.points[1], label, 1)).toBe(false);
+});
+
 it("prefers a single vertical column for a clear dependency chain even when declared out of order", () => {
   const layout = layoutGraph(
     parseDiagram(`usecase
@@ -238,6 +277,61 @@ stop`);
   expect(branches[0].y).toBe(branches[1].y);
   expect(branches.every((n) => n.y > fork.y && n.y < join.y)).toBe(true);
   expect(result.edges).toHaveLength(data.edges.length);
+});
+it.each([
+  "",
+  "|Service|\n",
+])("gives wide activity decisions one-bend approaches (%s)", (lane) => {
+  const data = parseDiagram(`activityDiagram
+${lane}start
+if (Is the payment valid and ready to reserve?) then (yes)
+  :Reserve inventory;
+else (no)
+  :Request payment update;
+endif
+stop`);
+  const result = layoutGraph(data, metrics);
+  const decision = result.nodes.find((node) => node.node.type === "decision")!;
+  const branches = result.edges.filter(
+    (edge) => edge.edge.from === decision.node.id,
+  );
+  expect(branches).toHaveLength(2);
+  for (const edge of branches) {
+    const target = result.nodes.find((node) => node.node.id === edge.edge.to)!;
+    expect(edge.points).toHaveLength(3);
+    expect(edge.points.at(-1)!.x).toBeCloseTo(target.x + target.width / 2);
+    expect(edge.points.at(-1)!.y).toBeCloseTo(target.y);
+  }
+});
+it("ranks activity loop returns above their source and avoids unrelated nodes", () => {
+  const result = layoutGraph(
+    parseDiagram(`activityDiagram
+|Service|
+start
+while (More?)
+  :Process;
+endwhile
+stop`),
+    metrics,
+  );
+  const source = result.nodes.find((node) => node.node.label === "Process")!;
+  const target = result.nodes.find((node) => node.node.type === "merge")!;
+  const edge = result.edges.find(
+    (edge) =>
+      edge.edge.from === source.node.id && edge.edge.to === target.node.id,
+  )!;
+  expect(target.y).toBeLessThan(source.y);
+  for (const node of result.nodes.filter(
+    (node) => node !== source && node !== target,
+  )) {
+    expect(
+      edge.points
+        .slice(1)
+        .some((point, index) =>
+          segmentHits(edge.points[index], point, node, 1),
+        ),
+    ).toBe(false);
+  }
 });
 it("contains deployed artifacts in their nested execution environments", () => {
   const data = parseDiagram(`deploymentDiagram
@@ -561,23 +655,132 @@ it("keeps incoming and outgoing ports distinct on the same card", () => {
         Math.hypot(ports[i].x - other.x, ports[i].y - other.y),
       ).toBeGreaterThan(10);
 });
-it("positions multiplicity badges outside class nodes and connector paths", () => {
+it("keeps class multiplicities close to clear, straight relationship endpoints", () => {
   const result = layoutGraph(
-    parseDiagram(
-      'classDiagram\nclass User\nclass Order\nUser "1" *-- "0..*" Order : places',
-    ),
+    parseDiagram(`classDiagram
+class Repository~T~ {
+  <<interface>>
+  +findById(id: string) T
+  +save(entity:_T) void
+}
+class BaseEntity {
+  #id: UUID
+  #createdAt: DateTime
+  +getId() UUID
+}
+class User {
+  -passwordHash: string
+  +email: string
+  +roles: Role[]
+  +verifyPassword(plain: string) bool
+}
+class Order {
+  +totalAmount: Decimal
+  +status: OrderStatus
+  +calculateTax() Decimal
+}
+BaseEntity <|-- User : inherits
+BaseEntity <|-- Order : inherits
+Repository <|.. User : implements
+User "1" *-- "0..*" Order : places`),
     metrics,
   );
-  const edge = result.edges[0];
+  const edge = result.edges.find((edge) => edge.edge.label === "places")!;
+  expect(edge.points).toHaveLength(2);
+  const [start, end] = edge.points;
+  expect(start.x).toBeCloseTo(end.x);
+  expect(edge.startLabel!.y - start.y).toBeGreaterThanOrEqual(12);
+  expect(edge.startLabel!.y - start.y).toBeLessThanOrEqual(24);
+  expect(end.y - edge.endLabel!.y - edge.endLabel!.height).toBeLessThanOrEqual(
+    12,
+  );
   for (const box of [edge.startLabel!, edge.endLabel!]) {
     expect(box).toBeDefined();
+    expect(box.angle ?? 0).toBe(0);
+    expect(overlaps(box, edge.label!, 4)).toBe(false);
     for (const node of result.nodes) expect(overlap(box, node)).toBe(false);
-    for (let i = 1; i < edge.points.length; i++)
-      expect(segmentHits(edge.points[i - 1], edge.points[i], box, 2)).toBe(
-        false,
-      );
+    for (const other of result.edges)
+      for (let i = 1; i < other.points.length; i++)
+        expect(segmentHits(other.points[i - 1], other.points[i], box, 2)).toBe(
+          false,
+        );
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThanOrEqual(result.height);
+  }
+});
+it.each([
+  ["classDiagram", "class A\nclass B\nA --> B : "],
+  ["stateDiagram-v2", "A --> B : "],
+  ["usecase", 'systemBoundary "System"\nA("A")\nB("B")\nend\nA ..> B : '],
+  ["deploymentDiagram", "device A\ndevice B\nA --> B : "],
+])("reserves a straight corridor for long plain labels in %s", (header, source) => {
+  const data = parseDiagram(
+    header + "\n" + source + "synchronizes outstanding transaction records",
+  );
+  const result = layoutGraph(data, metrics);
+  const edge = result.edges[0];
+  expect(edge.points).toHaveLength(2);
+  const [a, b] = edge.points;
+  expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeGreaterThanOrEqual(
+    edge.label!.width + relationshipEndClearance * 2,
+  );
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  const label = edge.label!;
+  const projection =
+    ((label.x + label.width / 2 - a.x) * (b.x - a.x) +
+      (label.y + label.height / 2 - a.y) * (b.y - a.y)) /
+    length;
+  expect(projection - label.width / 2).toBeGreaterThanOrEqual(
+    relationshipEndClearance,
+  );
+  expect(length - projection - label.width / 2).toBeGreaterThanOrEqual(
+    relationshipEndClearance,
+  );
+  expect(segmentHits(a, b, edge.label!, 1)).toBe(false);
+  for (const node of result.nodes)
+    expect(overlaps(edge.label!, node, 2)).toBe(false);
+});
+it.each([
+  "flowchart LR\nA[Start] -->|synchronizes outstanding transaction records| B[End]",
+  "erDiagram\nA ||--o{ B : synchronizes outstanding transaction records",
+])("reserves room on either side of relationship cards (%s)", (source) => {
+  const result = layoutGraph(parseDiagram(source), metrics);
+  const edge = result.edges[0];
+  expect(edge.points).toHaveLength(2);
+  const [a, b] = edge.points;
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  const label = edge.label!;
+  const half =
+    (Math.abs(b.x - a.x) * label.width + Math.abs(b.y - a.y) * label.height) /
+    (2 * length);
+  const projection =
+    ((label.x + label.width / 2 - a.x) * (b.x - a.x) +
+      (label.y + label.height / 2 - a.y) * (b.y - a.y)) /
+    length;
+  expect(projection - half).toBeGreaterThanOrEqual(relationshipEndClearance);
+  expect(length - projection - half).toBeGreaterThanOrEqual(
+    relationshipEndClearance,
+  );
+});
+it("reserves room around sequence messages in either direction and on self loops", () => {
+  const result = layoutSequence(
+    parseDiagram(`sequenceDiagram
+participant A
+participant B
+A->>B: Synchronize outstanding transaction records
+B-->>A: Confirm outstanding transaction records
+A->>A: Synchronize outstanding transaction records`),
+    metrics,
+  );
+  for (const edge of result.edges) {
+    const [a, b] = edge.points;
+    const label = edge.label!;
+    expect(label.x - Math.min(a.x, b.x)).toBeGreaterThanOrEqual(
+      relationshipEndClearance,
+    );
+    expect(Math.max(a.x, b.x) - label.x - label.width).toBeGreaterThanOrEqual(
+      relationshipEndClearance,
+    );
   }
 });
 it("places cardinality markers directly against straight entity faces", () => {

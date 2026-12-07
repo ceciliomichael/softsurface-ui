@@ -145,6 +145,50 @@ export function parseActivityDiagram(lines: SourceLine[]): DiagramData {
         } else {
           tails = surviving;
         }
+      } else if (
+        (match = /^while\s*\((.+?)\)\s*(?:is\s*\(([^()]*)\))?$/.exec(text))
+      ) {
+        const loopLane = lane;
+        const entry = add("merge");
+        connect(tails, entry);
+        const decision = add("decision", match[1]);
+        connect([{ id: entry }], decision);
+        const positive = guard(match[2] || "yes");
+        index++;
+        const body = sequence(
+          [{ id: decision, guard: positive }],
+          /^endwhile(?:\s*\([^()]*\))?$/,
+          depth + 1,
+        );
+        const closing = /^endwhile(?:\s*\(([^()]*)\))?$/.exec(
+          lines[index]?.text ?? "",
+        );
+        if (!closing) fail("Expected endwhile.");
+        if (!body.length || body.some((item) => item.id === decision))
+          fail("While loop requires a body that reaches its return.");
+        connect(body, entry);
+        index++;
+        lane = loopLane;
+        tails = [{ id: decision, guard: guard(closing[1] || "no") }];
+      } else if (text === "repeat") {
+        const loopLane = lane;
+        const entry = add("merge");
+        connect(tails, entry);
+        index++;
+        const body = sequence([{ id: entry }], /^repeat while\s*\(/, depth + 1);
+        const closing =
+          /^repeat while\s*\((.+?)\)\s*(?:is\s*\(([^()]*)\))?\s*(?:not\s*\(([^()]*)\))?$/.exec(
+            lines[index]?.text ?? "",
+          );
+        if (!closing) fail("Expected repeat while (condition).");
+        if (!body.length || body.some((item) => item.id === entry))
+          fail("Repeat loop requires a body that reaches its condition.");
+        lane = loopLane;
+        const decision = add("decision", closing[1]);
+        connect(body, decision);
+        connect([{ id: decision, guard: guard(closing[2] || "yes") }], entry);
+        index++;
+        tails = [{ id: decision, guard: guard(closing[3] || "no") }];
       } else if (text === "fork") {
         const fork = add("fork");
         const forkLane = lane;

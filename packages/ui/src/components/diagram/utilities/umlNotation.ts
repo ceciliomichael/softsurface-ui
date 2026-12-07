@@ -7,8 +7,7 @@ export function usesPlainRelationshipLabels(kind?: DiagramKind) {
     kind === "state" ||
     kind === "activity" ||
     kind === "deployment" ||
-    kind === "sequence" ||
-    kind === "er"
+    kind === "sequence"
   );
 }
 

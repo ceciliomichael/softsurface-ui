@@ -6,6 +6,8 @@ import type {
   PositionedGroup,
 } from "../types";
 import { groupHeaderHeight, groupTextLines } from "./textMetrics";
+import { labelSize, relationshipEndClearance } from "./edgeLabelLayout";
+import { activityDecisionText } from "../utilities/umlNotation";
 
 /** Preserve the shared graph's global activity ranks inside vertical swimlanes. */
 export function layoutActivityLanes(
@@ -35,7 +37,16 @@ export function layoutActivityLanes(
     );
     // Give opposing branches a full side stub and a vertical approach to
     // their target centers, instead of forcing a tiny corrective dogleg.
-    let gap = 56;
+    const ids = new Set(localNodes.map((node) => node.node.id));
+    const laneLabels = edges
+      .filter((edge) => edge.label && (ids.has(edge.from) || ids.has(edge.to)))
+      .map((edge) =>
+        labelSize(edge.label!, metrics, !activityDecisionText(edge.label)),
+      );
+    let gap = Math.max(
+      56,
+      ...laneLabels.map((size) => size.width + relationshipEndClearance * 2),
+    );
     for (const decision of decisions) {
       const targets = edges
         .filter((edge) => edge.from === decision.node.id)
@@ -65,6 +76,7 @@ export function layoutActivityLanes(
         (line) => metrics.width(line, 600) + padding * 2,
       ),
       ...laneRows.map((row) => rowWidth(row) + padding * 2),
+      ...laneLabels.map((size) => size.width + padding * 2),
     );
     return { group, laneRows, rowWidth, width, gap };
   });

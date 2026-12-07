@@ -101,6 +101,15 @@ export const diagramPresets = {
     :Record outcome;
     note: Retain the transaction history
     stop`,
+  activityLoops: `activityDiagram
+    start
+    while (More orders?) is (yes)
+        :Process order;
+    endwhile (no)
+    repeat
+        :Send confirmation;
+    repeat while (Retry needed?) is (yes) not (no)
+    stop`,
   activityParallel: `activityDiagram
     start
     :Receive order;
@@ -200,6 +209,7 @@ export const diagramPresetLabels: Record<keyof typeof diagramPresets, string> =
     class: "Class diagram",
     state: "State diagram",
     activity: "Activity diagram",
+    activityLoops: "Activity loops",
     activityParallel: "Parallel activities",
     activityLanes: "Activity swimlanes",
     deployment: "Deployment diagram",

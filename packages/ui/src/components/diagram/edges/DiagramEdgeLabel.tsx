@@ -29,7 +29,7 @@ export function DiagramEdgeLabel({
     if (!value || edge.points.length < 2) return null;
     const box =
       (end ? edge.endLabel : edge.startLabel) ??
-      placeMultiplicity(edge, end, [], [edge], [], metrics);
+      placeMultiplicity(edge, end, [], [edge], [], metrics, plain);
     if (!box) return null;
     return (
       <g data-multiplicity={value} transform={`translate(${box.x} ${box.y})`}>

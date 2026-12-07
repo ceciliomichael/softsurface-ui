@@ -6,7 +6,12 @@ import type {
   PositionedNode,
 } from "../types";
 import { sizeNode } from "./textMetrics";
-import { labelSize } from "./edgeLabelLayout";
+import {
+  labelSize,
+  relationshipLabelGap,
+  endpointLabelRun,
+  relationshipRun,
+} from "./edgeLabelLayout";
 export function layoutSequence(
   data: DiagramData,
   metrics: DiagramTextMetrics,
@@ -17,10 +22,11 @@ export function layoutSequence(
   );
   const spacing = Math.max(
     64,
-    ...data.edges.map((edge, i) =>
+    ...data.edges.map((edge) =>
       edge.from === edge.to
-        ? labelSizes[i].width + 36
-        : labelSizes[i].width - 72,
+        ? relationshipRun(edge, metrics, true) + 20
+        : relationshipRun(edge, metrics, true) -
+          Math.min(...sizes.map((size) => size.width)),
     ),
   );
   let x = 24;
@@ -39,7 +45,7 @@ export function layoutSequence(
       b = center(map.get(edge.to)!);
     const { width, height } = labelSizes[index];
     const self = a === b;
-    const loopWidth = Math.max(54, width + 16);
+    const loopWidth = Math.max(54, relationshipRun(edge, metrics, true));
     const points = self
       ? [
           { x: a, y },
@@ -53,8 +59,16 @@ export function layoutSequence(
         ];
     const label = edge.label
       ? {
-          x: (self ? a + loopWidth / 2 : (a + b) / 2) - width / 2,
-          y: y - height - 6,
+          x:
+            (self
+              ? a + loopWidth / 2
+              : (a + b) / 2 +
+                (Math.sign(b - a) *
+                  (endpointLabelRun(edge, false, metrics) -
+                    endpointLabelRun(edge, true, metrics))) /
+                  2) -
+            width / 2,
+          y: y - height - relationshipLabelGap,
           width,
           height,
         }

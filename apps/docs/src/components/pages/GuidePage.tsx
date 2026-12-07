@@ -320,9 +320,12 @@ export function GuidePage({ page }: { page: string }) {
       <p>
         Flowcharts, class diagrams, state diagrams, activity diagrams,
         deployment diagrams, use cases, sequence diagrams, ER diagrams, and
-        mindmaps. Choose a preset in the playground to explore each grammar. For
-        Gantt, pie and XY charts, see the{" "}
-        <a href="#chart-guide">chart syntax guide</a>.
+        mindmaps. Connected diagrams reserve measured label space before
+        routing, including clearance near arrowheads and bends. UML labels
+        remain close and parallel to connectors, while ER relationship cards and
+        flowchart-style badges retain their appearance. Choose a preset in the
+        playground to explore each grammar. For Gantt, pie and XY charts, see
+        the <a href="#chart-guide">chart syntax guide</a>.
       </p>
       <h2 id="flowcharts">Flowcharts</h2>
       <Code
@@ -336,12 +339,20 @@ export function GuidePage({ page }: { page: string }) {
         Use native UML activity syntax for workflows. Start and stop mark
         initial and final nodes; actions, if/else/endif guards, fork/fork
         again/end fork, object nodes, notes and named vertical swimlanes
-        describe the flow. Branches that stop do not continue to a merge.
+        describe the flow. Branches that stop do not continue to a merge. Use
+        while/endwhile for pre-test loops and repeat/repeat while for post-test
+        loops. Optional guard labels default to Yes and No.
       </p>
       <Code
         language="text"
         code={
           "activityDiagram\n|Customer|\nstart\n:Submit order;\n|Order service|\nif (Accepted?) then (yes)\n  :Reserve inventory;\nelse (no)\n  :Request update;\nendif\nfork\n  :Notify customer;\nfork again\n  :Record outcome;\nend fork\nstop"
+        }
+      />
+      <Code
+        language="text"
+        code={
+          "activityDiagram\nstart\nwhile (More orders?) is (yes)\n  :Process order;\nendwhile (no)\nrepeat\n  :Send confirmation;\nrepeat while (Retry needed?) is (yes) not (no)\nstop"
         }
       />
       <h2 id="deployment">Deployment diagrams</h2>
@@ -361,7 +372,9 @@ export function GuidePage({ page }: { page: string }) {
       <p>
         Human actors appear on the left and explicitly classified systems on the
         right. Associations are solid and unmarked; include and extend
-        dependencies are straight dashed arrows.
+        dependencies are straight dashed arrows. Their labels follow the line,
+        with measured space reserved between the use cases and clearance around
+        the arrowhead.
       </p>
       <Code
         language="text"
