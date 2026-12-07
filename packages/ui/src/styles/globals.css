@@ -38,6 +38,24 @@
     scrollbar-width: auto;
     scrollbar-color: auto;
   }
+  /* Opt in only after the overlay manager mounts. The native fallback is
+   retained for touch, high contrast, and apps without the manager. */
+  @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+    :where(
+        html[data-ss-overlay-scrollbars],
+        html[data-ss-overlay-scrollbars] *
+      ):not(select) {
+      scrollbar-width: none;
+      scrollbar-gutter: auto;
+    }
+    :where(
+        html[data-ss-overlay-scrollbars],
+        html[data-ss-overlay-scrollbars] *
+      ):not(select)::-webkit-scrollbar {
+      width: 0;
+      height: 0;
+    }
+  }
   :where(*)::-webkit-scrollbar {
     width: var(--ss-scrollbar-size);
     height: var(--ss-scrollbar-size);

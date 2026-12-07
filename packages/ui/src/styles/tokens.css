@@ -44,6 +44,9 @@
   --ss-track-radius: 999px;
   --ss-stroke-width: 1.5px;
   --ss-motion: 150ms;
+  --ss-resizebar-size: 8px;
+  --ss-resizebar-grip-thickness: 2px;
+  --ss-resizebar-grip-length: 32px;
   --ss-scrollbar-size: 4px;
   --ss-scrollbar-thumb: #888;
   --ss-scrollbar-thumb-hover: #666;

@@ -8,6 +8,9 @@ import {
   EmptyState,
   Card,
   Button,
+  Resizable,
+  ResizablePanel,
+  ResizableHandle,
 } from "../../../../../packages/ui/src";
 import { LuFolderOpen } from "react-icons/lu";
 import { useState } from "react";
@@ -118,6 +121,48 @@ function SeparatorPreview() {
 }
 
 export const displayExamples: ComponentExample[] = [
+  {
+    id: "resizable",
+    name: "Resizable",
+    group: "Data display",
+    description:
+      "Resize adjacent panels using a draggable divider with keyboard controls and sizing constraints.",
+    code: '<Resizable style={{width:"100%",height:160}}><ResizablePanel defaultSize={40} minSize={20} style={{padding:12}}>Editor</ResizablePanel><ResizableHandle aria-label="Resize editor and preview" /><ResizablePanel defaultSize={60} minSize={30} style={{padding:12}}>Preview</ResizablePanel></Resizable>',
+    api: [
+      ["orientation", "horizontal | vertical", "horizontal"],
+      ["value / defaultValue", "number[] (percentages)", "panel defaults"],
+      ["onValueChange", "(sizes: number[]) => void", "optional"],
+      ["keyboardStep", "number (percentage points)", "3"],
+      ["ResizablePanel.defaultSize", "number", "equal remaining share"],
+      ["ResizablePanel.minSize / maxSize", "number", "0 / 100"],
+      ["ResizableHandle.showGrip", "boolean", "true"],
+      ["ResizableHandle.disabled", "boolean", "false"],
+      ["className / style / ref", "native div attributes", "optional"],
+    ],
+    Preview: () => (
+      <Resizable
+        style={{
+          width: "100%",
+          height: 160,
+          border: "1px solid var(--ss-line)",
+          borderRadius: "var(--ss-control-radius)",
+          overflow: "hidden",
+        }}
+      >
+        <ResizablePanel defaultSize={40} minSize={20} style={{ padding: 12 }}>
+          Editor
+        </ResizablePanel>
+        <ResizableHandle aria-label="Resize editor and preview" />
+        <ResizablePanel
+          defaultSize={60}
+          minSize={30}
+          style={{ padding: 12, background: "var(--ss-panel-2)" }}
+        >
+          Preview
+        </ResizablePanel>
+      </Resizable>
+    ),
+  },
   {
     id: "separator",
     name: "Separator",

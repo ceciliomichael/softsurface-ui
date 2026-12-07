@@ -684,9 +684,35 @@ Draft --> Review : Submit
 Review --> Draft : Revise
 Review --> Approved : Accept
 Approved --> [*]`;
+  const releaseSource = `usecase
+direction LR
+actor Developer
+actor ReleaseManager
+actor GitRegistry as "Git & Artifact Registry" <<system>>
+actor TelemetrySink as "Metrics & Alerts" <<system>>
+systemBoundary "Release & Rollback Controller"
+    TriggerDeploy("Trigger deployment")
+    PromoteRelease("Promote release to production")
+    RunChecks("Run pre-flight & health checks")
+    StreamStatus("Publish rollout telemetry")
+    RollbackRelease("Execute automated rollback")
+    ApproveOverride("Approve manual canary override")
+end
+Developer --- TriggerDeploy
+ReleaseManager --- PromoteRelease
+ReleaseManager --- ApproveOverride
+GitRegistry --- TriggerDeploy
+GitRegistry --- PromoteRelease
+TelemetrySink --- StreamStatus
+TriggerDeploy ..> RunChecks : <<include>>
+PromoteRelease ..> RunChecks : <<include>>
+RunChecks ..> StreamStatus : <<include>>
+PromoteRelease ..> RollbackRelease : <<extend>>
+RollbackRelease ..> ApproveOverride : <<extend>>`;
   for (const [source, kind, count] of [
     [taskBoardSource, "usecase", 2],
     [stateSource, "state", 3],
+    [releaseSource, "usecase", 5],
   ]) {
     await evaluate(`(()=>{
       const editor=document.querySelector('textarea[aria-label="Diagram source"]');

@@ -7,7 +7,12 @@ import { markdownCustomizations } from "../examples/markdownCustomizations";
 import { markdownSourcePaths } from "../examples/markdown";
 import { diagramSourcePaths } from "../examples/diagram";
 import { diagramCustomizations } from "../examples/diagramCustomizations";
-const componentSourcePaths = { ...markdownSourcePaths, ...diagramSourcePaths };
+const componentSourcePaths: Record<string, string> = {
+  ...markdownSourcePaths,
+  ...diagramSourcePaths,
+  ResizablePanel: "resizable/Resizable",
+  ResizableHandle: "resizable/Resizable",
+};
 export const customizations = {
   ...actionCustomizations,
   ...fieldCustomizations,

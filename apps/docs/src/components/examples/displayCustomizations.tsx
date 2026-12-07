@@ -17,6 +17,9 @@ import {
   Dropdown,
   FormField,
   Input,
+  Resizable,
+  ResizablePanel,
+  ResizableHandle,
 } from "../../../../../packages/ui/src";
 import { tones, sizes, type CustomizationExamples } from "./customizationTypes";
 const cardVariants = ["default", "outline", "flat", "recessed"] as const;
@@ -252,6 +255,38 @@ export const displayCustomizations: CustomizationExamples = {
           </div>
         ))}
       </div>
+    ),
+  },
+  resizable: {
+    api: [
+      ["orientation", "horizontal | vertical", "horizontal"],
+      ["showGrip", "boolean (handle)", "true"],
+      ["--ss-resizebar-size", "CSS length", "8px"],
+      ["--ss-resizebar-grip-thickness / length", "CSS length", "2px / 32px"],
+    ],
+    code: '<Resizable orientation="vertical" style={{height:200}}><ResizablePanel defaultSize={35} minSize={20}>Top</ResizablePanel><ResizableHandle showGrip={false} aria-label="Resize top and bottom" /><ResizablePanel minSize={20}>Bottom</ResizablePanel></Resizable>',
+    Preview: () => (
+      <Resizable
+        orientation="vertical"
+        style={{
+          height: 200,
+          width: "100%",
+          border: "1px solid var(--ss-line)",
+          borderRadius: "var(--ss-control-radius)",
+          overflow: "hidden",
+        }}
+      >
+        <ResizablePanel defaultSize={35} minSize={20} style={{ padding: 12 }}>
+          Top
+        </ResizablePanel>
+        <ResizableHandle showGrip={false} aria-label="Resize top and bottom" />
+        <ResizablePanel
+          minSize={20}
+          style={{ padding: 12, background: "var(--ss-panel-2)" }}
+        >
+          Bottom
+        </ResizablePanel>
+      </Resizable>
     ),
   },
   separator: {

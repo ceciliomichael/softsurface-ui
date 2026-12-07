@@ -13,6 +13,9 @@ import {
   Textarea,
   Tabs,
   Separator,
+  Resizable,
+  ResizablePanel,
+  ResizableHandle,
 } from "../../../../../packages/ui/src";
 import {
   LuSearch,
@@ -81,6 +84,22 @@ function Thumbnail({
             { value: "activity", label: "Activity", content: null },
           ]}
         />
+      );
+    case "resizable":
+      return (
+        <Resizable
+          style={{
+            width: "100%",
+            height: 54,
+            border: "1px solid var(--ss-line)",
+            borderRadius: "var(--ss-control-radius)",
+            overflow: "hidden",
+          }}
+        >
+          <ResizablePanel style={{ padding: 8 }}>Editor</ResizablePanel>
+          <ResizableHandle aria-label="Resize sample panels" />
+          <ResizablePanel style={{ padding: 8 }}>Preview</ResizablePanel>
+        </Resizable>
       );
     case "separator":
       return (

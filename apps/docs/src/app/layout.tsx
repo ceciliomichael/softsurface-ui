@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
+import { OverlayScrollbars } from "../../../../packages/ui/src/components/overlay-scrollbars/OverlayScrollbars";
 import "../../../../packages/ui/src/styles/globals.css";
 import "./globals.css";
 
@@ -31,7 +32,10 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${inter.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        {children}
+        <OverlayScrollbars />
+      </body>
     </html>
   );
 }

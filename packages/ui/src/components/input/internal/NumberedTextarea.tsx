@@ -69,10 +69,11 @@ export function NumberedTextarea({
       input.offsetLeft + (parseFloat(computed.borderLeftWidth) || 0) + "px";
     surface.style.height = input.clientHeight + "px";
     const codeInset = Math.max(0, parseFloat(computed.paddingLeft) || 0);
-    surface.style.width = Math.max(0, codeInset - 4) + "px";
-    // Resolve the track inset using the native control's actual font and
-    // padding, including caller overrides and changes in digit count.
-    const trackInset = codeInset + "px";
+    const gutterWidth = Math.max(0, codeInset - 4);
+    surface.style.width = gutterWidth + "px";
+    // Both native and overlay tracks use the measured inset, including
+    // caller padding overrides and changes in the gutter's digit count.
+    const trackInset = gutterWidth + "px";
     if (
       input.style.getPropertyValue("--ss-numbered-scrollbar-inset") !==
       trackInset

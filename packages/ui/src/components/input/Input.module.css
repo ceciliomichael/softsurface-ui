@@ -127,7 +127,7 @@ input.field:focus {
   max-width: 100%;
 }
 
-/* Native scrollbars must not paint over the field's rounded corners. */
+/* Native fallback scrollbars must not paint over the rounded corners. */
 @media not (forced-colors: active) {
   .textarea::-webkit-scrollbar-track:vertical {
     margin-block: var(--ss-control-radius);
@@ -140,7 +140,7 @@ input.field:focus {
       var(--ss-control-radius),
       var(
         --ss-numbered-scrollbar-inset,
-        calc(var(--ss-textarea-gutter, 2ch) + 24px)
+        calc(var(--ss-textarea-gutter, 2ch) + 20px)
       )
     );
   }

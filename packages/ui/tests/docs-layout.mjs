@@ -25,7 +25,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   const ids = await evaluate(
     "[...document.querySelectorAll('.sidebar nav a[href^=\"#\"]')].map(a=>a.hash.slice(1)).filter(id=>id!=='components')",
   );
-  assert.equal(new Set(ids).size, 75);
+  assert.equal(new Set(ids).size, 76);
   for (const width of [360, 390, 768, 1024, 1440, 1920]) {
     await resize(width);
     for (const [id, title] of [
@@ -135,7 +135,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   const scrollResult = await evaluate(`(()=>{
     const editor=document.querySelector('textarea[aria-label="Markdown source"]');
     const preview=document.querySelector('[aria-label="Preview content"]');
-    const controls=[...document.querySelectorAll('[data-workspace] section>header,[data-workspace] section>footer')];
+    const controls=[...document.querySelectorAll('[data-workspace] [data-resizable-panel]>header,[data-workspace] [data-resizable-panel]>footer')];
     const initial=controls.map(e=>e.getBoundingClientRect().top);
     editor.scrollTop=250;editor.scrollLeft=100;
     const previewStill=preview.scrollTop===0;

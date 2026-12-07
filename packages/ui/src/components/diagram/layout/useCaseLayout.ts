@@ -11,6 +11,8 @@ import type {
 } from "../types";
 import { segmentHits } from "./edgeGeometry";
 import { labelSize, overlaps } from "./edgeLabelLayout";
+import { relationshipCost, type LayoutLink } from "./layoutOptimization";
+import { sizeNode } from "./textMetrics";
 
 // Arrange a complex leaf boundary as a compact two-dimensional graph.
 // Score a bounded set of layouts rather than treating dependencies as a flow.
@@ -21,6 +23,9 @@ export function layoutUseCaseBoundary(
   allNodes: readonly DiagramNodeData[],
   metrics: DiagramTextMetrics,
 ): Block {
+  // Canonical seeds and tie breaking make useful layouts independent of
+  // declaration order, including actor associations.
+  nodes.sort((a, b) => a.node.id.localeCompare(b.node.id));
   const count = nodes.length;
   const indices = new Map(nodes.map((node, index) => [node.node.id, index]));
   const links = edges.flatMap((edge) => {
@@ -36,10 +41,42 @@ export function layoutUseCaseBoundary(
         ]
       : [];
   });
+  const actors = allNodes
+    .filter(
+      (node) =>
+        node.type === "actor" &&
+        edges.some(
+          (edge) =>
+            (edge.from === node.id && indices.has(edge.to)) ||
+            (edge.to === node.id && indices.has(edge.from)),
+        ),
+    )
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((node) => ({ node, ...sizeNode(node, metrics), x: 0, y: 0 }));
   const actorSide = new Map(
-    allNodes
-      .filter((node) => node.type === "actor")
-      .map((node) => [node.id, node.actorKind === "system" ? 1 : -1]),
+    actors.map(({ node }) => [node.id, node.actorKind === "system" ? 1 : -1]),
+  );
+  const actorIndices = new Map(
+    actors.map((actor, index) => [actor.node.id, count + index]),
+  );
+  const associations: LayoutLink[] = edges.flatMap((edge) => {
+    const from = indices.get(edge.from) ?? actorIndices.get(edge.from);
+    const to = indices.get(edge.to) ?? actorIndices.get(edge.to);
+    return from !== undefined &&
+      to !== undefined &&
+      (from >= count || to >= count) &&
+      from !== to
+      ? [
+          {
+            from,
+            to,
+            label: edge.label ? labelSize(edge.label, metrics) : undefined,
+          },
+        ]
+      : [];
+  });
+  const allLinks = [...links, ...associations].sort(
+    (a, b) => a.from - b.from || a.to - b.to,
   );
   const preferences = Array.from({ length: count }, () => 0);
   for (const edge of edges) {
@@ -59,8 +96,7 @@ export function layoutUseCaseBoundary(
   const cellHeight = height + gapY;
   const padding = 34;
   const header = metrics.lineHeight + 12;
-  const cross = (a: Point, b: Point, c: Point) =>
-    (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+
   let bestScore = Infinity;
   let bestPositions: Point[] = [];
   let bestWidth = 0;
@@ -125,55 +161,47 @@ export function layoutUseCaseBoundary(
       for (const [index, point] of positions.entries()) {
         cost += preferences[index] * (boundsWidth / 2 - point.x) * 0.12;
       }
-      for (const [index, link] of links.entries()) {
-        const a = positions[link.from],
-          b = positions[link.to];
-        const length = Math.hypot(b.x - a.x, b.y - a.y);
-        cost += length * 0.18;
-        for (const [other, box] of boxes.entries()) {
-          if (
-            other !== link.from &&
-            other !== link.to &&
-            segmentHits(a, b, box, 12)
-          )
-            cost += 12000;
-        }
-        for (let j = 0; j < index; j++) {
-          const other = links[j];
-          const c = positions[other.from],
-            d = positions[other.to];
-          if (
-            cross(a, b, c) * cross(a, b, d) < 0 &&
-            cross(c, d, a) * cross(c, d, b) < 0
-          )
-            cost += 1800;
-          const otherLength = Math.hypot(d.x - c.x, d.y - c.y);
-          if (!length || !otherLength) continue;
-          const parallel =
-            Math.abs((b.x - a.x) * (d.y - c.y) - (b.y - a.y) * (d.x - c.x)) /
-            (length * otherLength);
-          if (parallel < 0.06 && Math.abs(cross(a, b, c)) / length < 18) {
-            const t1 =
-              ((c.x - a.x) * (b.x - a.x) + (c.y - a.y) * (b.y - a.y)) / length;
-            const t2 =
-              ((d.x - a.x) * (b.x - a.x) + (d.y - a.y) * (b.y - a.y)) / length;
-            cost +=
-              Math.max(
-                0,
-                Math.min(length, Math.max(t1, t2)) -
-                  Math.max(0, Math.min(t1, t2)),
-              ) * 12;
-          }
-        }
+      // Evaluate actor paths before choosing positions, using the same
+      // column placement as the final diagram (not just side preferences).
+      const candidateNodes = nodes.map((node, index) => ({
+        ...node,
+        ...boxes[index],
+      }));
+      const candidateActors = actors.map((actor) => ({ ...actor }));
+      const targetPositions = new Map(
+        candidateNodes.map((node) => [node.node.id, node] as const),
+      );
+      for (const side of [-1, 1]) {
+        const column = candidateActors.filter(
+          (actor) => actorSide.get(actor.node.id) === side,
+        );
+        const columnWidth = Math.max(0, ...column.map((actor) => actor.width));
+        placeActorColumn(
+          column,
+          side < 0 ? -boundaryGap - columnWidth : boundsWidth + boundaryGap,
+          columnWidth,
+          boundsHeight,
+          targetPositions,
+          edges,
+        );
       }
+      const points = [
+        ...positions,
+        ...candidateActors.map((actor) => ({
+          x: actor.x + actor.width / 2,
+          y: actor.y + 32,
+        })),
+      ];
+      const allBoxes = [...boxes, ...candidateActors];
+      cost += relationshipCost(points, allBoxes, allLinks);
       // In small boundaries, assess label space as well as the centerlines.
       // Leave the expensive exact ellipse clipping to the final router.
       if (count <= 12) {
         const badges: Bounds[] = [];
-        for (const [index, link] of links.entries()) {
+        for (const [index, link] of allLinks.entries()) {
           if (!link.label) continue;
-          const a = positions[link.from],
-            b = positions[link.to];
+          const a = points[link.from],
+            b = points[link.to];
           const { width, height } = link.label;
           let best: Bounds | undefined;
           let penalty = Infinity;
@@ -185,12 +213,12 @@ export function layoutUseCaseBoundary(
               height,
             };
             const collisions =
-              boxes.filter((node) => overlaps(box, node, 8)).length +
+              allBoxes.filter((node) => overlaps(box, node, 8)).length +
               badges.filter((badge) => overlaps(box, badge, 8)).length;
-            const crossings = links.filter(
+            const crossings = allLinks.filter(
               (other, j) =>
                 j !== index &&
-                segmentHits(positions[other.from], positions[other.to], box, 4),
+                segmentHits(points[other.from], points[other.to], box, 4),
             ).length;
             const value =
               collisions * 4000 +
@@ -211,8 +239,20 @@ export function layoutUseCaseBoundary(
     }
     const natural = nodes.map((_, index) => index);
     // For large boundaries keep the search bounded; all candidates remain deterministic.
-    const budget = count <= 12 ? 240 : count <= 30 ? 80 : 16;
-    for (const seed of [natural, byDegree]) {
+    const budget = Math.max(
+      1,
+      Math.min(
+        count <= 12 ? 240 : count <= 30 ? 80 : 16,
+        Math.floor(
+          160000 / Math.max(1, allLinks.length * (count + allLinks.length)),
+        ),
+      ),
+    );
+    const byActor = [...natural].sort(
+      (a, b) =>
+        preferences[a] - preferences[b] || degree[b] - degree[a] || a - b,
+    );
+    for (const seed of [natural, byDegree, byActor]) {
       const order = [...seed];
       let current = score(order);
       let checked = 0;
@@ -296,29 +336,7 @@ export function layoutUseCaseColumns(
     ...groups.map((group) => [group.group.id, group] as const),
   ]);
   function placeColumn(column: PositionedNode[], x: number, width: number) {
-    const desired = column.map((actor) => {
-      const connected = edges.flatMap((edge) => {
-        const id =
-          edge.from === actor.node.id
-            ? edge.to
-            : edge.to === actor.node.id
-              ? edge.from
-              : undefined;
-        const target = id ? positions.get(id) : undefined;
-        return target ? [target.y + target.height / 2] : [];
-      });
-      const center = connected.length
-        ? connected.reduce((sum, value) => sum + value, 0) / connected.length
-        : contentHeight / 2;
-      return { actor, y: center - 32 };
-    });
-    desired.sort((a, b) => a.y - b.y);
-    let bottom = -actorGap;
-    for (const { actor, y: preferred } of desired) {
-      actor.x = x + (width - actor.width) / 2;
-      actor.y = Math.max(preferred, bottom + actorGap);
-      bottom = actor.y + actor.height;
-    }
+    placeActorColumn(column, x, width, contentHeight, positions, edges);
   }
   const rightX = centerX + centerWidth + (system.length ? boundaryGap : 0);
   placeColumn(human, 0, leftWidth);
@@ -330,6 +348,41 @@ export function layoutUseCaseColumns(
     minY;
   if (minY < 0) for (const item of [...nodes, ...groups]) item.y -= minY;
   return { id: "$root", nodes, groups, width: rightX + rightWidth, height };
+}
+
+function placeActorColumn(
+  column: PositionedNode[],
+  x: number,
+  width: number,
+  contentHeight: number,
+  positions: ReadonlyMap<string, Bounds>,
+  edges: readonly DiagramEdgeData[],
+) {
+  const desired = column.map((actor) => {
+    const connected = edges.flatMap((edge) => {
+      const id =
+        edge.from === actor.node.id
+          ? edge.to
+          : edge.to === actor.node.id
+            ? edge.from
+            : undefined;
+      const target = id ? positions.get(id) : undefined;
+      return target ? [target.y + target.height / 2] : [];
+    });
+    const center = connected.length
+      ? connected.reduce((sum, value) => sum + value, 0) / connected.length
+      : contentHeight / 2;
+    return { actor, y: center - 32 };
+  });
+  desired.sort(
+    (a, b) => a.y - b.y || a.actor.node.id.localeCompare(b.actor.node.id),
+  );
+  let bottom = -actorGap;
+  for (const { actor, y: preferred } of desired) {
+    actor.x = x + (width - actor.width) / 2;
+    actor.y = Math.max(preferred, bottom + actorGap);
+    bottom = actor.y + actor.height;
+  }
 }
 
 // Titles occupy real space in the boundary header, not a connector mask.

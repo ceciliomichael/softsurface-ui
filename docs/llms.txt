@@ -51,6 +51,8 @@ import "../components/ui/styles/globals.css";
 
 globals.css imports tokens.css and establishes shared defaults. Customize theme variables in globals.css. Existing globals.css is preserved unless explicitly overwritten. Existing consumers can run update and replace the tokens-only import. Adjust relative paths to the actual project. Use @/ aliases only if configured. Include css.d.ts in TypeScript's compilation scope if needed.
 
+For application-wide hover-only scrollbars without reserved layout space, install `npx softsurface-ui add overlay-scrollbars`, import `OverlayScrollbars` from the copied `components/overlay-scrollbars/OverlayScrollbars` file, and mount `<OverlayScrollbars />` once alongside the application content. Keep the shared globals.css import. Native scrolling, editing, focus and touch-only or forced-colors fallbacks remain intact. Use the shared scrollbar size and thumb color tokens; do not create per-component overlay implementations. Horizontal numbered-textarea thumbs begin at the measured gutter edge.
+
 ## CLI reference
 
 | Command | Purpose |
@@ -116,6 +118,7 @@ Paths below are relative to the configured directory, normally src/components/ui
 | range-slider | RangeSlider | components/range-slider/RangeSlider.tsx |
 | select | Select | components/select/Select.tsx |
 | separator | Separator | components/separator/Separator.tsx |
+| resizable | Resizable, ResizablePanel, ResizableHandle | components/resizable/Resizable.tsx |
 | skeleton | Skeleton | components/skeleton/Skeleton.tsx |
 | slider | Slider | components/slider/Slider.tsx |
 | spinner | Spinner | components/spinner/Spinner.tsx |
@@ -214,6 +217,7 @@ All new variants preserve established defaults. Use the following properties ins
 | Avatar | shape: circle/rounded/square; size |
 | Accordion | variant: default/separated/flush; AccordionItem.icon; indicatorPosition: start/end |
 | Separator | variant: solid/dashed; orientation |
+| Resizable | orientation: horizontal/vertical; value/defaultValue: number[]; onValueChange; keyboardStep. Use alternating ResizablePanel (defaultSize, minSize, maxSize as percentages) and ResizableHandle (showGrip, disabled, aria-label). Nested groups are independent. |
 | Skeleton | shape: rectangle/circle/text |
 | EmptyState | size: default/compact |
 | Alert | variant: soft/outline/solid; tone; icon |

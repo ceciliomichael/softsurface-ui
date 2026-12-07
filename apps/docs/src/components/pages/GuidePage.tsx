@@ -30,6 +30,23 @@ export function GuidePage({ page }: { page: string }) {
         Customize theme variables in your application stylesheet. Existing
         global styles are preserved.
       </p>
+      <h2 id="overlay-scrollbars">Overlay scrollbars</h2>
+      <Code code="npx softsurface-ui@latest add overlay-scrollbars" />
+      <p>
+        Mount once alongside your application content in the root layout or
+        entry point. Scrollbar thumbs appear on hover, support dragging and
+        overlay content without reserving space.
+      </p>
+      <Code
+        code={
+          'import { OverlayScrollbars } from "@/components/ui/components/overlay-scrollbars/OverlayScrollbars";\n\n// Inside your application root:\n<OverlayScrollbars />'
+        }
+      />
+      <p className="note">
+        Keep the shared globals.css import. Touch-only devices and forced-colors
+        mode retain native scrollbars. Size and color use the shared scrollbar
+        tokens.
+      </p>
     </>
   ) : page === "component-api" ? (
     <>

@@ -17,6 +17,80 @@ import { layoutChart } from "../src/components/diagram/layout/chartLayout";
 import { layoutSequence } from "../src/components/diagram/layout/sequenceLayout";
 import type { Bounds } from "../src/components/diagram/types";
 const metrics = createTextMetrics(undefined, undefined, false);
+it("optimizes Release & Rollback Controller actor associations independently of declaration order", () => {
+  const source = `usecase
+direction LR
+actor Developer
+actor ReleaseManager
+actor GitRegistry as "Git & Artifact Registry" <<system>>
+actor TelemetrySink as "Metrics & Alerts" <<system>>
+systemBoundary "Release & Rollback Controller"
+    TriggerDeploy("Trigger deployment")
+    PromoteRelease("Promote release to production")
+    RunChecks("Run pre-flight & health checks")
+    StreamStatus("Publish rollout telemetry")
+    RollbackRelease("Execute automated rollback")
+    ApproveOverride("Approve manual canary override")
+end
+Developer --- TriggerDeploy
+ReleaseManager --- PromoteRelease
+ReleaseManager --- ApproveOverride
+GitRegistry --- TriggerDeploy
+GitRegistry --- PromoteRelease
+TelemetrySink --- StreamStatus
+TriggerDeploy ..> RunChecks : <<include>>
+PromoteRelease ..> RunChecks : <<include>>
+RunChecks ..> StreamStatus : <<include>>
+PromoteRelease ..> RollbackRelease : <<extend>>
+RollbackRelease ..> ApproveOverride : <<extend>>`;
+  const data = parseDiagram(source);
+  const layout = layoutGraph(data, metrics);
+  const shuffled = layoutGraph(
+    {
+      ...data,
+      nodes: [...data.nodes].reverse(),
+      edges: [...data.edges].reverse(),
+    },
+    metrics,
+  );
+  const positions = (result: typeof layout) =>
+    Object.fromEntries(
+      result.nodes.map(({ node, x, y }) => [node.id, { x, y }]),
+    );
+  expect(positions(shuffled)).toEqual(positions(layout));
+  for (const result of [layout, shuffled]) {
+    expect(result.edges).toHaveLength(11);
+    const boundary = result.groups[0];
+    for (const actor of result.nodes.filter(
+      (node) => node.node.type === "actor",
+    )) {
+      if (actor.node.actorKind === "system")
+        expect(actor.x).toBeGreaterThan(boundary.x + boundary.width);
+      else expect(actor.x + actor.width).toBeLessThan(boundary.x);
+    }
+    for (const edge of result.edges) {
+      expect(edge.points).toHaveLength(2);
+      for (const node of result.nodes.filter(
+        (node) => ![edge.edge.from, edge.edge.to].includes(node.node.id),
+      )) {
+        expect(
+          segmentHits(edge.points[0], edge.points[1], node, 0),
+          edge.edge.from + " to " + edge.edge.to + " crosses " + node.node.id,
+        ).toBe(false);
+      }
+      if (edge.label) {
+        for (const other of result.edges.filter((other) => other !== edge)) {
+          expect(
+            segmentHits(other.points[0], other.points[1], edge.label, 1),
+            edge.edge.from + " badge crosses " + other.edge.from,
+          ).toBe(false);
+          if (other.label)
+            expect(overlaps(edge.label, other.label, 2)).toBe(false);
+        }
+      }
+    }
+  }
+});
 it("separates converging Task Board dependencies from unrelated use cases", () => {
   const data = parseDiagram(`usecase
 direction LR

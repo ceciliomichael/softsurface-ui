@@ -210,8 +210,11 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     result.aligned && result.height && result.clipped,
     JSON.stringify(result),
   );
-  // Check painted native thumbs, not just computed pseudo-element styles.
-  // At either scroll limit the scrollbar must stay inside the rounded field.
+  // Check painted overlay thumbs at both scroll limits and confirm that the
+  // line-number gutter and native resize handle are excluded from the track.
+  await waitFor(
+    "document.documentElement.hasAttribute('data-ss-overlay-scrollbars')",
+  );
   await evaluate(
     "document.documentElement.style.setProperty('--ss-scrollbar-thumb','#ff00ff');document.documentElement.style.setProperty('--ss-scrollbar-thumb-hover','#ff00ff')",
   );
@@ -237,9 +240,44 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
         const r=e.getBoundingClientRect();
         const gutter=e.parentElement.querySelector('[data-line-number-gutter]');
         const gutterEnd=gutter?gutter.getBoundingClientRect().right-r.left:0;
-        return {left:Math.round(r.left),top:Math.round(r.top),width:Math.round(r.width),height:Math.round(r.height),horizontal:e.scrollWidth>e.clientWidth,gutterEnd};
+        const s=getComputedStyle(e);
+        const clientLeft=r.left+e.clientLeft,clientTop=r.top+e.clientTop;
+        return {left:Math.round(r.left),top:Math.round(r.top),width:Math.round(r.width),height:Math.round(r.height),horizontal:e.scrollWidth>e.clientWidth,gutterEnd,clientLeft,clientTop,clientRight:clientLeft+e.clientWidth,clientBottom:clientTop+e.clientHeight,trackLeft:gutter?gutter.getBoundingClientRect().right:clientLeft,resizeInset:s.resize==='none'?0:14,thumbSize:parseFloat(s.getPropertyValue('--ss-scrollbar-size')),verticalGap:e.offsetWidth-e.clientWidth-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth),horizontalGap:e.offsetHeight-e.clientHeight-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)};
       })()`);
+      assert.equal(bounds.verticalGap, 0, id + " vertical scrollbar gap");
+      assert.equal(bounds.horizontalGap, 0, id + " horizontal scrollbar gap");
+      await send("Input.dispatchMouseEvent", {
+        type: "mouseMoved",
+        x: bounds.left + bounds.width / 2,
+        y: bounds.top + bounds.height / 2,
+      });
       await pause(100);
+      const tracks = await evaluate(
+        `Object.fromEntries([...document.querySelectorAll('[data-ss-scrollbar-thumb]')].map(thumb=>{const r=thumb.getBoundingClientRect();return [thumb.dataset.ssScrollbarThumb,{left:r.left,top:r.top,right:r.right,bottom:r.bottom}]}))`,
+      );
+      assert.ok(
+        tracks.vertical &&
+          Math.abs(
+            (end ? tracks.vertical.bottom : tracks.vertical.top) -
+              (end
+                ? bounds.clientBottom - bounds.resizeInset
+                : bounds.clientTop),
+          ) <= 1,
+        JSON.stringify({ id, end, bounds, tracks }),
+      );
+      if (bounds.horizontal) {
+        assert.ok(
+          tracks.horizontal &&
+            Math.abs(
+              (end ? tracks.horizontal.right : tracks.horizontal.left) -
+                (end
+                  ? bounds.clientRight -
+                    Math.max(bounds.resizeInset, bounds.thumbSize)
+                  : bounds.trackLeft),
+            ) <= 1,
+          JSON.stringify({ id, end, bounds, tracks }),
+        );
+      }
       const { data } = await send("Page.captureScreenshot", {
         format: "png",
         fromSurface: true,
@@ -266,15 +304,16 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
       })()`);
       assert.ok(
         painted.vertical &&
-          painted.vertical[0] >= 7 &&
-          painted.vertical[1] <= bounds.height - 8,
+          painted.vertical[0] >= 1 &&
+          painted.vertical[1] <= bounds.height - 2,
         JSON.stringify({ id, end, bounds, painted }),
       );
       if (bounds.horizontal)
         assert.ok(
           painted.horizontal &&
-            painted.horizontal[0] >= Math.max(7, Math.ceil(bounds.gutterEnd)) &&
-            painted.horizontal[1] <= bounds.width - 8,
+            painted.horizontal[0] >=
+              Math.max(1, Math.floor(bounds.gutterEnd)) &&
+            painted.horizontal[1] <= bounds.width - 2,
           JSON.stringify({ id, end, bounds, painted }),
         );
     }
@@ -316,6 +355,6 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     );
   }
   console.log(
-    "Scoped radius presets, dropdown surfaces, light/dark tokens, logical line numbers, inset native scrollbar thumbs and checkbox alignment across five fonts verified.",
+    "Scoped radius presets, dropdown surfaces, light/dark tokens, logical line numbers, inset overlay scrollbar thumbs without reserved space and checkbox alignment across five fonts verified.",
   );
 });

@@ -44,6 +44,8 @@ export * from "./components/time-picker/TimePicker";
 export * from "./components/date-time-picker/DateTimePicker";
 export * from "./components/markdown/Markdown";
 export * from "./components/diagram/Diagram";
+export * from "./components/overlay-scrollbars/OverlayScrollbars";
+export * from "./components/resizable/Resizable";
 export type {
   ControlSize,
   FieldVariant,

@@ -1,17 +1,14 @@
 "use client";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type CSSProperties,
-} from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Button,
   IconButton,
   Dropdown,
   Textarea,
   CodeCopy,
+  Resizable,
+  ResizablePanel,
+  ResizableHandle,
 } from "../../../../../packages/ui/src";
 import {
   LuPanelLeft,
@@ -43,7 +40,6 @@ export function PlaygroundWorkspace({
   children: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const panels = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1200);
   const [ratio, setRatio] = useState(40);
   const [mode, setMode] = useState<Mode>("split");
@@ -74,13 +70,10 @@ export function PlaygroundWorkspace({
       document.removeEventListener("keydown", key);
     };
   }, [expanded]);
-  function changeRatio(next: number) {
-    const minimum = Math.min(
-      45,
-      Math.max(25, (280 / Math.max(1, width)) * 100),
-    );
-    setRatio(Math.max(minimum, Math.min(100 - minimum, next)));
-  }
+  const minimum = Math.min(
+    45,
+    Math.max(25, (280 / Math.max(1, width - 8)) * 100),
+  );
   function download() {
     const url = URL.createObjectURL(
       new Blob([source], { type: "text/plain;charset=utf-8" }),
@@ -191,12 +184,14 @@ export function PlaygroundWorkspace({
           </Button>
         </div>
       )}
-      <div
-        ref={panels}
+      <Resizable
         className={s.panels}
-        style={{ "--editor-share": ratio + "%" } as CSSProperties}
+        value={[ratio, 100 - ratio]}
+        onValueChange={(sizes) => setRatio(sizes[0])}
       >
-        <section
+        <ResizablePanel
+          minSize={minimum}
+          role="region"
           className={s.editorPanel}
           hidden={visibleMode === "preview"}
           aria-label="Source editor"
@@ -220,51 +215,14 @@ export function PlaygroundWorkspace({
             <span>{dirty ? "Modified draft" : "Preset source"}</span>
             <span>{source.length.toLocaleString()} characters</span>
           </footer>
-        </section>
-        {visibleMode === "split" && (
-          <div
-            className={s.resizer}
-            role="separator"
-            aria-label="Resize editor and preview"
-            aria-orientation="vertical"
-            aria-valuemin={25}
-            aria-valuemax={75}
-            aria-valuenow={Math.round(ratio)}
-            tabIndex={0}
-            onPointerDown={(event) => {
-              event.preventDefault();
-              event.currentTarget.setPointerCapture(event.pointerId);
-            }}
-            onPointerMove={(event) => {
-              if (
-                event.currentTarget.hasPointerCapture(event.pointerId) &&
-                panels.current
-              ) {
-                const bounds = panels.current.getBoundingClientRect();
-                changeRatio(
-                  ((event.clientX - bounds.left) / bounds.width) * 100,
-                );
-              }
-            }}
-            onKeyDown={(event) => {
-              if (
-                ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
-              ) {
-                event.preventDefault();
-                changeRatio(
-                  event.key === "Home"
-                    ? 25
-                    : event.key === "End"
-                      ? 75
-                      : ratio + (event.key === "ArrowRight" ? 3 : -3),
-                );
-              }
-            }}
-          >
-            <span />
-          </div>
-        )}
-        <section
+        </ResizablePanel>
+        <ResizableHandle
+          hidden={visibleMode !== "split"}
+          aria-label="Resize editor and preview"
+        />
+        <ResizablePanel
+          minSize={minimum}
+          role="region"
           className={s.previewPanel}
           hidden={visibleMode === "source"}
           aria-label="Live preview"
@@ -308,8 +266,8 @@ export function PlaygroundWorkspace({
               {previewWidth === "auto" ? "Responsive" : previewWidth + "px max"}
             </span>
           </footer>
-        </section>
-      </div>
+        </ResizablePanel>
+      </Resizable>
     </div>
   );
 }

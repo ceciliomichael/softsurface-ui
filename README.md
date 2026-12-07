@@ -39,6 +39,17 @@ export default function App() {
 
 The default installation directory is `src/components/ui`. The CLI resolves shared utilities and component dependencies automatically. It records installed files in `softsurface.json`.
 
+For application-wide hover-only overlay scrollbars, install `npx softsurface-ui@latest add overlay-scrollbars` and mount the following component once, alongside your application content (including in a Next.js root layout):
+
+```tsx
+import { OverlayScrollbars } from "./components/ui/components/overlay-scrollbars/OverlayScrollbars";
+
+// Inside your application root:
+<OverlayScrollbars />
+```
+
+The overlay uses the existing scrollbar size and color tokens, preserves native scrolling and avoids reserved scrollbar space. Touch-only, forced-colors and applications without the manager retain native scrollbars.
+
 | Command | Purpose |
 | --- | --- |
 | `init [--css <path>]` | Initialize configuration, shared styles and stylesheet integration |
@@ -50,6 +61,8 @@ The default installation directory is `src/components/ui`. The CLI resolves shar
 
 The global stylesheet imports tokens.css. Customize theme variables in globals.css; the CLI preserves existing global styles unless explicitly overwritten. Existing consumers can run update and replace their tokens.css import with globals.css. Customized files are protected. Review differences before using the explicit `--overwrite` option.
 
+For split editors, sidebars and stacked panels, install `npx softsurface-ui@latest add resizable`. Import `Resizable`, `ResizablePanel` and `ResizableHandle` from the copied `components/resizable/Resizable` file. The group manages percentages, adjacent constraints, pointer dragging and keyboard resizing. The default handle matches the documentation playground.
+
 ## Components
 
 Application interface components:
@@ -58,7 +71,7 @@ Application interface components:
 | --- | --- |
 | Actions | Button, IconButton, ButtonGroup, DropdownMenu, Toggle, ToggleGroup |
 | Forms | Input, Textarea, Switch, Dropdown, Select, Checkbox, RadioGroup, Slider, NumberInput, FormField, Questionnaire |
-| Data display | Card, Badge, Table, Avatar, Accordion, Progress, Skeleton, EmptyState, Separator |
+| Data display | Card, Badge, Table, Avatar, Accordion, Progress, Skeleton, EmptyState, Separator, Resizable |
 | Navigation | Tabs, Breadcrumb, Pagination |
 | Overlays | Dialog, AlertDialog, Drawer, Tooltip, Popover |
 | Feedback | Alert, Toast, Spinner |
