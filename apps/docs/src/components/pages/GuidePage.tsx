@@ -319,9 +319,10 @@ export function GuidePage({ page }: { page: string }) {
       <h2 id="families">Diagram families</h2>
       <p>
         Flowcharts, class diagrams, state diagrams, activity diagrams,
-        deployment diagrams, use cases, sequence diagrams, ER diagrams,
-        mindmaps, Gantt timelines, pie charts and XY charts. Choose a preset in
-        the playground to explore each grammar.
+        deployment diagrams, use cases, sequence diagrams, ER diagrams, and
+        mindmaps. Choose a preset in the playground to explore each grammar. For
+        Gantt, pie and XY charts, see the{" "}
+        <a href="#chart-guide">chart syntax guide</a>.
       </p>
       <h2 id="flowcharts">Flowcharts</h2>
       <Code
@@ -374,6 +375,54 @@ export function GuidePage({ page }: { page: string }) {
         <a href="https://github.com/ceciliomichael/softsurface-ui/blob/main/docs/DIAGRAM.md">
           Complete native grammar on GitHub
         </a>
+      </p>
+    </>
+  ) : page === "chart-guide" ? (
+    <>
+      <div className="eyebrow">Charts / Syntax</div>
+      <h1>Chart syntax</h1>
+      <p className="lead">
+        Native XY, pie and Gantt charts with customizable colors, shared viewer
+        controls and no external chart engine.
+      </p>
+      <a
+        className="hero-link"
+        style={{ width: "fit-content" }}
+        href="#chart-playground"
+      >
+        Open Chart Playground
+      </a>
+      <h2 id="xy">XY chart</h2>
+      <p>Set a palette or name and color each bar or line series.</p>
+      <Code
+        language="text"
+        code={
+          'xychart-beta\n    x-axis [Jan, Feb, Mar]\n    bar "Revenue" [30, 52, 45] color:#527DAD\n    line "Target" [40, 45, 60] color:#4F947B'
+        }
+      />
+      <h2 id="pie">Pie chart</h2>
+      <Code
+        language="text"
+        code={
+          'pie\n    "Complete" : 42 color:#4F947B\n    "Active" : 28 color:#527DAD\n    "Planned" : 30 color:#B48746'
+        }
+      />
+      <h2 id="gantt">Gantt chart</h2>
+      <Code
+        language="text"
+        code={
+          'gantt\n    sectionColor "Development": #4F947B\n    statusColor milestone: #9B79B6\n    section Development\n    Build :active, build, 2026-12-01, 7d, color:#527DAD'
+        }
+      />
+      <p>
+        Task colors override section colors, then status colors. Use opaque
+        hexadecimal colors (#RGB or #RRGGBB); XY and pie charts also accept{" "}
+        <code>palette [#527DAD, #4F947B]</code>. Legends match the marks.
+      </p>
+      <h2 id="reference">Components</h2>
+      <p>
+        <a href="#xy-chart">XY Chart</a> · <a href="#pie-chart">Pie Chart</a> ·{" "}
+        <a href="#gantt-chart">Gantt Chart</a>
       </p>
     </>
   ) : null;

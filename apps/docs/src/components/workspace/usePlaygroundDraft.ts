@@ -6,6 +6,7 @@ export function usePlaygroundDraft<K extends string>(
   namespace: string,
   presets: Record<K, string>,
   initial: K,
+  legacyNamespace?: string,
 ) {
   const [preset, setPreset] = useState<K>(initial);
   const [drafts, setDrafts] = useState<Drafts<K>>({});
@@ -13,7 +14,11 @@ export function usePlaygroundDraft<K extends string>(
   const storageKey = "softsurface-workspace-" + namespace;
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(storageKey);
+      const raw =
+        localStorage.getItem(storageKey) ??
+        (legacyNamespace
+          ? localStorage.getItem("softsurface-workspace-" + legacyNamespace)
+          : null);
       if (raw) {
         const saved = JSON.parse(raw);
         if (saved && typeof saved === "object") {
@@ -35,7 +40,7 @@ export function usePlaygroundDraft<K extends string>(
       }
     } catch {}
     setReady(true);
-  }, [storageKey, presets]);
+  }, [storageKey, presets, legacyNamespace]);
   useEffect(() => {
     if (!ready) return;
     try {

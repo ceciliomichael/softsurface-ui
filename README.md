@@ -101,7 +101,7 @@ CommonMark, GFM, syntax-highlighted code, callouts, media, math, diagrams and sa
 npx softsurface-ui add diagram
 ```
 
-The native Diagram engine uses React, TypeScript, CSS Modules and SVG only. It provides automatic layout, reusable diagram nodes, centered semantic labels, zoom, pan, expanded preview and PNG clipboard copying. No Mermaid or external layout dependency is needed. Flowcharts, class, state, activity, deployment and use-case diagrams, plus the documented sequence, ER, mindmap, Gantt and chart subsets, work directly or in Markdown. See [Diagram syntax and API](docs/DIAGRAM.md).
+The native Diagram engine uses React, TypeScript, CSS Modules and SVG only. It provides automatic layout, reusable diagram nodes, centered semantic labels, zoom, pan, expanded preview and PNG clipboard copying. No Mermaid or external layout dependency is needed. Flowcharts, class, state, activity, deployment, use-case, sequence, ER and mindmap diagrams work directly or in Markdown. Dedicated XYChart, PieChart and GanttChart components share the same viewer and support custom colors, with separate Charts documentation and playground. Install individually with `npx softsurface-ui@latest add xy-chart pie-chart gantt-chart`. Existing chart source in Diagram and Markdown remains supported. See [Diagram syntax and API](docs/DIAGRAM.md) and [Charts](docs/CHARTS.md).
 
 ## Make it yours
 

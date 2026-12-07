@@ -5,44 +5,46 @@ import type {
   PositionedEdge,
   PositionedNode,
 } from "../types";
-import { sizeNode, wrapText } from "./textMetrics";
+import { sizeNode } from "./textMetrics";
+import { labelSize } from "./edgeLabelLayout";
 export function layoutSequence(
   data: DiagramData,
   metrics: DiagramTextMetrics,
 ): DiagramLayout {
   const sizes = data.nodes.map((node) => sizeNode(node, metrics));
+  const labelSizes = data.edges.map((edge) =>
+    labelSize(edge.label ?? "", metrics, true),
+  );
   const spacing = Math.max(
     64,
-    ...data.edges.map((edge) =>
-      Math.min(220, Math.max(0, metrics.width(edge.label ?? "") - 64)),
+    ...data.edges.map((edge, i) =>
+      edge.from === edge.to
+        ? labelSizes[i].width + 36
+        : labelSizes[i].width - 72,
     ),
   );
   let x = 24;
   const header = Math.max(42, ...sizes.map((size) => size.height));
   const nodes: PositionedNode[] = data.nodes.map((node, i) => {
     const size = sizes[i];
-    const positioned = { node, ...size, x, y: 24 + (header - size.height) / 2 };
+    const positioned = { node, ...size, x, y: 24 + header - size.height };
     x += size.width + spacing;
     return positioned;
   });
   const map = new Map(nodes.map((node) => [node.node.id, node]));
   const center = (node: PositionedNode) => node.x + node.width / 2;
   let y = 24 + header + 42;
-  const edges: PositionedEdge[] = data.edges.map((edge) => {
+  const edges: PositionedEdge[] = data.edges.map((edge, index) => {
     const a = center(map.get(edge.from)!),
       b = center(map.get(edge.to)!);
-    const lines = wrapText(edge.label ?? "", metrics, 220);
-    const width = Math.max(
-      24,
-      ...lines.map((line) => metrics.width(line, 500) + 16),
-    );
-    const height = lines.length * metrics.lineHeight + 8;
+    const { width, height } = labelSizes[index];
     const self = a === b;
+    const loopWidth = Math.max(54, width + 16);
     const points = self
       ? [
           { x: a, y },
-          { x: a + 54, y },
-          { x: a + 54, y: y + 24 },
+          { x: a + loopWidth, y },
+          { x: a + loopWidth, y: y + 24 },
           { x: a, y: y + 24 },
         ]
       : [
@@ -51,7 +53,7 @@ export function layoutSequence(
         ];
     const label = edge.label
       ? {
-          x: (self ? a + 27 : (a + b) / 2) - width / 2,
+          x: (self ? a + loopWidth / 2 : (a + b) / 2) - width / 2,
           y: y - height - 6,
           width,
           height,

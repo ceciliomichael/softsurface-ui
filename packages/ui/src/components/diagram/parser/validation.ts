@@ -1,4 +1,5 @@
 import type { DiagramData, DiagramStyle, Direction } from "../types";
+import { safeChartColor } from "../../charts/internal/chartColors";
 
 export function syntaxError(line: number, message: string): never {
   throw new Error("Line " + line + ": " + message);
@@ -237,6 +238,8 @@ export function validateData(data: DiagramData): DiagramData {
   if ((data.tasks?.length ?? 0) > 100)
     throw new Error("Timeline exceeds 100 tasks.");
   for (const task of data.tasks ?? []) {
+    if (task.color !== undefined && !safeChartColor(task.color))
+      throw new Error("Invalid task color.");
     if (
       !Number.isFinite(task.start) ||
       !Number.isFinite(task.end) ||
@@ -246,12 +249,51 @@ export function validateData(data: DiagramData): DiagramData {
     )
       throw new Error("Invalid task dates.");
   }
+  for (const color of [
+    ...Object.values(data.taskColors?.sections ?? {}),
+    ...Object.values(data.taskColors?.statuses ?? {}),
+  ]) {
+    if (!safeChartColor(color)) throw new Error("Invalid timeline color.");
+  }
+  if (data.kind === "gantt" && !data.tasks?.length)
+    throw new Error("Timeline requires tasks.");
+  if ((data.kind === "pie" || data.kind === "xy") && !data.chart)
+    throw new Error("Chart requires data.");
   if (data.chart) {
+    if (
+      data.kind === "pie" &&
+      (data.chart.series.length !== 1 || data.chart.series[0]?.type !== "pie")
+    )
+      throw new Error("Pie chart requires one pie series.");
+    if (
+      data.kind === "xy" &&
+      data.chart.series.some(
+        (series) => series.type !== "bar" && series.type !== "line",
+      )
+    )
+      throw new Error("XY chart requires bar or line series.");
+    if (
+      data.chart.palette &&
+      (!data.chart.palette.length ||
+        data.chart.palette.length > 100 ||
+        data.chart.palette.some((color) => !safeChartColor(color)))
+    )
+      throw new Error("Invalid chart palette.");
     if (!data.chart.labels.length || !data.chart.series.length)
       throw new Error("Chart requires labels and values.");
     if (data.chart.labels.length > 100 || data.chart.series.length > 12)
       throw new Error("Chart exceeds its data limit.");
     for (const series of data.chart.series) {
+      if (series.color !== undefined && !safeChartColor(series.color))
+        throw new Error("Invalid series color.");
+      if (
+        series.colors &&
+        (series.colors.length !== data.chart.labels.length ||
+          series.colors.some(
+            (color) => color !== undefined && !safeChartColor(color),
+          ))
+      )
+        throw new Error("Invalid slice colors.");
       if (
         series.values.length !== data.chart.labels.length ||
         series.values.some((value) => !Number.isFinite(value))
@@ -269,10 +311,6 @@ export function validateData(data: DiagramData): DiagramData {
           "Pie chart requires nonnegative values and a positive total.",
         );
     }
-    if (data.kind === "gantt" && !data.tasks?.length)
-      throw new Error("Timeline requires tasks.");
-    if ((data.kind === "pie" || data.kind === "xy") && !data.chart)
-      throw new Error("Chart requires data.");
   }
   return data;
 }

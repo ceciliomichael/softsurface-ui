@@ -7,9 +7,12 @@ import { markdownCustomizations } from "../examples/markdownCustomizations";
 import { markdownSourcePaths } from "../examples/markdown";
 import { diagramSourcePaths } from "../examples/diagram";
 import { diagramCustomizations } from "../examples/diagramCustomizations";
+import { chartCustomizations } from "../examples/chartCustomizations";
+import { chartSourcePaths } from "../examples/charts";
 const componentSourcePaths: Record<string, string> = {
   ...markdownSourcePaths,
   ...diagramSourcePaths,
+  ...chartSourcePaths,
   ResizablePanel: "resizable/Resizable",
   ResizableHandle: "resizable/Resizable",
 };
@@ -20,6 +23,7 @@ export const customizations = {
   ...overlayCustomizations,
   ...markdownCustomizations,
   ...diagramCustomizations,
+  ...chartCustomizations,
 };
 export function makeUsage(
   item: (typeof examples)[number],

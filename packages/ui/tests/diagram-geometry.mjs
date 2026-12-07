@@ -9,6 +9,20 @@ import { withBrowser, pause } from "./browser.mjs";
 
 const docsUrl = process.env.DOCS_URL || "http://localhost:3100";
 const svgSelector = "main .preview svg[data-diagram-kind]";
+const orientedBounds = `
+const rect = el => {
+  const b = el.getBBox(), m = el.getScreenCTM();
+  return [[b.x,b.y],[b.x+b.width,b.y],[b.x+b.width,b.y+b.height],[b.x,b.y+b.height]].map(([x,y])=>new DOMPoint(x,y).matrixTransform(m));
+};
+const overlaps = (a,b) => [a,b].every(poly=>[0,1].every(i=>{
+  const p=poly[i],q=poly[i+1],length=Math.hypot(q.x-p.x,q.y-p.y);
+  if(!length)return true;
+  const x=(q.y-p.y)/length,y=(p.x-q.x)/length;
+  const project=point=>point.x*x+point.y*y;
+  const aa=a.map(project),bb=b.map(project);
+  return Math.min(Math.max(...aa),Math.max(...bb))-Math.max(Math.min(...aa),Math.min(...bb))>.5;
+}));
+`;
 const families = [
   ["Flowchart", "flowchart"],
   ["Complex flowchart", "flowchart"],
@@ -33,14 +47,21 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     "!!document.querySelector('textarea[aria-label=\"Diagram source\"]')",
   );
   async function preset(label, kind) {
-    await evaluate(
-      `document.querySelector('button[aria-label="Diagram preset"]').click()`,
+    const chart = ["gantt", "pie", "xy"].includes(kind);
+    const control = chart ? "Chart preset" : "Diagram preset";
+    const page = chart ? "chart-playground" : "diagram-playground";
+    await evaluate(`if(location.hash!=='#${page}') location.hash='#${page}'`);
+    await waitFor(
+      `!!document.querySelector('button[aria-label="${control}"]')`,
     );
-    const option = `[...document.querySelectorAll('[role=listbox][aria-label="Diagram preset"] [role=option]')].find(el=>el.firstElementChild?.textContent.trim()===${JSON.stringify(label)})`;
+    await evaluate(
+      `document.querySelector('button[aria-label="${control}"]').click()`,
+    );
+    const option = `[...document.querySelectorAll('[role=listbox][aria-label="${control}"] [role=option]')].find(el=>el.firstElementChild?.textContent.trim()===${JSON.stringify(label)})`;
     await waitFor("!!(" + option + ")", label + " preset option");
     await evaluate(option + ".click()");
     await waitFor(
-      `document.querySelector('button[aria-label="Diagram preset"]').textContent.trim()===${JSON.stringify(label)}`,
+      `document.querySelector('button[aria-label="${control}"]').textContent.trim()===${JSON.stringify(label)}`,
     );
     await waitFor(
       `document.querySelector(${JSON.stringify(svgSelector)})?.dataset.diagramKind===${JSON.stringify(kind)}`,
@@ -166,8 +187,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
       const svg=document.querySelector(${JSON.stringify(svgSelector)});
       const nodes=[...svg.querySelectorAll('[data-node-id]')];
       const labels=[...svg.querySelectorAll('[data-edge-label],[data-multiplicity]')];
-      const rect=e=>e.getBoundingClientRect();
-      const overlaps=(a,b)=>a.left<b.right-.5&&a.right>b.left+.5&&a.top<b.bottom-.5&&a.bottom>b.top+.5;
+      ${orientedBounds}
       let intersections=0;
       for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)if(overlaps(rect(nodes[i]),rect(nodes[j])))intersections++;
       for(const label of labels)for(const node of nodes)if(overlaps(rect(label),rect(node)))intersections++;
@@ -177,6 +197,25 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     assert.equal(geometry.invalid, false, label);
     assert.equal(geometry.intersections, 0, label);
     assert.ok(geometry.pageOverflow <= 1, label);
+    if (
+      [
+        "class",
+        "state",
+        "activity",
+        "deployment",
+        "usecase",
+        "sequence",
+        "er",
+      ].includes(kind)
+    ) {
+      assert.ok(
+        await evaluate(`(()=>{
+        const svg=document.querySelector(${JSON.stringify(svgSelector)});
+        return [...svg.querySelectorAll('[data-edge-label],[data-multiplicity]')].every(group=>!!group.querySelector('text')&&(!group.querySelector('rect')||(svg.dataset.diagramKind==='activity'&&['Yes','No'].includes(group.textContent)&&group.dataset.tone===(group.textContent==='Yes'?'success':'danger'))));
+      })()`),
+        label + " plain relationship notation",
+      );
+    }
     const markers = await evaluate(`(()=>{
       const svg=document.querySelector(${JSON.stringify(svgSelector)});
       const sizes=['arrow','open','triangle','diamond','filled-diamond'].map(name=>{
@@ -361,7 +400,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   );
   assert.ok(
     await evaluate(
-      "!!document.querySelector('[data-multiplicity=\"0..*\"] rect')",
+      "!!document.querySelector('[data-multiplicity=\"0..*\"] text')&&!document.querySelector('[data-multiplicity=\"0..*\"] rect')",
     ),
   );
   await preset("Gantt", "gantt");
@@ -383,7 +422,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   await preset("Sequence", "sequence");
   assert.ok(
     await evaluate(
-      `(()=>{const svg=document.querySelector(${JSON.stringify(svgSelector)});const edges=[...svg.querySelectorAll('[data-edge-from]')];return edges.length===4&&edges.every(edge=>edge.getAttribute('marker-end').endsWith('-arrow)'))&&getComputedStyle(edges[0]).strokeDasharray==='none'&&getComputedStyle(edges[2]).strokeDasharray!=='none'&&[...svg.querySelectorAll('path')].some(path=>getComputedStyle(path).strokeDasharray==='4px, 5px'&&getComputedStyle(path).strokeWidth==='1px')})()`,
+      `(()=>{const svg=document.querySelector(${JSON.stringify(svgSelector)});const edges=[...svg.querySelectorAll('[data-edge-from]')];return edges.length===4&&edges.every(edge=>edge.getAttribute('marker-end').endsWith(getComputedStyle(edge).strokeDasharray==='none'?'-arrow)':'-open)'))&&getComputedStyle(edges[0]).strokeDasharray==='none'&&getComputedStyle(edges[2]).strokeDasharray!=='none'&&[...svg.querySelectorAll('path')].some(path=>getComputedStyle(path).strokeDasharray==='4px, 5px'&&getComputedStyle(path).strokeWidth==='1px')})()`,
     ),
   );
   await preset("Complex flowchart", "flowchart");
@@ -727,12 +766,20 @@ RollbackRelease ..> ApproveOverride : <<extend>>`;
       const nodes=[...svg.querySelectorAll('[data-node-id]')].filter(node=>node.dataset.nodeType!=='actor');
       const badges=[...svg.querySelectorAll('[data-edge-label]')];
       const edges=[...svg.querySelectorAll('[data-edge-from]')];
-      const overlaps=(a,b)=>a.left<b.right-.5&&a.right>b.left+.5&&a.top<b.bottom-.5&&a.bottom>b.top+.5;
+      ${orientedBounds}
       const bad=[];
       for(const [i,badge] of badges.entries()){
-        const box=badge.getBoundingClientRect();
-        if(badges.slice(i+1).some(other=>overlaps(box,other.getBoundingClientRect())))bad.push('overlapping labels');
-        if(nodes.some(node=>overlaps(box,node.getBoundingClientRect())))bad.push('label overlaps node');
+        const box=badge.getBBox();
+        if(badge.querySelector('rect'))bad.push('unexpected label background');
+        if(badges.slice(i+1).some(other=>overlaps(rect(badge),rect(other))))bad.push('overlapping labels');
+        if(nodes.some(node=>overlaps(rect(badge),rect(node))))bad.push('label overlaps node');
+        for(const edge of edges){
+          const matrix=badge.getCTM().inverse().multiply(edge.getCTM()),length=edge.getTotalLength();
+          for(let i=0;i<=length;i+=.75){
+            const p=edge.getPointAtLength(i).matrixTransform(matrix);
+            if(p.x>box.x+.5&&p.x<box.x+box.width-.5&&p.y>box.y+.5&&p.y<box.y+box.height-.5){bad.push('label crosses '+edge.dataset.edgeFrom+' to '+edge.dataset.edgeTo);break;}
+          }
+        }
       }
       for(const edge of edges){
         const matrix=edge.getScreenCTM(),length=edge.getTotalLength();
@@ -747,6 +794,15 @@ RollbackRelease ..> ApproveOverride : <<extend>>`;
             }
           }
         }
+      }
+      if(edges.length===11 && svg.dataset.diagramKind==="usecase"){
+        const paths=edges.map(edge=>[edge.getPointAtLength(0),edge.getPointAtLength(edge.getTotalLength())]);
+        const side=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+        let crossings=0;
+        for(const [i,[a,b]] of paths.entries())for(const [c,d] of paths.slice(0,i)){
+          if(side(a,b,c)*side(a,b,d)<-1e-6&&side(c,d,a)*side(c,d,b)<-1e-6)crossings++;
+        }
+        if(crossings>1)bad.push('release controller crossing count: '+crossings);
       }
       return bad;
     })()`);
@@ -780,14 +836,15 @@ RollbackRelease ..> ApproveOverride : <<extend>>`;
     };
     const dependencies=edges.filter(edge=>edge.hasAttribute('marker-end'));
     const labels=[...svg.querySelectorAll('[data-edge-label]')];
-    const centered=(label,edge)=>{
+    const adjacent=(label,edge)=>{
       const r=label.getBoundingClientRect(),matrix=edge.getScreenCTM();
       const a=edge.getPointAtLength(0).matrixTransform(matrix);
       const b=edge.getPointAtLength(edge.getTotalLength()).matrixTransform(matrix);
       const x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
-      return Math.abs((x-a.x)*(b.y-a.y)-(y-a.y)*(b.x-a.x))/Math.hypot(b.x-a.x,b.y-a.y)<.5;
+      const distance=Math.abs((x-a.x)*(b.y-a.y)-(y-a.y)*(b.x-a.x))/Math.hypot(b.x-a.x,b.y-a.y);
+      return distance>2&&!label.querySelector('rect')&&label.textContent.startsWith('«');
     };
-    return titles.length===3&&edges.every(edge=>/^M[^L]+L[^LQC]+$/.test(edge.getAttribute('d'))&&!edge.closest('[mask]'))&&titles.every(group=>clear(group.querySelector('text')))&&labels.length===dependencies.length&&labels.every((label,i)=>centered(label,dependencies[i]));
+    return titles.length===3&&edges.every(edge=>/^M[^L]+L[^LQC]+$/.test(edge.getAttribute('d'))&&!edge.closest('[mask]'))&&titles.every(group=>clear(group.querySelector('text')))&&labels.length===dependencies.length&&labels.every((label,i)=>adjacent(label,dependencies[i]));
   })()`),
   );
   const orderBookSource = `usecase
@@ -830,8 +887,9 @@ Publish ..> Audit : <<include>>`;
     const nodes=[...svg.querySelectorAll('[data-node-type=usecase]')];
     const boxes=nodes.map(node=>node.querySelector('ellipse').getBoundingClientRect());
     const edges=[...svg.querySelectorAll('[data-edge-from][marker-end]')];
-    const labels=[...svg.querySelectorAll('[data-edge-label]')].map(label=>label.getBoundingClientRect());
-    const overlaps=(a,b)=>a.left<b.right-.5&&a.right>b.left+.5&&a.top<b.bottom-.5&&a.bottom>b.top+.5;
+    ${orientedBounds}
+    const labels=[...svg.querySelectorAll('[data-edge-label]')].map(rect);
+    const shapes=nodes.map(node=>rect(node.querySelector('ellipse')));
     const blocked=edges.some(edge=>{
       const length=edge.getTotalLength();
       const matrix=edge.getScreenCTM();
@@ -850,7 +908,7 @@ Publish ..> Audit : <<include>>`;
       rows:new Set(boxes.map(box=>Math.round((box.top+box.bottom)/2))).size,
       straight:edges.length===6&&edges.every(edge=>/^M[^L]+L[^LQC]+$/.test(edge.getAttribute('d'))&&!edge.closest('[mask]')),
       blocked,
-      overlap:boxes.some((box,i)=>boxes.slice(i+1).some(other=>overlaps(box,other)))||labels.some((box,i)=>labels.slice(i+1).some(other=>overlaps(box,other))||boxes.some(other=>overlaps(box,other))),
+      overlap:shapes.some((box,i)=>shapes.slice(i+1).some(other=>overlaps(box,other)))||labels.some((box,i)=>labels.slice(i+1).some(other=>overlaps(box,other))||shapes.some(other=>overlaps(box,other))),
     };
   })()`);
   assert.ok(

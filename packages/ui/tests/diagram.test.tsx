@@ -4,6 +4,55 @@ import { afterEach, expect, it } from "vitest";
 import { Diagram, Markdown } from "../src";
 import { createRef } from "react";
 afterEach(cleanup);
+it("renders UML dependency text without badges while preserving authored source and direction", () => {
+  const source =
+    'usecase\nsystemBoundary "System"\nA("Base")\nB("Optional")\nend\nB ..> A : <<extend>>';
+  const { container } = render(<Diagram source={source} />);
+  const label = container.querySelector('[data-edge-label="<<extend>>"]');
+  expect(label?.textContent).toBe("«extend»");
+  expect(label?.querySelector("rect")).toBeNull();
+  expect(
+    container
+      .querySelector('[data-edge-from="B"][data-edge-to="A"]')
+      ?.getAttribute("marker-end"),
+  ).toMatch(/-open\)$/);
+});
+it("renders activity Yes and No as semantic badges without brackets", () => {
+  const { container } = render(
+    <Diagram
+      source={
+        "activityDiagram\n|Service|\nstart\nif (Accepted?) then (yes)\n:Approve;\nelse (no)\n:Reject;\nendif\nstop"
+      }
+    />,
+  );
+  for (const [label, tone] of [
+    ["Yes", "success"],
+    ["No", "danger"],
+  ]) {
+    const badge = container.querySelector('[data-edge-label="' + label + '"]');
+    expect(badge?.textContent).toBe(label);
+    expect(badge?.getAttribute("data-tone")).toBe(tone);
+    expect(badge?.querySelector("rect")).toBeTruthy();
+  }
+});
+it("renders compact ER entity attributes and key indicators", () => {
+  const { container } = render(
+    <Diagram
+      source={
+        "erDiagram\nCUSTOMER {\nUUID id PK\nstring email UK\n}\nORDER {\nUUID id PK\nUUID customer_id FK\n}\nCUSTOMER ||--o{ ORDER : places"
+      }
+    />,
+  );
+  expect(container.querySelectorAll("[data-entity-attributes]")).toHaveLength(
+    2,
+  );
+  expect(container.querySelectorAll("[data-entity-row]")).toHaveLength(4);
+  expect(
+    [...container.querySelectorAll("[data-entity-key]")].map((el) =>
+      el.getAttribute("data-entity-key"),
+    ),
+  ).toEqual(expect.arrayContaining(["PK", "UK", "FK"]));
+});
 it("renders native activity and deployment diagrams in Markdown without external engines", () => {
   const { container } = render(
     <Markdown

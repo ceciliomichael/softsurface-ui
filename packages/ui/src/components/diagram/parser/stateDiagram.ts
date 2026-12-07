@@ -67,7 +67,7 @@ export function parseStateDiagram(lines: SourceLine[]): DiagramData {
       edges.push({
         from: ensure(match[1]),
         to: ensure(match[2], true),
-        end: "arrow",
+        end: "open",
         label: match[3] && cleanLabel(match[3]),
       });
     } else if ((match = /^([\w-]+)\s*:\s*(.+)$/.exec(text))) {

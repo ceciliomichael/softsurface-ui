@@ -9,9 +9,19 @@ import type {
   PositionedGroup,
   PositionedNode,
 } from "../types";
-import { segmentHits } from "./edgeGeometry";
-import { labelSize, overlaps } from "./edgeLabelLayout";
-import { relationshipCost, type LayoutLink } from "./layoutOptimization";
+import { segmentHits, straightUseCaseEdge } from "./edgeGeometry";
+import {
+  adjacentLabelBoxes,
+  labelSize,
+  overlaps,
+  placeEdgeLabel,
+} from "./edgeLabelLayout";
+import {
+  connectorCrossings,
+  relationshipCost,
+  visitPermutations,
+  type LayoutLink,
+} from "./layoutOptimization";
 import { sizeNode } from "./textMetrics";
 
 // Arrange a complex leaf boundary as a compact two-dimensional graph.
@@ -36,7 +46,9 @@ export function layoutUseCaseBoundary(
           {
             from,
             to,
-            label: edge.label ? labelSize(edge.label, metrics) : undefined,
+            label: edge.label
+              ? labelSize(edge.label, metrics, true)
+              : undefined,
           },
         ]
       : [];
@@ -70,7 +82,9 @@ export function layoutUseCaseBoundary(
           {
             from,
             to,
-            label: edge.label ? labelSize(edge.label, metrics) : undefined,
+            label: edge.label
+              ? labelSize(edge.label, metrics, true)
+              : undefined,
           },
         ]
       : [];
@@ -78,6 +92,20 @@ export function layoutUseCaseBoundary(
   const allLinks = [...links, ...associations].sort(
     (a, b) => a.from - b.from || a.to - b.to,
   );
+  const localEdges = edges
+    .filter(
+      (edge) =>
+        (indices.has(edge.from) || actorIndices.has(edge.from)) &&
+        (indices.has(edge.to) || actorIndices.has(edge.to)) &&
+        edge.from !== edge.to,
+    )
+    .slice()
+    .sort(
+      (a, b) =>
+        a.from.localeCompare(b.from) ||
+        a.to.localeCompare(b.to) ||
+        (a.label ?? "").localeCompare(b.label ?? ""),
+    );
   const preferences = Array.from({ length: count }, () => 0);
   for (const edge of edges) {
     const from = indices.get(edge.from);
@@ -91,9 +119,9 @@ export function layoutUseCaseBoundary(
     132,
     ...links.map((link) => (link.label?.width ?? 0) + 24),
   );
-  const gapY = Math.max(80, metrics.lineHeight * 3 + 20);
+  const baseGapY = Math.max(80, metrics.lineHeight * 3 + 20);
   const cellWidth = width + gapX;
-  const cellHeight = height + gapY;
+  const cellHeight = height + baseGapY;
   const padding = 34;
   const header = metrics.lineHeight + 12;
 
@@ -120,11 +148,28 @@ export function layoutUseCaseBoundary(
   const byDegree = nodes
     .map((_, index) => index)
     .sort((a, b) => degree[b] - degree[a] || a - b);
-  for (const cols of columns) {
+  let bestRoutedScore = Infinity;
+  for (const { cols, staggerFactor } of columns.flatMap((cols) =>
+    (cols > 1 && count <= 8 && count > cols ? [0, 1, -1] : [1]).map(
+      (staggerFactor) => ({ cols, staggerFactor }),
+    ),
+  )) {
+    const gapY =
+      cols === 1 || group.group
+        ? Math.max(
+            baseGapY,
+            ...links.map(
+              (link) => (link.label?.width ?? 0) + (group.group ? 84 : 28),
+            ),
+          )
+        : baseGapY;
+    const cellHeight = height + gapY;
     const rows = Math.ceil(count / cols);
     const stagger =
-      cols > 1 && cols < count && rows > 1 ? Math.min(64, gapX / 2) : 0;
-    const contentWidth = cols * cellWidth - gapX + stagger;
+      cols > 1 && cols < count && rows > 1
+        ? Math.min(64, gapX / 2) * staggerFactor
+        : 0;
+    const contentWidth = cols * cellWidth - gapX + Math.abs(stagger);
     const contentHeight = rows * cellHeight - gapY;
     const boundsWidth = Math.max(
       contentWidth + padding * 2,
@@ -139,7 +184,8 @@ export function layoutUseCaseBoundary(
           (boundsWidth - contentWidth) / 2 +
           width / 2 +
           col * cellWidth +
-          (row % 2) * stagger,
+          (row % 2) * stagger -
+          Math.min(0, stagger),
         y: padding + header + height / 2 + row * cellHeight,
       };
     });
@@ -196,37 +242,32 @@ export function layoutUseCaseBoundary(
       cost += relationshipCost(points, allBoxes, allLinks);
       // In small boundaries, assess label space as well as the centerlines.
       // Leave the expensive exact ellipse clipping to the final router.
-      if (count <= 12) {
+      if (count <= 12 && allLinks.length <= 40) {
         const badges: Bounds[] = [];
         for (const [index, link] of allLinks.entries()) {
           if (!link.label) continue;
           const a = points[link.from],
             b = points[link.to];
-          const { width, height } = link.label;
           let best: Bounds | undefined;
           let penalty = Infinity;
           for (const fraction of [0.5, 0.35, 0.65, 0.2, 0.8]) {
-            const box = {
-              x: a.x + (b.x - a.x) * fraction - width / 2,
-              y: a.y + (b.y - a.y) * fraction - height / 2,
-              width,
-              height,
-            };
-            const collisions =
-              allBoxes.filter((node) => overlaps(box, node, 8)).length +
-              badges.filter((badge) => overlaps(box, badge, 8)).length;
-            const crossings = allLinks.filter(
-              (other, j) =>
-                j !== index &&
-                segmentHits(points[other.from], points[other.to], box, 4),
-            ).length;
-            const value =
-              collisions * 4000 +
-              crossings * 1000 +
-              Math.abs(fraction - 0.5) * 20;
-            if (value < penalty) {
-              penalty = value;
-              best = box;
+            for (const box of adjacentLabelBoxes(a, b, fraction, link.label)) {
+              const collisions =
+                allBoxes.filter((node) => overlaps(box, node, 8)).length +
+                badges.filter((badge) => overlaps(box, badge, 8)).length;
+              const crossings = allLinks.filter(
+                (other, j) =>
+                  j !== index &&
+                  segmentHits(points[other.from], points[other.to], box, 4),
+              ).length;
+              const value =
+                collisions * 4000 +
+                crossings * 1000 +
+                Math.abs(fraction - 0.5) * 20;
+              if (value < penalty) {
+                penalty = value;
+                best = box;
+              }
             }
           }
           if (best) {
@@ -235,8 +276,28 @@ export function layoutUseCaseBoundary(
           }
         }
       }
-      return { cost, positions };
+      return { cost, positions, candidateNodes, candidateActors };
     }
+    // Keep a few geometrically distinct finalists for exact port routing and
+    // label placement. A center-line score is only a cheap prefilter.
+    const finalists: ReturnType<typeof score>[] = [];
+    const retain = (candidate: ReturnType<typeof score>) => {
+      if (
+        finalists.some((item) =>
+          item.positions.every(
+            (point, i) =>
+              point.x === candidate.positions[i].x &&
+              point.y === candidate.positions[i].y,
+          ),
+        )
+      )
+        return;
+      if (finalists.length >= 6 && candidate.cost >= finalists.at(-1)!.cost)
+        return;
+      finalists.push(candidate);
+      finalists.sort((a, b) => a.cost - b.cost);
+      if (finalists.length > 6) finalists.pop();
+    };
     const natural = nodes.map((_, index) => index);
     // For large boundaries keep the search bounded; all candidates remain deterministic.
     const budget = Math.max(
@@ -252,30 +313,102 @@ export function layoutUseCaseBoundary(
       (a, b) =>
         preferences[a] - preferences[b] || degree[b] - degree[a] || a - b,
     );
-    for (const seed of [natural, byDegree, byActor]) {
-      const order = [...seed];
-      let current = score(order);
-      let checked = 0;
-      let improved = true;
-      while (improved && checked < budget) {
-        improved = false;
-        for (let i = 0; i < count - 1 && checked < budget; i++) {
-          for (let j = i + 1; j < count && checked < budget; j++) {
-            [order[i], order[j]] = [order[j], order[i]];
-            const next = score(order);
-            checked++;
-            if (next.cost < current.cost - 0.01) {
-              current = next;
-              improved = true;
-            } else {
+    if (count <= 6 && allLinks.length <= 18) {
+      visitPermutations([...natural], (order) => retain(score(order)));
+    } else
+      for (const seed of [natural, byDegree, byActor]) {
+        const order = [...seed];
+        let current = score(order);
+        let checked = 0;
+        let improved = true;
+        while (improved && checked < budget) {
+          improved = false;
+          for (let i = 0; i < count - 1 && checked < budget; i++) {
+            for (let j = i + 1; j < count && checked < budget; j++) {
               [order[i], order[j]] = [order[j], order[i]];
+              const next = score(order);
+              checked++;
+              if (next.cost < current.cost - 0.01) {
+                current = next;
+                improved = true;
+              } else {
+                [order[i], order[j]] = [order[j], order[i]];
+              }
             }
           }
         }
+        retain(current);
       }
-      if (current.cost < bestScore) {
-        bestScore = current.cost;
-        bestPositions = current.positions;
+    // The full routing/label pass is expensive for dense inputs. Keep the
+    // bounded center-line search for those inputs and route only the winner.
+    if (count > 16 || localEdges.length > 40) {
+      const candidate = finalists[0];
+      if (candidate.cost < bestScore) {
+        bestScore = candidate.cost;
+        bestPositions = candidate.positions;
+        bestWidth = boundsWidth;
+        bestHeight = boundsHeight;
+      }
+      continue;
+    }
+    for (const candidate of finalists) {
+      const all = [...candidate.candidateNodes, ...candidate.candidateActors];
+      const byId = new Map(all.map((node) => [node.node.id, node]));
+      const routed: PositionedEdge[] = [];
+      let exact =
+        (boundsWidth * boundsHeight) / 4000 +
+        (cols - 1) * 80 +
+        Math.abs(boundsWidth / boundsHeight - 1.15) * 40;
+      for (const edge of localEdges) {
+        const source = byId.get(edge.from)!,
+          target = byId.get(edge.to)!;
+        const obstacles = all.filter(
+          (node) => node !== source && node !== target,
+        );
+        const route = straightUseCaseEdge(
+          edge,
+          source,
+          target,
+          obstacles,
+          routed,
+        );
+        routed.push(route);
+        const [a, b] = route.points;
+        exact +=
+          obstacles.filter((node) => segmentHits(a, b, node, 2)).length *
+          1_000_000;
+        exact += Math.hypot(b.x - a.x, b.y - a.y) * 0.18;
+      }
+      exact += connectorCrossings(routed) * 10_000;
+      const labels: Bounds[] = [];
+      for (const route of routed) {
+        const label = placeEdgeLabel(
+          route,
+          all,
+          routed.filter((other) => other !== route),
+          labels,
+          metrics,
+          true,
+          true,
+        );
+        if (!label) continue;
+        exact +=
+          all.filter((node) => overlaps(node, label, 2)).length * 100_000;
+        exact +=
+          labels.filter((other) => overlaps(other, label, 4)).length * 100_000;
+        exact +=
+          routed.filter((other) =>
+            segmentHits(other.points[0], other.points[1], label, 1),
+          ).length * 100_000;
+        labels.push(label);
+      }
+      if (
+        exact < bestRoutedScore ||
+        (exact === bestRoutedScore && candidate.cost < bestScore)
+      ) {
+        bestRoutedScore = exact;
+        bestScore = candidate.cost;
+        bestPositions = candidate.positions;
         bestWidth = boundsWidth;
         bestHeight = boundsHeight;
       }

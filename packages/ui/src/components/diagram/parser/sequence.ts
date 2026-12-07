@@ -27,7 +27,10 @@ export function parseSequence(lines: SourceLine[]): DiagramData {
         to: match[3],
         label: cleanLabel(match[4]),
         dashed: match[2].startsWith("--"),
-        end: match[2].endsWith(">>") ? "arrow" : "open",
+        end:
+          !match[2].startsWith("--") && match[2].endsWith(">>")
+            ? "arrow"
+            : "open",
       });
     } else syntaxError(number, "Unsupported sequence statement: " + text);
   }

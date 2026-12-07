@@ -7,6 +7,7 @@ export const foundations = [
   { id: "elevation", name: "Elevation" },
   { id: "markdown-guide", name: "Markdown syntax" },
   { id: "diagram-guide", name: "Diagram syntax" },
+  { id: "chart-guide", name: "Chart syntax" },
 ];
 export const groups = [
   "Actions",
@@ -17,6 +18,7 @@ export const groups = [
   "Overlays",
   "Markdown",
   "Diagram",
+  "Charts",
 ];
 export const playgrounds = [
   {
@@ -28,7 +30,13 @@ export const playgrounds = [
   {
     id: "diagram-playground",
     name: "Diagram Playground",
-    description: "Build native diagrams, inspect relationships and export SVG.",
+    description:
+      "Build native diagrams, inspect relationships and copy PNG images.",
+  },
+  {
+    id: "chart-playground",
+    name: "Chart Playground",
+    description: "Build XY, pie and Gantt charts and customize their colors.",
   },
 ];
 export const destinations = [

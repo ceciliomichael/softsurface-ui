@@ -126,9 +126,20 @@
   ry: var(--ss-card-radius);
 }
 .node[data-node-type="object"] .nodeShape,
+.node[data-node-type="class"] .nodeShape,
+.canvas[data-diagram-kind="sequence"] .nodeShape,
+.canvas[data-diagram-kind="usecase"] .group,
 [data-group-kind] > .group {
   rx: 0;
   ry: 0;
+}
+.canvas[data-diagram-kind="class"] .nodeShape,
+.canvas[data-diagram-kind="sequence"] .nodeShape,
+.canvas[data-diagram-kind="deployment"] .nodeShape,
+.canvas[data-diagram-kind="activity"] .nodeShape,
+.canvas[data-diagram-kind="state"] .nodeShape,
+.canvas[data-diagram-kind="usecase"] .nodeShape {
+  filter: none;
 }
 .label {
   fill: var(--ss-text);

@@ -25,6 +25,7 @@ import {
   LuFileText,
   LuWorkflow,
   LuLayers,
+  LuChartNoAxesCombined,
 } from "react-icons/lu";
 import { componentEntries, groups } from "../navigation";
 import s from "./DocsPages.module.css";
@@ -114,6 +115,8 @@ function Thumbnail({
         <div className={s.thumbnailFallback}>
           {group === "Diagram" ? (
             <LuWorkflow size={25} />
+          ) : group === "Charts" ? (
+            <LuChartNoAxesCombined size={25} />
           ) : group === "Markdown" ? (
             <LuFileText size={25} />
           ) : (

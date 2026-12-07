@@ -95,6 +95,7 @@ export interface DiagramTask {
   end: number;
   status?: "done" | "active" | "crit" | "milestone";
   after?: string;
+  color?: string;
 }
 export interface DiagramChartData {
   yAxisTitle?: string;
@@ -103,7 +104,10 @@ export interface DiagramChartData {
     name: string;
     values: readonly number[];
     type: "bar" | "line" | "pie";
+    color?: string;
+    colors?: readonly (string | undefined)[];
   }[];
+  palette?: readonly string[];
   min?: number;
   max?: number;
 }
@@ -116,6 +120,12 @@ export interface DiagramData {
   groups?: readonly DiagramGroupData[];
   tasks?: readonly DiagramTask[];
   chart?: DiagramChartData;
+  taskColors?: {
+    sections?: Readonly<Record<string, string>>;
+    statuses?: Readonly<
+      Partial<Record<NonNullable<DiagramTask["status"]> | "default", string>>
+    >;
+  };
 }
 export interface Point {
   x: number;
@@ -124,6 +134,8 @@ export interface Point {
 export interface Bounds extends Point {
   width: number;
   height: number;
+  /** Rotation about the center, in degrees, for relationship text bounds. */
+  angle?: number;
 }
 export interface PositionedNode extends Bounds {
   node: DiagramNodeData;

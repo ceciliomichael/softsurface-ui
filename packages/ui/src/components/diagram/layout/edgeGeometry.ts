@@ -48,6 +48,17 @@ export function availablePortOffsets(
 
 // A line intersects a rectangle when its clipped parameter interval is nonempty.
 export function segmentHits(a: Point, b: Point, bounds: Bounds, padding = 5) {
+  if (bounds.angle) {
+    const radians = (-bounds.angle * Math.PI) / 180;
+    const cx = bounds.x + bounds.width / 2;
+    const cy = bounds.y + bounds.height / 2;
+    const local = (p: Point) => ({
+      x: cx + (p.x - cx) * Math.cos(radians) - (p.y - cy) * Math.sin(radians),
+      y: cy + (p.x - cx) * Math.sin(radians) + (p.y - cy) * Math.cos(radians),
+    });
+    a = local(a);
+    b = local(b);
+  }
   let first = 0;
   let last = 1;
   for (const [origin, delta, min, max] of [
@@ -65,6 +76,15 @@ export function segmentHits(a: Point, b: Point, bounds: Bounds, padding = 5) {
     if (first >= last) return false;
   }
   return first < last;
+}
+
+export function properCrossing(a: Point, b: Point, c: Point, d: Point) {
+  const side = (p: Point, q: Point, r: Point) =>
+    (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+  return (
+    side(a, b, c) * side(a, b, d) < -1e-6 &&
+    side(c, d, a) * side(c, d, b) < -1e-6
+  );
 }
 
 // UML relationships follow the line between their endpoints, not the
@@ -139,8 +159,10 @@ export function straightUseCaseEdge(
       (nodeType(source) === "actor" ? 0 : portCrowding(edge.from, p, routed)) +
       (nodeType(target) === "actor" ? 0 : portCrowding(edge.to, q, routed));
     let overlap = 0;
+    let crossings = 0;
     for (const prior of routed) {
       const [c, d] = prior.points;
+      if (properCrossing(p, q, c, d)) crossings++;
       const dx = q.x - p.x,
         dy = q.y - p.y;
       const otherLength = Math.hypot(d.x - c.x, d.y - c.y);
@@ -158,7 +180,13 @@ export function straightUseCaseEdge(
         Math.min(length, Math.max(t1, t2)) - Math.max(0, Math.min(t1, t2)),
       );
     }
-    return collisions * 100000 + overlap * 60 + crowding + length * 0.05;
+    return (
+      collisions * 100000 +
+      crossings * 5000 +
+      overlap * 60 +
+      crowding +
+      length * 0.05
+    );
   };
   let best = direct;
   let bestScore = scorePath(direct.points);

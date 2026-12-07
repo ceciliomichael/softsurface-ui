@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { withBrowser } from "./browser.mjs";
+import { mkdtemp, mkdir, writeFile, rm, access } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const url = process.env.DOCS_URL || "http://localhost:3100";
+await withBrowser(async ({ send, evaluate, waitFor, click }) => {
+  await send("Page.navigate", { url: url + "/#chart-playground" });
+  await waitFor("!!document.querySelector('svg[data-diagram-kind=xy]')");
+  await click('button[aria-label="Chart colors"]');
+  await waitFor(
+    "!!document.querySelector('input[aria-label=\"Requests color\"]')",
+  );
+  await evaluate(
+    `(()=>{const input=document.querySelector('input[aria-label="Requests color"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'#b45309');input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));})()`,
+  );
+  await waitFor(
+    "document.querySelector('textarea[aria-label=\"Chart source\"]').value.includes('color:#b45309')",
+  );
+  await waitFor(
+    "getComputedStyle(document.querySelector('[data-chart-legend=Requests] rect')).fill==='rgb(180, 83, 9)'",
+  );
+  await click('button[aria-label="Chart colors"]');
+  await send("Browser.grantPermissions", {
+    origin: new URL(url).origin,
+    permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"],
+  });
+  await click('main .preview button[aria-label="Copy as image"]');
+  await waitFor(
+    "!!document.querySelector('main .preview button[aria-label=\"Image copied\"]')",
+  );
+  // Bars and legend swatches intentionally use partial fill opacity.
+  assert.ok(
+    await evaluate(`(async()=>{
+    const swatch=document.querySelector('[data-chart-legend=Requests] rect');
+    const style=getComputedStyle(swatch), background=getComputedStyle(swatch.closest('svg').parentElement).backgroundColor;
+    const sample=document.createElement('canvas');sample.width=sample.height=1;
+    const paint=sample.getContext('2d');paint.fillStyle=background;paint.fillRect(0,0,1,1);
+    paint.globalAlpha=Number(style.fillOpacity);paint.fillStyle=style.fill;paint.fillRect(0,0,1,1);
+    const expected=paint.getImageData(0,0,1,1).data;
+    const item=(await navigator.clipboard.read()).find(item=>item.types.includes('image/png'));
+    const image=await createImageBitmap(await item.getType('image/png'));
+    const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+    const context=canvas.getContext('2d');context.drawImage(image,0,0);
+    const pixels=context.getImageData(0,0,canvas.width,canvas.height).data;
+    for(let i=0;i<pixels.length;i+=4)if([0,1,2,3].every(c=>Math.abs(pixels[i+c]-expected[c])<=1))return true;
+    return false;
+  })()`),
+  );
+  for (const [id, kind] of [
+    ["pie-chart", "pie"],
+    ["gantt-chart", "gantt"],
+    ["xy-chart", "xy"],
+  ]) {
+    await evaluate("location.hash=" + JSON.stringify(id));
+    await waitFor(
+      `!!document.querySelector('.customization-preview svg[data-diagram-kind=${kind}]')`,
+    );
+    const selector =
+      ".customization-preview svg[data-diagram-kind=" + kind + "]";
+    const colors = await evaluate(
+      `[...document.querySelector(${JSON.stringify(selector)}).querySelectorAll('path,rect,polyline')].map(el=>[getComputedStyle(el).fill,getComputedStyle(el).stroke]).flat()`,
+    );
+    assert.ok(colors.includes("rgb(82, 125, 173)"), id);
+    assert.ok(colors.includes("rgb(79, 148, 123)"), id);
+    if (kind === "gantt")
+      assert.ok(colors.includes("rgb(155, 121, 182)"), id + " milestone");
+  }
+});
+const playground = fileURLToPath(
+  new URL("../../../apps/playground/", import.meta.url),
+);
+const cli = fileURLToPath(
+  new URL("../../cli/bin/softsurface-ui.mjs", import.meta.url),
+);
+for (const [name, file] of [
+  ["xy-chart", "XYChart"],
+  ["pie-chart", "PieChart"],
+  ["gantt-chart", "GanttChart"],
+]) {
+  const root = await mkdtemp(path.join(playground, ".ss-chart-"));
+  try {
+    await mkdir(path.join(root, "src"));
+    await writeFile(
+      path.join(root, "package.json"),
+      JSON.stringify({ name: "chart-consumer", private: true, type: "module" }),
+    );
+    execFileSync(process.execPath, [cli, "init"], { cwd: root, stdio: "pipe" });
+    const output = execFileSync(process.execPath, [cli, "add", name], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    assert.doesNotMatch(output, /npm install/);
+    await access(
+      path.join(root, "src/components/ui/components/charts", file + ".tsx"),
+    );
+    await access(
+      path.join(root, "src/components/ui/components/diagram/Diagram.tsx"),
+    );
+  } finally {
+    await rm(root, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 300,
+    });
+  }
+}
+console.log(
+  "Chart playground color editing, colored PNG export, three chart customization previews and independent CLI installs verified.",
+);

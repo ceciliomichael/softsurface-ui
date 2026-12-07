@@ -85,7 +85,9 @@ export function connectionPort(
       );
   } else {
     // Keep rectangular ports on the straight portion, outside rounded corners.
-    const radius = Math.min(14, halfMain, halfCross);
+    const radius = ["class", "object", "artifact", "note"].includes(type ?? "")
+      ? 0
+      : Math.min(14, halfMain, halfCross);
     cross = Math.max(-halfCross + radius, Math.min(halfCross - radius, cross));
   }
   const sign = side === "left" || side === "top" ? -1 : 1;
@@ -133,6 +135,8 @@ export function relationshipPort(
   const halfMain =
     (side === "left" || side === "right" ? bounds.width : bounds.height) / 2;
   if (nodeType(bounds) === "entity") {
+    // Keep enough clearance for the entire cardinality symbol, even on
+    // the square-cornered entity outline.
     const radius = Math.min(14, halfCross, halfMain);
     const limit = Math.max(0, halfCross - radius - 7.5) / (halfCross || 1);
     offset = Math.max(-limit, Math.min(limit, offset));

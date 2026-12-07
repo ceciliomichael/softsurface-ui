@@ -16,6 +16,7 @@ import {
   LuLayers,
   LuFileText,
   LuWorkflow,
+  LuChartNoAxesCombined,
   LuPalette,
   LuSearch,
   LuPlus,
@@ -41,8 +42,14 @@ const paths = [
   {
     id: "diagram-playground",
     name: "Diagrams",
-    description: "Build native UML, flowcharts, timelines and charts.",
+    description: "Build native UML, flowcharts and relationship diagrams.",
     icon: LuWorkflow,
+  },
+  {
+    id: "chart-playground",
+    name: "Charts",
+    description: "Visualize data and schedules with custom colors.",
+    icon: LuChartNoAxesCombined,
   },
   {
     id: "theming",
@@ -222,9 +229,19 @@ export function OverviewPage() {
               <LuWorkflow size={24} />
               <h3>Diagram mode</h3>
               <p>
-                Explore diagrams, test syntax and export native SVG in the same
+                Explore diagrams, test syntax and copy PNG images in the same
                 workspace.
               </p>
+              <span>
+                Start editing <LuArrowRight />
+              </span>
+            </Card>
+          </a>
+          <a href="#chart-playground">
+            <Card>
+              <LuChartNoAxesCombined size={24} />
+              <h3>Charts mode</h3>
+              <p>Customize XY, pie and Gantt charts.</p>
               <span>
                 Start editing <LuArrowRight />
               </span>

@@ -4,17 +4,21 @@ import { wrapText } from "../layout/textMetrics";
 import { placeMultiplicity } from "../layout/edgeLabelLayout";
 import { DiagramText } from "../nodes/DiagramNode";
 import s from "../Diagram.module.css";
+import { relationshipText } from "../utilities/umlNotation";
 export interface DiagramEdgeLabelProps extends ElementProps<"g", "children"> {
   edge: PositionedEdge;
   metrics: DiagramTextMetrics;
+  plain?: boolean;
 }
 export function DiagramEdgeLabel({
   edge,
   metrics,
+  plain = false,
   ...props
 }: DiagramEdgeLabelProps) {
   const { label } = edge;
   const text = edge.edge.label;
+  const displayText = text;
   const tone = /^(yes|true)(?:$|:)/i.test(text ?? "")
     ? "success"
     : /^(no|false)(?:$|:)/i.test(text ?? "")
@@ -29,19 +33,27 @@ export function DiagramEdgeLabel({
     if (!box) return null;
     return (
       <g data-multiplicity={value} transform={`translate(${box.x} ${box.y})`}>
-        <rect className={s.badgeBase} width={box.width} height={box.height} />
-        <rect
-          className={s.multiplicity}
-          width={box.width}
-          height={box.height}
-        />
+        {!plain && (
+          <>
+            <rect
+              className={s.badgeBase}
+              width={box.width}
+              height={box.height}
+            />
+            <rect
+              className={s.multiplicity}
+              width={box.width}
+              height={box.height}
+            />
+          </>
+        )}
         <DiagramText
           lines={[value]}
           centerX={box.width / 2}
           centerY={box.height / 2}
           metrics={metrics}
           weight={500}
-          className={s.badgeText}
+          className={plain ? s.label : s.badgeText}
         />
       </g>
     );
@@ -52,21 +64,35 @@ export function DiagramEdgeLabel({
         <g
           data-edge-label={text}
           data-tone={tone}
-          transform={`translate(${label.x} ${label.y})`}
+          data-label-style={plain ? "plain" : "badge"}
+          transform={`translate(${label.x} ${label.y}) rotate(${label.angle ?? 0} ${label.width / 2} ${label.height / 2})`}
         >
-          <rect
-            className={s.badgeBase}
-            width={label.width}
-            height={label.height}
-          />
-          <rect className={s.badge} width={label.width} height={label.height} />
+          {!plain && (
+            <>
+              <rect
+                className={s.badgeBase}
+                width={label.width}
+                height={label.height}
+              />
+              <rect
+                className={s.badge}
+                width={label.width}
+                height={label.height}
+              />
+            </>
+          )}
           <DiagramText
-            lines={wrapText(text, metrics, 180, 500)}
+            lines={wrapText(
+              relationshipText(displayText ?? "", plain),
+              metrics,
+              180,
+              500,
+            )}
             centerX={label.width / 2}
             centerY={label.height / 2}
             metrics={metrics}
             weight={500}
-            className={s.badgeText}
+            className={plain ? s.label : s.badgeText}
           />
         </g>
       )}

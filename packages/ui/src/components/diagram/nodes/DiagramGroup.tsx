@@ -1,13 +1,23 @@
 import type { ElementProps } from "../../../utilities/types";
-import type { DiagramTextMetrics, PositionedGroup } from "../types";
+import type {
+  DiagramKind,
+  DiagramTextMetrics,
+  PositionedGroup,
+} from "../types";
 import { DiagramText } from "./DiagramNode";
 import { groupTextLines, groupHeaderHeight } from "../layout/textMetrics";
 import s from "../Diagram.module.css";
 export interface DiagramGroupProps extends ElementProps<"g", "children"> {
   group: PositionedGroup;
   metrics: DiagramTextMetrics;
+  kind?: DiagramKind;
 }
-export function DiagramGroup({ group, metrics, ...props }: DiagramGroupProps) {
+export function DiagramGroup({
+  group,
+  metrics,
+  kind,
+  ...props
+}: DiagramGroupProps) {
   const lines = groupTextLines(group.group, metrics);
   const deployment = group.group.kind && group.group.kind !== "partition";
   const partition = group.group.kind === "partition";
@@ -34,7 +44,7 @@ export function DiagramGroup({ group, metrics, ...props }: DiagramGroupProps) {
       ) : (
         <rect className={s.group} width={group.width} height={group.height} />
       )}
-      {partition && (
+      {(partition || kind === "state") && (
         <path className={s.divider} d={`M0 ${headerHeight}H${group.width}`} />
       )}
       <DiagramText

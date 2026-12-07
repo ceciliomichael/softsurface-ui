@@ -31,7 +31,7 @@ export function PlaygroundWorkspace({
   toolbar,
   children,
 }: {
-  kind: "markdown" | "diagram";
+  kind: "markdown" | "diagram" | "chart";
   source: string;
   onSourceChange: (source: string) => void;
   onReset: () => void;
@@ -80,7 +80,7 @@ export function PlaygroundWorkspace({
     );
     const link = document.createElement("a");
     link.href = url;
-    link.download = kind === "markdown" ? "document.md" : "diagram.txt";
+    link.download = kind === "markdown" ? "document.md" : kind + ".txt";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
@@ -92,7 +92,12 @@ export function PlaygroundWorkspace({
       }
     } else setMode(value);
   }
-  const label = kind === "markdown" ? "Markdown source" : "Diagram source";
+  const label =
+    kind === "markdown"
+      ? "Markdown source"
+      : kind === "chart"
+        ? "Chart source"
+        : "Diagram source";
   return (
     <div
       ref={root}

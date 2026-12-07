@@ -25,7 +25,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   const ids = await evaluate(
     "[...document.querySelectorAll('.sidebar nav a[href^=\"#\"]')].map(a=>a.hash.slice(1)).filter(id=>id!=='components')",
   );
-  assert.equal(new Set(ids).size, 76);
+  assert.equal(new Set(ids).size, 79);
   for (const width of [360, 390, 768, 1024, 1440, 1920]) {
     await resize(width);
     for (const [id, title] of [
@@ -35,17 +35,27 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
       ["installation", "Installation"],
       ["markdown-guide", "Markdown syntax"],
       ["diagram-guide", "Diagram syntax"],
+      ["chart-guide", "Chart syntax"],
       ["playground", "Playground"],
       ["diagram-playground", "Playground"],
+      ["chart-playground", "Playground"],
     ]) {
       await navigate(
         id,
         "document.querySelector('main h1')?.textContent.startsWith(" +
           JSON.stringify(title) +
           ")" +
-          (id === "playground" || id === "diagram-playground"
+          (id === "playground" ||
+          id === "diagram-playground" ||
+          id === "chart-playground"
             ? "&&document.querySelector('[data-workspace]')?.dataset.workspace===" +
-              JSON.stringify(id === "playground" ? "markdown" : "diagram")
+              JSON.stringify(
+                id === "playground"
+                  ? "markdown"
+                  : id === "chart-playground"
+                    ? "chart"
+                    : "diagram",
+              )
             : ""),
       );
       await pause(30);
@@ -53,7 +63,11 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
         await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),
         id + " at " + width,
       );
-      if (id === "playground" || id === "diagram-playground") {
+      if (
+        id === "playground" ||
+        id === "diagram-playground" ||
+        id === "chart-playground"
+      ) {
         assert.ok(
           await evaluate(
             "document.documentElement.scrollHeight<=innerHeight+1",

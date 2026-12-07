@@ -1,5 +1,6 @@
 import type {
   DiagramGroupData,
+  DiagramEdgeData,
   DiagramTextMetrics,
   PositionedNode,
   PositionedGroup,
@@ -12,6 +13,7 @@ export function layoutActivityLanes(
   groups: readonly DiagramGroupData[],
   contentHeight: number,
   metrics: DiagramTextMetrics,
+  edges: readonly DiagramEdgeData[] = [],
 ) {
   const rows = new Map<number, PositionedNode[]>();
   for (const node of nodes) {
@@ -21,13 +23,39 @@ export function layoutActivityLanes(
     rows.set(y, row);
   }
   const padding = 24;
-  const gap = 56;
   const lanes = groups.map((group) => {
     const laneRows = [...rows.values()].map((row) =>
       row
         .filter((node) => (node.node.group ?? groups[0].id) === group.id)
         .sort((a, b) => a.x - b.x),
     );
+    const localNodes = laneRows.flat();
+    const decisions = localNodes.filter(
+      (node) => node.node.type === "decision",
+    );
+    // Give opposing branches a full side stub and a vertical approach to
+    // their target centers, instead of forcing a tiny corrective dogleg.
+    let gap = 56;
+    for (const decision of decisions) {
+      const targets = edges
+        .filter((edge) => edge.from === decision.node.id)
+        .map((edge) => localNodes.find((node) => node.node.id === edge.to))
+        .filter((node): node is PositionedNode => !!node);
+      if (
+        targets.length === 2 &&
+        Math.abs(
+          targets[0].y +
+            targets[0].height / 2 -
+            targets[1].y -
+            targets[1].height / 2,
+        ) < 1
+      ) {
+        gap = Math.max(
+          gap,
+          decision.width + 64 - Math.min(...targets.map((node) => node.width)),
+        );
+      }
+    }
     const rowWidth = (row: PositionedNode[]) =>
       row.reduce((sum, node) => sum + node.width, 0) +
       Math.max(0, row.length - 1) * gap;
@@ -38,7 +66,7 @@ export function layoutActivityLanes(
       ),
       ...laneRows.map((row) => rowWidth(row) + padding * 2),
     );
-    return { group, laneRows, rowWidth, width };
+    return { group, laneRows, rowWidth, width, gap };
   });
   const header = Math.max(
     ...groups.map((group) => groupHeaderHeight(group, metrics)),
@@ -60,7 +88,7 @@ export function layoutActivityLanes(
       for (const node of row) {
         node.x = nextX;
         node.y += header + padding;
-        nextX += node.width + gap;
+        nextX += node.width + lane.gap;
       }
     }
     x += lane.width;

@@ -4,7 +4,9 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../ui/src/", import.meta.url));
 const registry = { version: 1, components: {}, files: {}, dependencies: {} };
-const manifest = JSON.parse(await fs.readFile(path.join(root, "../package.json"), "utf8"));
+const manifest = JSON.parse(
+  await fs.readFile(path.join(root, "../package.json"), "utf8"),
+);
 async function walk(dir) {
   for (const entry of await fs.readdir(path.join(root, dir), {
     withFileTypes: true,
@@ -24,19 +26,39 @@ registry.files["css.d.ts"] = await fs.readFile(
   "utf8",
 );
 for (const file of Object.keys(registry.files)) {
-  if (/^components\/diagram\/(?:nodes\/|edges\/)?[^/]+\.tsx$/.test(file)) {
-    const symbols = [...registry.files[file].matchAll(/export function ([A-Z]\w*)/g)].map(m => m[1]);
+  if (file === "components/diagram/nodes/EntityAttributes.tsx") continue;
+  if (
+    /^components\/(?:diagram\/(?:nodes\/|edges\/)?|charts\/)[^/]+\.tsx$/.test(
+      file,
+    )
+  ) {
+    const symbols = [
+      ...registry.files[file].matchAll(/export function ([A-Z]\w*)/g),
+    ].map((m) => m[1]);
     for (const symbol of symbols) {
-      const name = symbol.replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2").replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+      const name = symbol
+        .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
+        .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+        .toLowerCase();
       registry.components[name] = { entry: file, exports: [symbol] };
     }
     continue;
   }
   const match = /^components\/([^/]+)\/([^/]+)\.tsx$/.exec(file);
-  if (!match && /^components\/markdown\/(?:typography|lists|code|tables|callouts|media|math|diagrams|extensions)\/[^/]+\.tsx$/.test(file)) {
-    const symbols = [...registry.files[file].matchAll(/export function (\w+)/g)].map(m => m[1]);
+  if (
+    !match &&
+    /^components\/markdown\/(?:typography|lists|code|tables|callouts|media|math|diagrams|extensions)\/[^/]+\.tsx$/.test(
+      file,
+    )
+  ) {
+    const symbols = [
+      ...registry.files[file].matchAll(/export function (\w+)/g),
+    ].map((m) => m[1]);
     for (const symbol of symbols) {
-      const name = symbol.replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2").replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+      const name = symbol
+        .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
+        .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+        .toLowerCase();
       registry.components[name] = { entry: file, exports: [symbol] };
     }
   }
@@ -54,7 +76,9 @@ for (const file of Object.keys(registry.files)) {
 for (const [file, source] of Object.entries(registry.files)) {
   if (!/\.(?:tsx?|css)$/.test(file)) continue;
   const dependencies = {};
-  const imports = source.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|@import\s*)["']([^"']+)["']/g);
+  const imports = source.matchAll(
+    /(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|@import\s*)["']([^"']+)["']/g,
+  );
   for (const [, specifier] of imports) {
     if (specifier.startsWith(".") || specifier.startsWith("node:")) continue;
     const parts = specifier.split("/");
@@ -63,13 +87,21 @@ for (const [file, source] of Object.entries(registry.files)) {
     const version = manifest.dependencies?.[name];
     if (version) dependencies[name] = { version };
     const types = "@types/" + name.replace(/^@/, "").replace("/", "__");
-    if (manifest.devDependencies?.[types]) dependencies[types] = { version: manifest.devDependencies[types], dev: true };
+    if (manifest.devDependencies?.[types])
+      dependencies[types] = {
+        version: manifest.devDependencies[types],
+        dev: true,
+      };
   }
-  if (Object.keys(dependencies).length) registry.dependencies[file] = dependencies;
+  if (Object.keys(dependencies).length)
+    registry.dependencies[file] = dependencies;
 }
 for (const [name, entry] of Object.entries(registry.components)) {
   for (const symbol of entry.exports) {
-    const alias = symbol.replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2").replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+    const alias = symbol
+      .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
+      .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+      .toLowerCase();
     if (alias !== name) registry.components[alias] = entry;
   }
 }

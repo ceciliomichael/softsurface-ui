@@ -21,6 +21,11 @@ import s from "./Diagram.module.css";
 export type DiagramProps = Omit<ElementProps<"div">, "children"> & {
   title?: string;
   showSource?: boolean;
+  chartOptions?: {
+    kind: "xy" | "pie" | "gantt";
+    palette?: readonly string[];
+    taskColors?: DiagramData["taskColors"];
+  };
 } & ({ source: string; data?: never } | { data: DiagramData; source?: never });
 function useMetrics(root: React.RefObject<HTMLDivElement | null>) {
   const [font, setFont] = useState({
@@ -369,6 +374,7 @@ export function Diagram({
   data,
   title = "Diagram",
   showSource = true,
+  chartOptions,
   className,
   ref,
   ...props
@@ -385,7 +391,31 @@ export function Diagram({
   const metrics = useMetrics(root);
   const result = useMemo(() => {
     try {
-      const model = data ? validateData(data) : parseDiagram(source ?? "");
+      let model = data ? validateData(data) : parseDiagram(source ?? "");
+      if (chartOptions) {
+        if (model.kind !== chartOptions.kind)
+          throw new Error("Expected " + chartOptions.kind + " chart source.");
+        if (model.chart && chartOptions.palette)
+          model = {
+            ...model,
+            chart: { ...model.chart, palette: chartOptions.palette },
+          };
+        if (chartOptions.taskColors)
+          model = {
+            ...model,
+            taskColors: {
+              sections: {
+                ...model.taskColors?.sections,
+                ...chartOptions.taskColors.sections,
+              },
+              statuses: {
+                ...model.taskColors?.statuses,
+                ...chartOptions.taskColors.statuses,
+              },
+            },
+          };
+        validateData(model);
+      }
       let layout: DiagramLayout | undefined;
       if (model.kind === "sequence") layout = layoutSequence(model, metrics);
       else if (!["gantt", "pie", "xy"].includes(model.kind ?? "flowchart"))
@@ -398,7 +428,7 @@ export function Diagram({
         error: error instanceof Error ? error.message : "Invalid diagram.",
       };
     }
-  }, [source, data, metrics]);
+  }, [source, data, metrics, chartOptions]);
   const effectiveTitle = result.model?.title ?? title;
   const sourceText = source ?? JSON.stringify(data, null, 2);
   async function copyImage() {

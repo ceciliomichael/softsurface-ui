@@ -9,6 +9,7 @@ import {
 import { segmentHits } from "../src/components/diagram/layout/edgeLabelLayout";
 import { overlaps } from "../src/components/diagram/layout/edgeLabelLayout";
 import { edgePolyline } from "../src/components/diagram/layout/edgeGeometry";
+import { connectorCrossings } from "../src/components/diagram/layout/layoutOptimization";
 import {
   layoutTimeline,
   timelineTaskDescription,
@@ -60,6 +61,7 @@ RollbackRelease ..> ApproveOverride : <<extend>>`;
   expect(positions(shuffled)).toEqual(positions(layout));
   for (const result of [layout, shuffled]) {
     expect(result.edges).toHaveLength(11);
+    expect(connectorCrossings(result.edges)).toBeLessThanOrEqual(1);
     const boundary = result.groups[0];
     for (const actor of result.nodes.filter(
       (node) => node.node.type === "actor",
@@ -403,13 +405,11 @@ HandleChargeback ..> CommitLedger : <<include>>`),
     for (const other of labels.slice(i + 1))
       expect(overlaps(labels[i], other, 4)).toBe(false);
     const edge = labeledEdges[i];
-    const [a, b] = edge.points;
-    const x = labels[i].x + labels[i].width / 2;
-    const y = labels[i].y + labels[i].height / 2;
-    expect(
-      Math.abs((x - a.x) * (b.y - a.y) - (y - a.y) * (b.x - a.x)) /
-        Math.hypot(b.x - a.x, b.y - a.y),
-    ).toBeLessThan(0.001);
+    for (const other of layout.edges)
+      expect(
+        segmentHits(other.points[0], other.points[1], labels[i], 1),
+        edge.edge.from + " label crosses " + other.edge.from,
+      ).toBe(false);
     for (const node of layout.nodes)
       expect(
         overlaps(labels[i], node),
@@ -533,7 +533,7 @@ it("retains sequence request and response semantics with compact spacing", () =>
   );
   expect(data.edges.map((edge) => [edge.end, edge.dashed])).toEqual([
     ["arrow", false],
-    ["arrow", true],
+    ["open", true],
   ]);
   const result = layoutSequence(data, metrics);
   expect(

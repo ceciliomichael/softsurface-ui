@@ -18,7 +18,9 @@ export function normalizeUseCaseEdge(
   from?: DiagramNodeData,
   to?: DiagramNodeData,
 ): DiagramEdgeData {
-  const dependency = /^<<(include|extend)>>$/i.test(edge.label?.trim() ?? "");
+  const dependency = /^(?:<<(include|extend)>>|«(include|extend)»)$/i.test(
+    edge.label?.trim() ?? "",
+  );
   if (dependency) {
     return { ...edge, start: undefined, end: "open", dashed: true };
   }

@@ -46,6 +46,9 @@ export * from "./components/markdown/Markdown";
 export * from "./components/diagram/Diagram";
 export * from "./components/overlay-scrollbars/OverlayScrollbars";
 export * from "./components/resizable/Resizable";
+export * from "./components/charts/XYChart";
+export * from "./components/charts/PieChart";
+export * from "./components/charts/GanttChart";
 export type {
   ControlSize,
   FieldVariant,

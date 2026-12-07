@@ -41,7 +41,7 @@ export function parseActivityDiagram(lines: SourceLine[]): DiagramData {
       edges.push({
         from: item.id,
         to: target,
-        end: "arrow",
+        end: "open",
         label: item.guard,
       });
     }

@@ -37,7 +37,16 @@ import {
 } from "./layout/timelineLayout";
 import { chartTickLabel, layoutChart, pieSlice } from "./layout/chartLayout";
 import { markerContactInset } from "./layout/nodeGeometry";
+import {
+  usesPlainRelationshipLabels,
+  activityDecisionText,
+} from "./utilities/umlNotation";
 import s from "./Diagram.module.css";
+import {
+  chartColor,
+  taskColor,
+  contrastText,
+} from "../charts/internal/chartColors";
 
 const nodeComponents = {
   process: ProcessNode,
@@ -212,68 +221,65 @@ function TimelineCanvas({
           />
         );
       })}
-      {layout.rows.map((row) => (
-        <g
-          key={row.task.id}
-          data-timeline-task={row.task.id}
-          role="img"
-          aria-label={timelineTaskDescription(row.task)}
-          tabIndex={0}
-        >
-          <title>{timelineTaskDescription(row.task)}</title>
-          <DiagramText
-            lines={row.lines}
-            centerX={36}
-            centerY={row.centerY}
-            metrics={metrics}
-            align="start"
-          />
-          {row.task.status === "milestone" ? (
-            <path
-              className={s.taskBar}
-              data-status={row.task.status}
-              d={`M${row.x} ${row.centerY - 9}l9 9 -9 9 -9 -9Z`}
+      {layout.rows.map((row) => {
+        const color = taskColor(data, row.task);
+        const paint = color ? { fill: color, stroke: color } : undefined;
+        return (
+          <g
+            key={row.task.id}
+            data-timeline-task={row.task.id}
+            role="img"
+            aria-label={timelineTaskDescription(row.task)}
+            tabIndex={0}
+          >
+            <title>{timelineTaskDescription(row.task)}</title>
+            <DiagramText
+              lines={row.lines}
+              centerX={36}
+              centerY={row.centerY}
+              metrics={metrics}
+              align="start"
             />
-          ) : (
-            <rect
-              className={s.taskBar}
-              data-status={row.task.status}
-              x={row.x}
-              y={row.y}
-              width={Math.max(2, row.endX - row.x)}
-              height={22}
-              rx={5}
-            />
-          )}
-          {row.task.status !== "milestone" &&
-            row.endX - row.x >
-              metrics.width(Number(row.duration.toFixed(2)) + "d", 500) +
-                16 && (
-              <DiagramText
-                lines={[Number(row.duration.toFixed(2)) + "d"]}
-                centerX={(row.x + row.endX) / 2}
-                centerY={row.centerY}
-                metrics={metrics}
-                weight={500}
-                className={s.timelineDuration}
+            {row.task.status === "milestone" ? (
+              <path
+                className={s.taskBar}
                 data-status={row.task.status}
+                style={paint}
+                d={`M${row.x} ${row.centerY - 9}l9 9 -9 9 -9 -9Z`}
+              />
+            ) : (
+              <rect
+                className={s.taskBar}
+                data-status={row.task.status}
+                style={paint}
+                x={row.x}
+                y={row.y}
+                width={Math.max(2, row.endX - row.x)}
+                height={22}
+                rx={5}
               />
             )}
-        </g>
-      ))}
+            {row.task.status !== "milestone" &&
+              row.endX - row.x >
+                metrics.width(Number(row.duration.toFixed(2)) + "d", 500) +
+                  16 && (
+                <DiagramText
+                  lines={[Number(row.duration.toFixed(2)) + "d"]}
+                  centerX={(row.x + row.endX) / 2}
+                  centerY={row.centerY}
+                  metrics={metrics}
+                  weight={500}
+                  className={s.timelineDuration}
+                  style={color ? { fill: contrastText(color) } : undefined}
+                  data-status={row.task.status}
+                />
+              )}
+          </g>
+        );
+      })}
     </g>
   );
 }
-const chartColors = [
-  "#527DAD",
-  "#4F947B",
-  "#B48746",
-  "#9B79B6",
-  "#C26868",
-  "#5D9BA5",
-  "#8E9954",
-  "#A87592",
-];
 function ChartCanvas({
   data,
   metrics,
@@ -296,7 +302,7 @@ function ChartCanvas({
             <path
               key={i}
               d={pieSlice(144, 144, 116, start, angle)}
-              fill={chartColors[i % chartColors.length]}
+              fill={chartColor(data, i)}
               className={s.pieSlice}
             >
               <title>{chart.labels[i] + ": " + value}</title>
@@ -305,12 +311,7 @@ function ChartCanvas({
         })}
         {chart.labels.map((label, i) => (
           <g key={i} transform={`translate(288 ${28 + i * 26})`}>
-            <rect
-              width={12}
-              height={12}
-              rx={3}
-              fill={chartColors[i % chartColors.length]}
-            />
+            <rect width={12} height={12} rx={3} fill={chartColor(data, i)} />
             <DiagramText
               lines={[label + " (" + values[i] + ")"]}
               centerX={20}
@@ -325,13 +326,6 @@ function ChartCanvas({
   }
   const geometry = layoutChart(chart, metrics);
   const { plot, x, y, ticks, zero } = geometry;
-  const palette = [
-    "var(--ss-accent)",
-    "var(--ss-green)",
-    "var(--ss-amber)",
-    "var(--ss-red)",
-    ...chartColors,
-  ];
   const bars = chart.series.filter((series) => series.type === "bar");
   const barWidth = Math.min(
     38,
@@ -346,7 +340,7 @@ function ChartCanvas({
       </defs>
       {chart.series.map((series, index) => {
         const item = geometry.legend[index],
-          color = palette[index % palette.length];
+          color = chartColor(data, index);
         return (
           <g key={index} data-chart-legend={series.name}>
             {series.type === "bar" ? (
@@ -428,7 +422,7 @@ function ChartCanvas({
       ))}
       <g clipPath={`url(#${plotId})`}>
         {chart.series.map((series, index) => {
-          const color = palette[index % palette.length];
+          const color = chartColor(data, index);
           if (series.type === "bar") {
             const offset =
               (bars.indexOf(series) - (bars.length - 1) / 2) * barWidth;
@@ -583,6 +577,7 @@ export function DiagramCanvas({
               key={group.group.id}
               group={group}
               metrics={metrics}
+              kind={data.kind}
             />
           ))}
           {data.kind === "sequence" &&
@@ -627,7 +622,18 @@ export function DiagramCanvas({
           })}
           {layout?.nodes.map((node) => renderNode(node, metrics))}
           {layout?.edges.map((edge, i) => (
-            <DiagramEdgeLabel key={i} edge={edge} metrics={metrics} />
+            <DiagramEdgeLabel
+              key={i}
+              edge={edge}
+              metrics={metrics}
+              plain={
+                usesPlainRelationshipLabels(data.kind) &&
+                !(
+                  data.kind === "activity" &&
+                  activityDecisionText(edge.edge.label)
+                )
+              }
+            />
           ))}
         </>
       )}

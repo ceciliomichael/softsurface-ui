@@ -74,6 +74,12 @@ export function ComponentPage({ item }: { item: (typeof examples)[number] }) {
               <a href="#diagram-guide">Supported diagram syntax</a>.
             </p>
           )}
+          {item.group === "Charts" && (
+            <p className="note">
+              Native charts with custom colors, matching legends and PNG
+              copying. <a href="#chart-guide">Chart syntax guide</a>.
+            </p>
+          )}
           {(usage.hasIcons || customizationUsage?.hasIcons) && (
             <p className="note">
               Optional icons use <code>react-icons</code>. Install with{" "}

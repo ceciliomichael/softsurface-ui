@@ -1,5 +1,6 @@
 import type { DiagramData, DiagramChartData } from "../types";
 import { cleanLabel, syntaxError, type SourceLine } from "./validation";
+import { safeChartColor as safeColor } from "../../charts/internal/chartColors";
 
 export function parseChart(
   lines: SourceLine[],
@@ -8,6 +9,8 @@ export function parseChart(
   let title: string | undefined;
   let labels: string[] = [];
   const values: number[] = [];
+  const colors: (string | undefined)[] = [];
+  let palette: string[] | undefined;
   const series: DiagramChartData["series"][number][] = [];
   let min: number | undefined;
   let max: number | undefined;
@@ -15,12 +18,20 @@ export function parseChart(
   for (const { text, number } of lines) {
     let match: RegExpExecArray | null;
     if ((match = /^title\s+(.+)$/.exec(text))) title = cleanLabel(match[1]);
-    else if (
+    else if ((match = /^palette\s+\[(.+)\]$/.exec(text))) {
+      palette = match[1].split(",").map((color) => color.trim());
+      if (palette.some((color) => !safeColor(color)))
+        syntaxError(number, "Invalid chart palette.");
+    } else if (
       kind === "pie" &&
-      (match = /^"([^"]+)"\s*:\s*(\d+(?:\.\d+)?)$/.exec(text))
+      (match =
+        /^"([^"]+)"\s*:\s*(\d+(?:\.\d+)?)(?:\s+color\s*:\s*(\S+))?$/.exec(text))
     ) {
       labels.push(match[1]);
       values.push(Number(match[2]));
+      if (match[3] && !safeColor(match[3]))
+        syntaxError(number, "Invalid slice color.");
+      colors.push(match[3]);
     } else if (kind === "xy" && (match = /^x-axis\s+\[(.+)\]$/.exec(text))) {
       labels = match[1].split(",").map(cleanLabel);
     } else if (
@@ -36,24 +47,30 @@ export function parseChart(
       if (max <= min) syntaxError(number, "Invalid axis range.");
     } else if (
       kind === "xy" &&
-      (match = /^(bar|line)\s+\[(.+)\]$/.exec(text))
+      (match =
+        /^(bar|line)(?:\s+"([^"]+)")?\s+\[(.+)\](?:\s+color\s*:\s*(\S+))?$/.exec(
+          text,
+        ))
     ) {
-      const data = match[2].split(",").map((part) => {
+      const data = match[3].split(",").map((part) => {
         if (!/^-?\d+(?:\.\d+)?$/.test(part.trim()))
           syntaxError(number, "Expected numeric chart values.");
         return Number(part);
       });
       series.push({
-        name: match[1] + " " + (series.length + 1),
+        name: match[2] ?? match[1] + " " + (series.length + 1),
         type: match[1] === "bar" ? "bar" : "line",
         values: data,
+        color: match[4],
       });
+      if (match[4] && !safeColor(match[4]))
+        syntaxError(number, "Invalid series color.");
     } else syntaxError(number, "Unsupported chart statement: " + text);
   }
   if (kind === "pie") {
     if (values.reduce((a, b) => a + b, 0) <= 0)
       throw new Error("Pie chart requires positive total.");
-    series.push({ name: "Values", type: "pie", values });
+    series.push({ name: "Values", type: "pie", values, colors });
   }
   if (!labels.length || !series.length)
     throw new Error("Chart requires labels and values.");
@@ -62,6 +79,6 @@ export function parseChart(
     title,
     nodes: [],
     edges: [],
-    chart: { labels, series, min, max, yAxisTitle },
+    chart: { labels, series, min, max, yAxisTitle, palette },
   };
 }

@@ -411,7 +411,7 @@ export function routeEdge(
               .slice(2, -1)
               .reduce(
                 (sum, p, i) =>
-                  sum + Math.max(0, 14 - distance(points[i + 1], p)) * 5,
+                  sum + Math.max(0, 20 - distance(points[i + 1], p)) * 14,
                 0,
               );
             const baseScore =

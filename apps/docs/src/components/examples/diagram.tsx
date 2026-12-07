@@ -251,7 +251,7 @@ export const diagramExamples: ComponentExample[] = [
   example(
     "diagram-playground",
     "Diagram Playground",
-    "Edit any of the supported diagram families, including complex flowcharts, class, state, use-case and charts.",
+    "Edit any of the supported diagram families, including complex flowcharts, class, state and use-case diagrams.",
     diagramCode(diagramPresets.complex),
     DiagramPlayground,
     [],

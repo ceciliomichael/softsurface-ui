@@ -1,5 +1,6 @@
 import type { DiagramData, DiagramTask } from "../types";
 import { syntaxError, type SourceLine } from "./validation";
+import { safeChartColor as safeColor } from "../../charts/internal/chartColors";
 const day = 86400000;
 function date(value: string, line: number) {
   const result = Date.parse(value + "T00:00:00Z");
@@ -15,6 +16,8 @@ export function parseGantt(lines: SourceLine[]): DiagramData {
   const tasks: DiagramTask[] = [];
   let title: string | undefined;
   let section: string | undefined;
+  const sections: Record<string, string> = Object.create(null);
+  const statuses: Record<string, string> = Object.create(null);
   for (const { text, number } of lines) {
     if (text.startsWith("title ")) {
       title = text.slice(6);
@@ -24,10 +27,31 @@ export function parseGantt(lines: SourceLine[]): DiagramData {
       section = text.slice(8);
       continue;
     }
+    const colorRule =
+      /^(sectionColor|statusColor)\s+"?(.+?)"?\s*:\s*(\S+)$/.exec(text);
+    if (colorRule) {
+      if (!safeColor(colorRule[3]))
+        syntaxError(number, "Invalid timeline color.");
+      if (
+        colorRule[1] === "statusColor" &&
+        !["done", "active", "crit", "milestone", "default"].includes(
+          colorRule[2],
+        )
+      )
+        syntaxError(number, "Invalid timeline status.");
+      (colorRule[1] === "sectionColor" ? sections : statuses)[colorRule[2]] =
+        colorRule[3];
+      continue;
+    }
     if (text === "dateFormat YYYY-MM-DD") continue;
     const match = /^([^:]+):\s*(.+)$/.exec(text);
     if (!match) syntaxError(number, "Expected a dated task.");
     const parts = match[2].split(",").map((part) => part.trim());
+    const color = /^color\s*:\s*(\S+)$/.exec(parts.at(-1) ?? "")?.[1];
+    if (color) {
+      if (!safeColor(color)) syntaxError(number, "Invalid task color.");
+      parts.pop();
+    }
     let status: DiagramTask["status"];
     if (["done", "active", "crit", "milestone"].includes(parts[0]))
       status = parts.shift() as DiagramTask["status"];
@@ -51,7 +75,15 @@ export function parseGantt(lines: SourceLine[]): DiagramData {
       end,
       status,
       after,
+      color,
     });
   }
-  return { kind: "gantt", title, nodes: [], edges: [], tasks };
+  return {
+    kind: "gantt",
+    title,
+    nodes: [],
+    edges: [],
+    tasks,
+    taskColors: { sections, statuses },
+  };
 }

@@ -2,6 +2,7 @@ import type { ElementProps } from "../../../utilities/types";
 import type { DiagramTextMetrics, PositionedNode } from "../types";
 import { nodeTextLines } from "../layout/textMetrics";
 import s from "../Diagram.module.css";
+import { EntityAttributes } from "./EntityAttributes";
 
 export interface DiagramNodeProps extends ElementProps<"g", "children"> {
   node: PositionedNode;
@@ -163,14 +164,7 @@ export function DiagramNode({
     case "fork":
     case "join":
       shape = (
-        <rect
-          className={s.solidNode}
-          x={0}
-          y={0}
-          width={w}
-          height={h}
-          rx={Math.min(w, h) / 2}
-        />
+        <rect className={s.solidNode} x={0} y={0} width={w} height={h} rx={0} />
       );
       break;
     case "start":
@@ -222,7 +216,9 @@ export function DiagramNode({
       data-node-type={type}
     >
       {shape}
-      {isSectioned ? (
+      {type === "entity" ? (
+        <EntityAttributes node={node} metrics={metrics} />
+      ) : isSectioned ? (
         <>
           {lines.stereotype.length > 0 && (
             <DiagramText

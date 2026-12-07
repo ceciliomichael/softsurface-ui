@@ -72,12 +72,7 @@ export function parseDeploymentDiagram(lines: SourceLine[]): DiagramData {
         to,
         label: label && cleanLabel(label),
         dashed: connector === "..>",
-        end:
-          connector === "..>"
-            ? "open"
-            : connector === "-->"
-              ? "arrow"
-              : undefined,
+        end: connector === "---" ? undefined : "open",
       });
     } else {
       syntaxError(number, "Unsupported deployment statement: " + text);

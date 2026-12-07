@@ -192,26 +192,6 @@ Order ..> Login : <<include>>`,
     Content
       Markdown
       Diagrams`,
-  gantt: `gantt
-    title Release plan
-    dateFormat YYYY-MM-DD
-    section Design
-    Specification :done, spec, 2026-12-01, 3d
-    section Development
-    Build :active, build, after spec, 7d
-    Test :test, after build, 3d
-    Release :milestone, release, after test, 0d`,
-  pie: `pie
-    title Project status
-    "Complete" : 42
-    "Active" : 28
-    "Planned" : 30`,
-  xy: `xychart-beta
-    title Monthly activity
-    x-axis [Jan, Feb, Mar, Apr, May]
-    y-axis "Requests" 0 --> 100
-    bar [30, 52, 45, 76, 88]
-    line [25, 45, 60, 75, 90]`,
 };
 export const diagramPresetLabels: Record<keyof typeof diagramPresets, string> =
   {
@@ -227,9 +207,6 @@ export const diagramPresetLabels: Record<keyof typeof diagramPresets, string> =
     sequence: "Sequence",
     er: "Entity relationship",
     mindmap: "Mindmap",
-    gantt: "Gantt",
-    pie: "Pie chart",
-    xy: "XY chart",
   };
 export function useDiagramWorkspace() {
   const draft = usePlaygroundDraft(

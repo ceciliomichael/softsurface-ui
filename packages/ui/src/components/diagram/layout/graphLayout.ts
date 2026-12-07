@@ -25,6 +25,10 @@ import {
 } from "./useCaseLayout";
 import { normalizeUseCaseEdge } from "../parser/useCase";
 import { optimizeLayers } from "./layoutOptimization";
+import {
+  usesPlainRelationshipLabels,
+  activityDecisionText,
+} from "../utilities/umlNotation";
 
 interface Block {
   id: string;
@@ -280,7 +284,13 @@ export function layoutGraph(
   const initial = build();
   const block =
     data.kind === "activity" && data.groups?.length
-      ? layoutActivityLanes(initial.nodes, data.groups, initial.height, metrics)
+      ? layoutActivityLanes(
+          initial.nodes,
+          data.groups,
+          initial.height,
+          metrics,
+          data.edges,
+        )
       : initial;
   const positions = new Map<string, Bounds>();
   for (const node of block.nodes) positions.set(node.node.id, node);
@@ -301,7 +311,17 @@ export function layoutGraph(
         : group.width,
     height: group.headerHeight ?? groupHeaderHeight(group.group, metrics),
   }));
-  for (const [index, originalEdge] of data.edges.entries()) {
+  const edgeOrder = data.edges.map((edge, index) => ({ edge, index }));
+  if (data.kind === "usecase")
+    edgeOrder.sort(
+      (a, b) =>
+        a.edge.from.localeCompare(b.edge.from) ||
+        a.edge.to.localeCompare(b.edge.to) ||
+        (a.edge.label ?? "").localeCompare(b.edge.label ?? "") ||
+        a.index - b.index,
+    );
+  const originalOrder = new Map<PositionedEdge, number>();
+  for (const { index, edge: originalEdge } of edgeOrder) {
     const edge =
       data.kind === "usecase"
         ? normalizeUseCaseEdge(
@@ -309,7 +329,9 @@ export function layoutGraph(
             nodeMap.get(originalEdge.from),
             nodeMap.get(originalEdge.to),
           )
-        : originalEdge;
+        : data.kind === "activity" && activityDecisionText(originalEdge.label)
+          ? { ...originalEdge, label: activityDecisionText(originalEdge.label) }
+          : originalEdge;
     const source = positions.get(edge.from)!,
       target = positions.get(edge.to)!;
     const contained = (node: Bounds, b: Bounds) =>
@@ -373,11 +395,23 @@ export function layoutGraph(
       }
     }
     edges.push(result);
+    originalOrder.set(result, index);
   }
   if (data.kind === "usecase") {
     headers = placeUseCaseHeadings(block.groups, edges, metrics);
   }
-  for (const edge of edges) {
+  const labelOrder =
+    data.kind === "usecase"
+      ? [...edges].sort((a, b) => {
+          const length = (edge: PositionedEdge) =>
+            Math.hypot(
+              edge.points.at(-1)!.x - edge.points[0].x,
+              edge.points.at(-1)!.y - edge.points[0].y,
+            );
+          return length(a) - length(b);
+        })
+      : edges;
+  for (const edge of labelOrder) {
     edge.label = placeEdgeLabel(
       edge,
       [...block.nodes, ...headers],
@@ -385,6 +419,8 @@ export function layoutGraph(
       labels,
       metrics,
       data.kind === "usecase",
+      usesPlainRelationshipLabels(data.kind) &&
+        !(data.kind === "activity" && activityDecisionText(edge.edge.label)),
     );
     if (edge.label) labels.push(edge.label);
   }
@@ -408,10 +444,26 @@ export function layoutGraph(
     );
     if (edge.endLabel) labels.push(edge.endLabel);
   }
+  if (data.kind === "usecase")
+    edges.sort((a, b) => originalOrder.get(a)! - originalOrder.get(b)!);
   const bounds = [
     ...block.nodes,
     ...block.groups,
-    ...labels,
+    ...labels.map((label) => {
+      const radians = ((label.angle ?? 0) * Math.PI) / 180;
+      const width =
+        Math.abs(Math.cos(radians)) * label.width +
+        Math.abs(Math.sin(radians)) * label.height;
+      const height =
+        Math.abs(Math.sin(radians)) * label.width +
+        Math.abs(Math.cos(radians)) * label.height;
+      return {
+        x: label.x + (label.width - width) / 2,
+        y: label.y + (label.height - height) / 2,
+        width,
+        height,
+      };
+    }),
     ...edges.flatMap((edge) =>
       [...edge.points, ...(edge.curve ?? [])].map((p) => ({
         ...p,

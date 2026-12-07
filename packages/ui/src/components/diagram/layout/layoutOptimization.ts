@@ -1,5 +1,5 @@
-import type { Bounds, Point } from "../types";
-import { segmentHits } from "./edgeGeometry";
+import type { Bounds, Point, PositionedEdge } from "../types";
+import { edgePolyline, segmentHits, properCrossing } from "./edgeGeometry";
 
 export interface LayoutLink {
   from: number;
@@ -7,10 +7,37 @@ export interface LayoutLink {
   label?: Pick<Bounds, "width" | "height">;
 }
 
-export function crossing(a: Point, b: Point, c: Point, d: Point) {
-  const side = (p: Point, q: Point, r: Point) =>
-    (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
-  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+export const crossing = properCrossing;
+
+export function connectorCrossings(edges: readonly PositionedEdge[]) {
+  const paths = edges.map(edgePolyline);
+  let crossings = 0;
+  for (let i = 0; i < paths.length; i++)
+    for (let j = 0; j < i; j++)
+      for (let a = 1; a < paths[i].length; a++)
+        for (let b = 1; b < paths[j].length; b++)
+          if (
+            crossing(paths[i][a - 1], paths[i][a], paths[j][b - 1], paths[j][b])
+          )
+            crossings++;
+  return crossings;
+}
+
+/** Exact permutations for small graphs, without allocating a factorial array. */
+export function visitPermutations(
+  order: number[],
+  visit: (order: number[]) => void,
+  offset = 0,
+) {
+  if (offset === order.length) {
+    visit(order);
+    return;
+  }
+  for (let i = offset; i < order.length; i++) {
+    [order[offset], order[i]] = [order[i], order[offset]];
+    visitPermutations(order, visit, offset + 1);
+    [order[offset], order[i]] = [order[i], order[offset]];
+  }
 }
 
 /** Penalize hidden lines first, then overlapping and crossing relationships. */
