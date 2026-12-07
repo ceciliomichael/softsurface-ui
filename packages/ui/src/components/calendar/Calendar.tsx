@@ -1,4 +1,5 @@
 "use client";
+import "../../utilities/focusModality";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button, IconButton } from "../button/Button";
 import { Dropdown } from "../dropdown/Dropdown";

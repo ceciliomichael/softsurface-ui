@@ -83,10 +83,13 @@
   fill: var(--ss-switch-on-hover);
 }
 
-.track:focus-visible .surface {
+.track:focus-visible:where(:not([data-ss-input="pointer"] *)) .surface {
   fill: color-mix(in srgb, var(--ss-switch-off-track), var(--ss-text) 20%);
 }
-.track[aria-checked="true"]:focus-visible .surface {
+.track[aria-checked="true"]:focus-visible:where(
+    :not([data-ss-input="pointer"] *)
+  )
+  .surface {
   fill: var(--ss-switch-on-hover);
 }
 

@@ -58,12 +58,8 @@
   background: var(--ss-hover);
   box-shadow: var(--ss-field-hover-shadow);
 }
-.option input:focus-visible {
+.option input:focus-visible:where(:not([data-ss-input="pointer"] *)) {
   background: var(--ss-focus-surface);
-}
-.option:has(input:focus-visible) .text {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 .option:has(input:disabled) {
   opacity: 0.45;

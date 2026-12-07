@@ -37,8 +37,7 @@
   background: var(--ss-hover);
   --dropdown-shadow: var(--ss-hover-shadow);
 }
-.trigger:focus-visible {
-  outline: none;
+.trigger:focus-visible:where(:not([data-ss-input="pointer"] *)) {
   background: var(--ss-focus-surface);
 }
 .trigger[aria-invalid="true"] {

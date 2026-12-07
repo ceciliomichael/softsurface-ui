@@ -1,4 +1,5 @@
 "use client";
+import "../../utilities/focusModality";
 import { useId } from "react";
 import ReactMarkdown, { type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";

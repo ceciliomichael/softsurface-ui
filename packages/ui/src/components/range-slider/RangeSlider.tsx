@@ -1,4 +1,5 @@
 "use client";
+import "../../utilities/focusModality";
 import { useRef, type CSSProperties, type PointerEvent } from "react";
 import { cx } from "../../utilities/classes";
 import type { RootProps, ValueState } from "../../utilities/types";

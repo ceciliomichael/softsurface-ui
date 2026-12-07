@@ -88,13 +88,16 @@
   background: var(--ss-hover);
   box-shadow: var(--ss-field-hover-shadow);
 }
-.group input:focus-visible {
-  box-shadow: none;
-}
-.group input:focus-visible::-webkit-slider-thumb {
+.group
+  input:focus-visible:where(
+    :not([data-ss-input="pointer"] *)
+  )::-webkit-slider-thumb {
   background: var(--ss-muted);
 }
-.group input:focus-visible::-moz-range-thumb {
+.group
+  input:focus-visible:where(
+    :not([data-ss-input="pointer"] *)
+  )::-moz-range-thumb {
   background: var(--ss-muted);
 }
 .group input:disabled {

@@ -512,7 +512,7 @@
   position: absolute;
   inset: 0;
 }
-.catalogCard:has(:focus-visible) {
+.catalogCard:has(:focus-visible:where(:not([data-ss-input="pointer"] *))) {
   background: var(--ss-hover);
 }
 .workspaceMain {

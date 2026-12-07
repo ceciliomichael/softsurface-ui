@@ -133,12 +133,10 @@ button.swatch[aria-pressed="true"] {
   cursor: not-allowed;
   opacity: 0.55;
 }
-.panel input[type="range"]:focus-visible {
+.panel
+  input[type="range"]:focus-visible:where(:not([data-ss-input="pointer"] *)) {
   accent-color: var(--ss-muted);
 }
-button.swatch:focus-visible {
-  outline: none;
-}
-button.swatch:focus-visible > span {
+button.swatch:focus-visible:where(:not([data-ss-input="pointer"] *)) > span {
   opacity: 0.75;
 }

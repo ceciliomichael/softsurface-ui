@@ -1,4 +1,5 @@
 "use client";
+import "../../utilities/focusModality";
 import { useRef, type CSSProperties } from "react";
 import { useMergedRef } from "../../utilities/useMergedRef";
 import { useFormReset } from "../../utilities/useFormReset";

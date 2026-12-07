@@ -123,9 +123,17 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     // Holding Space after focusing the canvas must pan rather than scroll
     // the page, while the same key in the source editor remains editable.
     const viewportExpression = `document.querySelector(${JSON.stringify(selector)}).closest('[aria-label="Diagram canvas; scroll to pan"]')`;
+    const focusPaint = () =>
+      evaluate(`(()=>{
+      const v=${viewportExpression}, z=v.parentElement.querySelector('[aria-live="polite"]'),s=getComputedStyle(z);
+      return {marker:getComputedStyle(v,'::after').content,outline:getComputedStyle(v).outlineStyle,decoration:s.textDecorationLine,font:s.font,color:s.color};
+    })()`);
     await evaluate(
       `(()=>{const v=${viewportExpression};v.focus({preventScroll:true});})()`,
     );
+    const originalPaint = await focusPaint();
+    assert.equal(originalPaint.decoration, "none");
+    assert.equal(originalPaint.marker, "none");
     const start = await measure();
     const key = {
       key: " ",
@@ -140,6 +148,11 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     });
     await send("Input.dispatchKeyEvent", { type: "keyDown", ...key });
     await waitFor(`${viewportExpression}.dataset.spaceHeld==='true'`);
+    assert.deepEqual(
+      await focusPaint(),
+      originalPaint,
+      "Space must not decorate the zoom readout or canvas",
+    );
     await send("Input.dispatchMouseEvent", {
       type: "mousePressed",
       button: "left",
@@ -149,6 +162,11 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
       clickCount: 1,
     });
     await waitFor(`${viewportExpression}.dataset.dragging==='true'`);
+    assert.deepEqual(
+      await focusPaint(),
+      originalPaint,
+      "Space drag must preserve informational zoom typography",
+    );
     await send("Input.dispatchMouseEvent", {
       type: "mouseMoved",
       button: "left",
@@ -172,6 +190,11 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     assert.ok(
       panned.svgX > start.svgX && panned.svgY > start.svgY,
       JSON.stringify({ start, panned }),
+    );
+    assert.deepEqual(
+      await focusPaint(),
+      originalPaint,
+      "Pointer navigation must leave focus paint unchanged",
     );
   }
   for (const [label, kind] of families) {

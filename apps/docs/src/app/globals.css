@@ -12,10 +12,8 @@ pre,
 code {
   font-family: ui-monospace, Consolas, monospace;
 }
-a:focus-visible {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
+a:focus-visible:where(:not([data-ss-input="pointer"] *)) {
+  background-color: var(--ss-focus-surface);
 }
 html {
   scroll-behavior: smooth;

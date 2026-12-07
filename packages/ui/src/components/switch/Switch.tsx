@@ -1,4 +1,5 @@
 "use client";
+import "../../utilities/focusModality";
 import { useId, useRef } from "react";
 import { cx } from "../../utilities/classes";
 import type {

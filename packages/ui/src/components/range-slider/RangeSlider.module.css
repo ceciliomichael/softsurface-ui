@@ -86,14 +86,19 @@
   cursor: grab;
   pointer-events: auto;
 }
-.track input:focus-visible {
+.track input:focus {
   z-index: 2;
-  box-shadow: none;
 }
-.track input:focus-visible::-webkit-slider-thumb {
+.track
+  input:focus-visible:where(
+    :not([data-ss-input="pointer"] *)
+  )::-webkit-slider-thumb {
   background: var(--ss-muted);
 }
-.track input:focus-visible::-moz-range-thumb {
+.track
+  input:focus-visible:where(
+    :not([data-ss-input="pointer"] *)
+  )::-moz-range-thumb {
   background: var(--ss-muted);
 }
 .track input[data-at-end="true"] {

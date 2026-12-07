@@ -1,4 +1,5 @@
 "use client";
+import "../../utilities/focusModality";
 import type { ReactNode } from "react";
 import { cx } from "../../utilities/classes";
 import type { ControlSize, RootProps } from "../../utilities/types";

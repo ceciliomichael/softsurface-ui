@@ -17,11 +17,11 @@
   cursor: zoom-in;
   border-radius: var(--ss-control-radius);
 }
-.imageButton:focus-visible,
-.action:focus-visible {
+.imageButton:focus-visible:where(:not([data-ss-input="pointer"] *)),
+.action:focus-visible:where(:not([data-ss-input="pointer"] *)) {
   background: var(--ss-focus-surface);
 }
-.imageButton:focus-visible .image {
+.imageButton:focus-visible:where(:not([data-ss-input="pointer"] *)) .image {
   opacity: 0.8;
 }
 .figure {

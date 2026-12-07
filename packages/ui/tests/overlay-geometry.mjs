@@ -307,6 +307,30 @@ createRoot(document.getElementById("root")).render(<App/>);
     }
     await click('button[aria-label="Table menu"]');
     await check("[role=menu]", "#table-clip");
+    const menuFocusPaint = () =>
+      evaluate(`(()=>{
+        const e=document.activeElement,s=getComputedStyle(e);
+        return {tag:e.tagName,role:e.getAttribute('role'),background:s.backgroundColor,
+          shadow:s.boxShadow,border:s.border,outline:s.outlineStyle,font:s.font,decoration:s.textDecorationLine};
+      })()`);
+    const originalMenuPaint = await menuFocusPaint();
+    for (const type of ["keyDown", "keyUp"])
+      await send("Input.dispatchKeyEvent", {
+        type,
+        key: "Shift",
+        code: "ShiftLeft",
+        windowsVirtualKeyCode: 16,
+      });
+    assert.equal(
+      await evaluate("document.documentElement.dataset.ssInput"),
+      "pointer",
+      "Modifier keys must not enable keyboard paint inside a pointer-opened menu",
+    );
+    assert.deepEqual(
+      await menuFocusPaint(),
+      originalMenuPaint,
+      "Menu focus paint remains stable",
+    );
     await click("[role=menuitem]");
     await waitFor("document.querySelector('#selected').textContent==='edited'");
     await click('button[aria-label="Edge dropdown"]');
@@ -340,7 +364,16 @@ createRoot(document.getElementById("root")).render(<App/>);
       await evaluate("document.activeElement.getAttribute('aria-label')"),
       "Dialog dropdown",
     );
-    assert.equal(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "none", "Dropdown Escape focus");
+    assert.equal(
+      await evaluate("getComputedStyle(document.activeElement).outlineStyle"),
+      "none",
+      "Dropdown Escape focus",
+    );
+    assert.equal(
+      await evaluate("document.documentElement.dataset.ssInput"),
+      "pointer",
+      "Escape restores pointer-opened trigger focus without switching modalities",
+    );
     await click('button[aria-label="Dialog popover"]');
     await waitFor(
       "!!document.querySelector('[data-ss-floating]:popover-open')",
@@ -355,7 +388,11 @@ createRoot(document.getElementById("root")).render(<App/>);
     await waitFor(
       "!document.querySelector('[data-ss-floating]:popover-open') && !!document.querySelector('dialog[open]')",
     );
-    assert.equal(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "none", "Nested popover Escape focus");
+    assert.equal(
+      await evaluate("getComputedStyle(document.activeElement).outlineStyle"),
+      "none",
+      "Nested popover Escape focus",
+    );
     await evaluate(
       "Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Modal help').focus()",
     );

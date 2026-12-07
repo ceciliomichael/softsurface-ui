@@ -56,9 +56,9 @@
 .markdown :where(table) {
   max-width: 100%;
 }
-.markdown :where(a):focus-visible {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
+.markdown
+  :where(a[href]):focus-visible:where(:not([data-ss-input="pointer"] *)) {
+  background-color: var(--ss-focus-surface);
 }
 .markdown :global(.sr-only) {
   position: absolute;

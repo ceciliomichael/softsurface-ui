@@ -74,16 +74,8 @@ a.crumb:hover,
 .nav .overflowTrigger:hover {
   color: var(--ss-text);
 }
-a.crumb:focus-visible {
-  color: var(--ss-text);
-}
-a.crumb:focus-visible .text {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 2px;
-}
 .nav[data-underline="always"] a.crumb .text,
-.nav[data-underline="hover"] a.crumb:is(:hover, :focus-visible) .text {
+.nav[data-underline="hover"] a.crumb:hover .text {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -111,6 +103,9 @@ a.crumb:focus-visible .text {
 .nav[data-variant="soft"] a.crumb:hover,
 .nav[data-variant="soft"] .overflowTrigger:hover {
   background: var(--ss-hover);
+}
+.nav a.crumb:focus-visible:where(:not([data-ss-input="pointer"] *)) {
+  background: var(--ss-focus-surface);
 }
 .text {
   composes: compact from "../../styles/typography.module.css";

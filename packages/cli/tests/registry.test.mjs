@@ -87,6 +87,7 @@ test("registry resolves all component sources and their new shared utilities", a
     "styles/floating.module.css",
     "utilities/useFloatingLayer.ts",
     "utilities/modalLayer.ts",
+    "utilities/focusModality.ts",
     "css.d.ts",
   ]) {
     assert.ok(files.includes(file), "Missing " + file);
@@ -105,6 +106,45 @@ test("registry resolves all component sources and their new shared utilities", a
   for (const name of ["button", "checkbox", "radio-group", "switch"]) {
     assert.ok(
       resolveFiles(registry, [name]).includes("styles/typography.module.css"),
+    );
+  }
+  for (const name of [
+    "button",
+    "checkbox",
+    "radio-group",
+    "slider",
+    "range-slider",
+    "switch",
+    "input",
+    "textarea",
+    "dropdown",
+    "dropdown-menu",
+    "calendar",
+    "select",
+    "date-picker",
+    "date-range-picker",
+    "time-picker",
+    "date-time-picker",
+    "tabs",
+    "breadcrumb",
+    "accordion",
+    "tooltip",
+    "resizable",
+    "color-picker",
+    "diagram",
+    "diagram-canvas",
+    "markdown",
+    "code-block",
+    "file-tree",
+    "command-palette",
+    "dialog",
+    "drawer",
+    "popover",
+    "toast",
+  ]) {
+    assert.ok(
+      resolveFiles(registry, [name]).includes("utilities/focusModality.ts"),
+      name + " standalone focus policy",
     );
   }
   for (const name of ["dropdown", "dropdown-menu", "popover", "tooltip"]) {
