@@ -66,6 +66,10 @@ Keep native semantics when possible. Preserve labels, accessible names, disabled
 
 A component's docs must include a minimal copyable example, controlled example where useful, exported prop type, defaults, the customization target and any meaningful form/keyboard behavior. Examples must use the actual source components. Avoid snippets with undefined variables or undeclared dependencies.
 
+ColorPicker uses string value/defaultValue/onValueChange with uppercase normalized hexadecimal output (six digits, or eight when showAlpha is enabled). Its optional name/form hidden input participates in native submission and uncontrolled reset. The outer picker div is the native customization target. Presentation is independently popover or inline; format selects the initial HEX/RGB/HSL editor, showAlpha enables opacity, and presets supplies swatches. The existing Popover handles anchored placement and keyboard dismissal. The editable color commits on Enter or blur; invalid drafts do not change the value.
+
+The 12 extended chart components use the same source-or-data, title, showSource, palette and outer Card attributes/ref contract as XYChart and PieChart, with their own named data and props types. Native chart headers followed by bounded JSON share a validated typed model with their React data APIs. See docs/CHARTS.md for each model and source header.
+
 ## Before merging a component
 
 1. Check the naming and state table above; choose only props that have meaning for the component.

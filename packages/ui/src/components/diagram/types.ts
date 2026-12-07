@@ -1,4 +1,8 @@
 import type { CSSProperties } from "react";
+import type {
+  ExtendedChart,
+  ExtendedChartKind,
+} from "../charts/internal/chartModels";
 
 export type Direction = "TB" | "BT" | "LR" | "RL";
 export type DiagramKind =
@@ -13,7 +17,8 @@ export type DiagramKind =
   | "mindmap"
   | "gantt"
   | "pie"
-  | "xy";
+  | "xy"
+  | ExtendedChartKind;
 export type NodeType =
   | "process"
   | "decision"
@@ -120,6 +125,7 @@ export interface DiagramData {
   groups?: readonly DiagramGroupData[];
   tasks?: readonly DiagramTask[];
   chart?: DiagramChartData;
+  extendedChart?: ExtendedChart;
   taskColors?: {
     sections?: Readonly<Record<string, string>>;
     statuses?: Readonly<

@@ -2,6 +2,12 @@
 import { XYChart, PieChart, GanttChart } from "../../../../../packages/ui/src";
 import type { ComponentExample } from "./types";
 import { chartPresets } from "./ChartPlayground";
+import {
+  extendedChartComponents,
+  extendedChartLabels,
+  extendedChartPresets,
+} from "./extendedChartPresets";
+import type { ExtendedChartKind } from "../../../../../packages/ui/src/components/charts/internal/chartModels";
 const viewerApi = [
   ["source", "string", "source or data required"],
   ["data", "chart-specific structured data", "source or data required"],
@@ -44,8 +50,38 @@ export const chartExamples: ComponentExample[] = [
     ],
   },
 ];
+for (const kind of Object.keys(
+  extendedChartComponents,
+) as ExtendedChartKind[]) {
+  const Chart = extendedChartComponents[kind];
+  const name = extendedChartLabels[kind];
+  const symbol = name.replaceAll(" ", "");
+  chartExamples.push({
+    id: (kind === "boxplot" ? "box-plot" : kind) + "-chart",
+    name,
+    group: "Charts",
+    description:
+      "Native SVG " +
+      name.toLowerCase() +
+      " with editable source, typed data and customizable colors.",
+    code:
+      "<" +
+      symbol +
+      " source={" +
+      JSON.stringify(extendedChartPresets[kind]) +
+      "} />",
+    Preview: () => <Chart source={extendedChartPresets[kind]} />,
+    api: [...viewerApi, ["palette", "readonly string[]", "theme defaults"]],
+  });
+}
 export const chartSourcePaths = {
   XYChart: "charts/XYChart",
   PieChart: "charts/PieChart",
   GanttChart: "charts/GanttChart",
+  ...Object.fromEntries(
+    Object.values(extendedChartLabels).map((name) => [
+      name.replaceAll(" ", ""),
+      "charts/" + name.replaceAll(" ", ""),
+    ]),
+  ),
 };

@@ -2,6 +2,19 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { createRef } from "react";
 import { XYChart, PieChart, GanttChart, Diagram, Markdown } from "../src";
+import {
+  extendedChartComponents,
+  extendedChartData,
+  extendedChartPresets,
+} from "../../../apps/docs/src/components/examples/extendedChartPresets";
+import {
+  extendedKinds,
+  type ExtendedChartKind,
+} from "../src/components/charts/internal/chartModels";
+import {
+  histogram,
+  boxStatistics,
+} from "../src/components/charts/internal/chartStatistics";
 import { parseDiagram } from "../src/components/diagram/parser/parseDiagram";
 import {
   chartColor,
@@ -9,6 +22,49 @@ import {
   contrastText,
 } from "../src/components/charts/internal/chartColors";
 afterEach(cleanup);
+
+it.each(
+  extendedKinds,
+)("renders the %s chart from its editable source and typed data", (kind) => {
+  const Chart = extendedChartComponents[kind];
+  const ref = createRef<HTMLDivElement>();
+  const source = extendedChartPresets[kind];
+  const model = parseDiagram(source);
+  expect(model.extendedChart?.data).toEqual(extendedChartData[kind]);
+  const { container, rerender } = render(
+    <Chart
+      source={source}
+      ref={ref}
+      id="chart"
+      palette={["#123456", "#abcdef"]}
+    />,
+  );
+  const svg = container.querySelector('svg[data-diagram-kind="' + kind + '"]')!;
+  expect(svg).toBeTruthy();
+  expect(ref.current?.id).toBe("chart");
+  expect(svg.outerHTML).toMatch(/#123456/);
+  expect(svg.outerHTML).not.toMatch(/(?:NaN|Infinity)/);
+  // The wrapper enforces its own chart kind rather than accepting arbitrary source.
+  rerender(<Chart source={'pie\n"A": 1'} />);
+  expect(container.querySelector("svg[data-diagram-kind]")).toBeNull();
+  rerender(<Diagram data={model} />);
+  expect(
+    container.querySelector('svg[data-diagram-kind="' + kind + '"]'),
+  ).toBeTruthy();
+});
+
+it("calculates histogram frequencies and Tukey box statistics from raw samples", () => {
+  expect(histogram([0, 1, 2, 3, 4], 2).counts).toEqual([2, 3]);
+  expect(histogram([5, 5, 5], 3).counts.reduce((a, b) => a + b, 0)).toBe(3);
+  expect(boxStatistics([1, 2, 3, 4, 5, 6, 7, 8, 100])).toEqual({
+    q1: 3,
+    median: 5,
+    q3: 7,
+    low: 1,
+    high: 8,
+    outliers: [100],
+  });
+});
 
 it("supports named XY series and explicit colors ahead of palettes", () => {
   const source =

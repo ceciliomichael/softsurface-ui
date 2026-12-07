@@ -1,6 +1,42 @@
 import type { DiagramData, DiagramChartData } from "../types";
 import { cleanLabel, syntaxError, type SourceLine } from "./validation";
 import { safeChartColor as safeColor } from "../../charts/internal/chartColors";
+import {
+  validateExtendedChart,
+  type ExtendedChart,
+  type ExtendedChartKind,
+} from "../../charts/internal/chartModels";
+
+export function parseExtendedChart(
+  lines: SourceLine[],
+  kind: ExtendedChartKind,
+): DiagramData {
+  let body: { data?: unknown; title?: unknown; palette?: unknown };
+  try {
+    body = JSON.parse(lines.map((line) => line.text).join("\n"));
+  } catch {
+    throw new Error("Expected a JSON chart object after " + kind + "Chart.");
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body))
+    throw new Error("Expected a chart object.");
+  if (
+    body.title !== undefined &&
+    (typeof body.title !== "string" || body.title.length > 200)
+  )
+    throw new Error("Invalid chart title.");
+  const extendedChart = validateExtendedChart({
+    kind,
+    data: body.data,
+    palette: body.palette,
+  } as ExtendedChart);
+  return {
+    kind,
+    title: body.title as string | undefined,
+    nodes: [],
+    edges: [],
+    extendedChart,
+  };
+}
 
 export function parseChart(
   lines: SourceLine[],

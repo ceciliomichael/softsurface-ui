@@ -36,7 +36,7 @@ export const playgrounds = [
   {
     id: "chart-playground",
     name: "Chart Playground",
-    description: "Build XY, pie and Gantt charts and customize their colors.",
+    description: "Build 15 native chart types and customize their colors.",
   },
 ];
 export const destinations = [

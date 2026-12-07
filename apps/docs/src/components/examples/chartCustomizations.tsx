@@ -1,6 +1,12 @@
 "use client";
 import { XYChart, PieChart, GanttChart } from "../../../../../packages/ui/src";
 import type { CustomizationExamples } from "./customizationTypes";
+import {
+  extendedChartComponents,
+  extendedChartLabels,
+  extendedChartPresets,
+} from "./extendedChartPresets";
+import type { ExtendedChartKind } from "../../../../../packages/ui/src/components/charts/internal/chartModels";
 const xy = {
   labels: ["Jan", "Feb", "Mar"],
   series: [
@@ -69,3 +75,30 @@ export const chartCustomizations: CustomizationExamples = {
     note: "Explicit task colors override section colors, which override status colors.",
   },
 };
+for (const kind of Object.keys(
+  extendedChartComponents,
+) as ExtendedChartKind[]) {
+  const Chart = extendedChartComponents[kind];
+  const symbol = extendedChartLabels[kind].replaceAll(" ", "");
+  const id = (kind === "boxplot" ? "box-plot" : kind) + "-chart";
+  const palette = ["#527DAD", "#4F947B", "#B48746", "#9580B8"];
+  chartCustomizations[id] = {
+    Preview: () => (
+      <Chart
+        source={extendedChartPresets[kind]}
+        palette={palette}
+        showSource={false}
+      />
+    ),
+    code:
+      "<" +
+      symbol +
+      " source={" +
+      JSON.stringify(extendedChartPresets[kind]) +
+      "} palette={" +
+      JSON.stringify(palette) +
+      "} showSource={false} />",
+    api: [["palette", "readonly string[]", "theme defaults"]],
+    note: "Explicit item or series colors override the palette.",
+  };
+}

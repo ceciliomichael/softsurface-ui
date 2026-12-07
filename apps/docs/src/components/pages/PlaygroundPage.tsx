@@ -68,13 +68,7 @@ export function PlaygroundPage({ page }: { page: string }) {
             className={s.inlineLink}
             href={
               chart
-                ? "#" +
-                  (chartWorkspace.source.trimStart().startsWith("gantt")
-                    ? "gantt-chart"
-                    : chartWorkspace.source.trimStart().startsWith("pie")
-                      ? "pie-chart"
-                      : "xy-chart") +
-                  "/api-reference"
+                ? "#" + chartWorkspace.chartId + "/api-reference"
                 : diagram
                   ? "#diagram/api-reference"
                   : "#markdown/api-reference"

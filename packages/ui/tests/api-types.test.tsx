@@ -31,6 +31,8 @@ import {
   Skeleton,
   Slider,
   RangeSlider,
+  ColorPicker,
+  type ColorPickerProps,
   Calendar,
   DatePicker,
   DateRangePicker,
@@ -91,6 +93,9 @@ import {
 } from "../src";
 
 it("exports a typed props contract for every component", () => {
+  expectTypeOf<
+    ComponentProps<typeof ColorPicker>
+  >().toEqualTypeOf<ColorPickerProps>();
   expectTypeOf<
     ComponentProps<typeof Accordion>
   >().toEqualTypeOf<AccordionProps>();

@@ -215,6 +215,7 @@ The Diagram Playground includes working examples of each supported family:
 | gantt | Title, section, ISO dates, day durations, preceding-task dependencies, status and milestone |
 | pie | Title, quoted categories and nonnegative values |
 | xychart / xychart-beta | Title, category x-axis, optional numeric y-axis range, bar and line series |
+| areaChart, donutChart, scatterChart, radarChart, histogramChart, heatmapChart, boxplotChart, funnelChart, waterfallChart, treemapChart, bubbleChart, gaugeChart | Native chart header plus bounded JSON object; see [CHARTS.md](CHARTS.md) for models and examples |
 
 Examples:
 

@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import {
   Dropdown,
-  Input,
+  ColorPicker,
   Popover,
   XYChart,
   PieChart,
@@ -15,7 +15,14 @@ import {
   taskColor,
 } from "../../../../../packages/ui/src/components/charts/internal/chartColors";
 import { usePlaygroundDraft } from "../workspace/usePlaygroundDraft";
+import {
+  extendedChartComponents,
+  extendedChartLabels,
+  extendedChartPresets,
+} from "./extendedChartPresets";
+import { paletteColor } from "../../../../../packages/ui/src/components/charts/internal/chartScales";
 export const chartPresets = {
+  ...extendedChartPresets,
   gantt: `gantt
     title Release plan
     dateFormat YYYY-MM-DD
@@ -37,8 +44,18 @@ export const chartPresets = {
     bar "Requests" [30, 52, 45, 76, 88]
     line "Target" [25, 45, 60, 75, 90]`,
 };
-const chartPresetLabels = { gantt: "Gantt", pie: "Pie chart", xy: "XY chart" };
-const chartComponents = { gantt: GanttChart, pie: PieChart, xy: XYChart };
+const chartPresetLabels = {
+  gantt: "Gantt",
+  pie: "Pie chart",
+  xy: "XY chart",
+  ...extendedChartLabels,
+};
+const chartComponents = {
+  gantt: GanttChart,
+  pie: PieChart,
+  xy: XYChart,
+  ...extendedChartComponents,
+};
 function pickerColor(value: string | undefined) {
   if (!value) return "#888888";
   const token = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
@@ -69,6 +86,53 @@ function ChartColors({
     try {
       const model = parseDiagram(source);
       const lines = sourceLines(source).slice(1);
+      if (model.extendedChart) {
+        const { data, palette } = model.extendedChart;
+        const controls: {
+          line: number;
+          label: string;
+          color: string;
+          path: (string | number)[];
+        }[] = [];
+        function visit(
+          value: unknown,
+          path: (string | number)[],
+          inherited?: string,
+        ) {
+          if (Array.isArray(value)) {
+            value.forEach((item, index) =>
+              visit(
+                item,
+                [...path, index],
+                inherited ?? paletteColor(palette, index),
+              ),
+            );
+          } else if (value && typeof value === "object") {
+            const item = value as {
+              name?: string;
+              label?: string;
+              color?: string;
+              series?: unknown;
+              children?: unknown;
+            };
+            if (item.series) {
+              visit(item.series, [...path, "series"]);
+              return;
+            }
+            const color = item.color ?? inherited ?? paletteColor(palette, 0);
+            controls.push({
+              line: controls.length,
+              label: item.name ?? item.label ?? "Chart color",
+              color,
+              path,
+            });
+            if (item.children)
+              visit(item.children, [...path, "children"], color);
+          }
+        }
+        visit(data, ["data"]);
+        return controls;
+      }
       if (model.kind === "xy") {
         return lines
           .filter((line) => /^(bar|line)\b/.test(line.text))
@@ -115,7 +179,23 @@ function ChartColors({
     } catch {}
     return [];
   }, [source]);
-  function update(index: number, color: string) {
+  function update(index: number, color: string, path?: (string | number)[]) {
+    if (path) {
+      const model = parseDiagram(source);
+      const chart = model.extendedChart!;
+      const body = JSON.parse(
+        JSON.stringify({
+          title: model.title,
+          data: chart.data,
+          palette: chart.palette,
+        }),
+      );
+      let item = body;
+      for (const key of path) item = item[key];
+      item.color = color;
+      onChange(chart.kind + "Chart\n" + JSON.stringify(body, null, 2));
+      return;
+    }
     const lines = source.split(/\r?\n/);
     const current = lines[index]
       .replace(/(?:,\s*|\s+)color\s*:\s*\S+\s*$/, "")
@@ -132,10 +212,16 @@ function ChartColors({
       triggerProps={{ size: "sm" }}
     >
       <div
-        style={{ display: "grid", gap: 8, maxHeight: 280, overflow: "auto" }}
+        style={{
+          display: "grid",
+          gap: 8,
+          padding: 4,
+          maxHeight: 280,
+          overflow: "auto",
+        }}
       >
         {controls.map((item) => (
-          <label
+          <div
             key={item.line}
             style={{
               display: "flex",
@@ -147,15 +233,22 @@ function ChartColors({
             <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
               {item.label}
             </span>
-            <Input
-              type="color"
-              aria-label={item.label + " color"}
+            <ColorPicker
+              label={item.label + " color"}
               value={pickerColor(item.color)}
-              onValueChange={(color) => update(item.line, color)}
-              style={{ width: 38, padding: 3, flexShrink: 0 }}
+              onValueChange={(color) =>
+                update(
+                  item.line,
+                  color.toLowerCase(),
+                  "path" in item
+                    ? (item.path as (string | number)[])
+                    : undefined,
+                )
+              }
+              style={{ flexShrink: 0 }}
               size="sm"
             />
-          </label>
+          </div>
         ))}
       </div>
     </Popover>
@@ -171,6 +264,8 @@ export function useChartWorkspace() {
   const Chart = chartComponents[draft.preset];
   return {
     kind: "chart" as const,
+    chartId:
+      (draft.preset === "boxplot" ? "box-plot" : draft.preset) + "-chart",
     source: draft.source,
     onSourceChange: draft.setSource,
     dirty: draft.dirty,

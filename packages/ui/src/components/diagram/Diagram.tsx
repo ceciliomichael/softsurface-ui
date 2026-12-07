@@ -16,13 +16,17 @@ import { DiagramCanvas, diagramDimensions } from "./DiagramCanvas";
 import { DiagramToolbar } from "./DiagramToolbar";
 import { copyDiagramImage } from "./utilities/exportSvg";
 import type { DiagramData, DiagramLayout, DiagramTextMetrics } from "./types";
+import {
+  isExtendedKind,
+  type ExtendedChartKind,
+} from "../charts/internal/chartModels";
 import s from "./Diagram.module.css";
 
 export type DiagramProps = Omit<ElementProps<"div">, "children"> & {
   title?: string;
   showSource?: boolean;
   chartOptions?: {
-    kind: "xy" | "pie" | "gantt";
+    kind: "xy" | "pie" | "gantt" | ExtendedChartKind;
     palette?: readonly string[];
     taskColors?: DiagramData["taskColors"];
   };
@@ -400,6 +404,14 @@ export function Diagram({
             ...model,
             chart: { ...model.chart, palette: chartOptions.palette },
           };
+        if (model.extendedChart && chartOptions.palette)
+          model = {
+            ...model,
+            extendedChart: {
+              ...model.extendedChart,
+              palette: chartOptions.palette,
+            },
+          };
         if (chartOptions.taskColors)
           model = {
             ...model,
@@ -418,7 +430,10 @@ export function Diagram({
       }
       let layout: DiagramLayout | undefined;
       if (model.kind === "sequence") layout = layoutSequence(model, metrics);
-      else if (!["gantt", "pie", "xy"].includes(model.kind ?? "flowchart"))
+      else if (
+        !isExtendedKind(model.kind) &&
+        !["gantt", "pie", "xy"].includes(model.kind ?? "flowchart")
+      )
         layout = layoutGraph(model, metrics);
       return { model, layout, error: undefined };
     } catch (error) {
@@ -430,7 +445,21 @@ export function Diagram({
     }
   }, [source, data, metrics, chartOptions]);
   const effectiveTitle = result.model?.title ?? title;
-  const sourceText = source ?? JSON.stringify(data, null, 2);
+  const sourceText =
+    source ??
+    (data?.extendedChart
+      ? data.extendedChart.kind +
+        "Chart\n" +
+        JSON.stringify(
+          {
+            data: data.extendedChart.data,
+            palette: data.extendedChart.palette,
+            title: data.title,
+          },
+          null,
+          2,
+        )
+      : JSON.stringify(data, null, 2));
   async function copyImage() {
     const element = expanded ? expandedSvg.current : svg.current;
     if (!element) throw new Error("Diagram unavailable.");

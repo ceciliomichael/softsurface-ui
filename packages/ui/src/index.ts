@@ -49,6 +49,19 @@ export * from "./components/resizable/Resizable";
 export * from "./components/charts/XYChart";
 export * from "./components/charts/PieChart";
 export * from "./components/charts/GanttChart";
+export * from "./components/charts/AreaChart";
+export * from "./components/charts/DonutChart";
+export * from "./components/charts/ScatterChart";
+export * from "./components/charts/RadarChart";
+export * from "./components/charts/HistogramChart";
+export * from "./components/charts/HeatmapChart";
+export * from "./components/charts/BoxPlotChart";
+export * from "./components/charts/FunnelChart";
+export * from "./components/charts/WaterfallChart";
+export * from "./components/charts/TreemapChart";
+export * from "./components/charts/BubbleChart";
+export * from "./components/charts/GaugeChart";
+export * from "./components/color-picker/ColorPicker";
 export type {
   ControlSize,
   FieldVariant,

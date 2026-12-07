@@ -11,8 +11,16 @@ import {
   NumberInput,
   FormField,
   Input,
+  ColorPicker,
 } from "../../../../../packages/ui/src";
 import type { ComponentExample } from "./types";
+
+function ColorPickerPreview() {
+  const [color, setColor] = useState("#527DAD");
+  return (
+    <ColorPicker label="Accent color" value={color} onValueChange={setColor} />
+  );
+}
 
 function CheckboxPreview() {
   const [checked, setChecked] = useState(true);
@@ -184,6 +192,21 @@ function QuestionnairePreview() {
 }
 
 export const formExamples: ComponentExample[] = [
+  {
+    id: "color-picker",
+    name: "Color Picker",
+    group: "Forms",
+    description:
+      "Select a color with the saturation/brightness surface, hue, preset swatches or editable HEX, RGB and HSL fields. Supports optional opacity and native form submission.",
+    code: '<ColorPicker label="Accent color" name="accent" value={color} onValueChange={setColor} />',
+    Preview: ColorPickerPreview,
+    api: [
+      ["value / defaultValue", "string", "#527DAD"],
+      ["onValueChange", "(hex: string) => void", "optional"],
+      ["presentation", "popover | inline", "popover"],
+      ["showAlpha", "boolean", "false"],
+    ],
+  },
   {
     id: "range-slider",
     name: "Range Slider",

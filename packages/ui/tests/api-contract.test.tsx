@@ -40,6 +40,7 @@ import {
   Skeleton,
   Slider,
   RangeSlider,
+  ColorPicker,
   Calendar,
   DatePicker,
   DateRangePicker,
@@ -78,7 +79,7 @@ const questions = [
 ];
 
 describe("shared component API", () => {
-  it("forwards className, style, id, data attributes and refs on all 43 documented targets", () => {
+  it("forwards className, style, id, data attributes and refs on all 44 documented targets", () => {
     const nodes = new Map<string, HTMLElement>();
     function attributes(id: string) {
       return {
@@ -157,6 +158,7 @@ describe("shared component API", () => {
         <Skeleton {...attributes("skeleton")} />
         <Slider {...attributes("slider")} label="Slider" />
         <RangeSlider {...attributes("range-slider")} label="Range" />
+        <ColorPicker {...attributes("color-picker")} label="Accent" />
         <Calendar {...attributes("calendar")} />
         <DatePicker {...attributes("date-picker")} label="Date" />
         <DateRangePicker {...attributes("date-range-picker")} label="Dates" />
@@ -182,7 +184,7 @@ describe("shared component API", () => {
         </Tooltip>
       </>,
     );
-    expect(nodes.size).toBe(43);
+    expect(nodes.size).toBe(44);
     for (const [id, node] of nodes) {
       expect(node).toBe(screen.getByTestId(id));
       expect(node.id).toBe(id);

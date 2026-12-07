@@ -31,6 +31,9 @@ export function makeUsage(
 ) {
   let code = item.code;
   let setup = "";
+  if (item.id === "color-picker" && code.includes("value={color}")) {
+    setup = '  const [color, setColor] = useState("#527DAD");\n';
+  }
   if (
     ["dialog", "drawer", "alert-dialog", "popover", "toast"].includes(
       item.id,

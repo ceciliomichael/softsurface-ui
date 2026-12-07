@@ -3,6 +3,20 @@ import { parseDiagram } from "../src/components/diagram/parser/parseDiagram";
 import { validateData } from "../src/components/diagram/parser/validation";
 
 describe("native diagram grammar", () => {
+  it("validates extended chart input rather than accepting malformed data", () => {
+    for (const source of [
+      'areaChart\n{"data":{"labels":["A"],"series":[{"name":"S","values":[1,2]}]}}',
+      'donutChart\n{"data":[{"label":"A","value":0}]}',
+      'gaugeChart\n{"data":{"value":101}}',
+      'bubbleChart\n{"data":{"series":[{"name":"S","points":[{"x":1,"y":2,"size":-1}]}]}}',
+      'heatmapChart\n{"data":{"rows":["A"],"columns":["B"],"values":[[1,2]]}}',
+      'treemapChart\n{"data":[{"label":"A","value":2,"children":[{"label":"B","value":1}]}]}',
+      'histogramChart\n{"data":{"values":[1,2],"bins":0}}',
+      'funnelChart\n{"data":[{"label":"A","value":-1}]}',
+      'waterfallChart\n{"data":[{"label":"A","value":1,"color":"url(x)"}]}',
+    ])
+      expect(() => parseDiagram(source)).toThrow();
+  });
   it("parses UML activity branches, merges, parallel flows, partitions and terminal paths", () => {
     const data = parseDiagram(`activityDiagram
 |Customer|

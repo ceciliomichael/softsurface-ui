@@ -5,7 +5,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { loadRegistry, resolveFiles, resolveDependencies } from "../lib/registry.mjs";
+import {
+  loadRegistry,
+  resolveFiles,
+  resolveDependencies,
+} from "../lib/registry.mjs";
 
 const cli = fileURLToPath(
   new URL("../bin/softsurface-ui.mjs", import.meta.url),
@@ -13,6 +17,37 @@ const cli = fileURLToPath(
 const generator = fileURLToPath(
   new URL("../scripts/build-registry.mjs", import.meta.url),
 );
+test("new chart types and ColorPicker resolve independently with no extra packages", async () => {
+  const registry = await loadRegistry();
+  for (const [name, file] of [
+    ["area", "Area"],
+    ["donut", "Donut"],
+    ["scatter", "Scatter"],
+    ["radar", "Radar"],
+    ["histogram", "Histogram"],
+    ["heatmap", "Heatmap"],
+    ["box-plot", "BoxPlot"],
+    ["funnel", "Funnel"],
+    ["waterfall", "Waterfall"],
+    ["treemap", "Treemap"],
+    ["bubble", "Bubble"],
+    ["gauge", "Gauge"],
+  ]) {
+    const files = resolveFiles(registry, [name + "-chart"]);
+    assert.ok(files.includes("components/charts/" + file + "Chart.tsx"));
+    assert.ok(
+      files.includes("components/charts/internal/ExtendedChartCanvas.tsx"),
+    );
+    assert.deepEqual(resolveDependencies(registry, files), {});
+  }
+  const files = resolveFiles(registry, ["color-picker"]);
+  assert.ok(
+    files.includes("components/color-picker/internal/ColorPickerPanel.tsx"),
+  );
+  assert.ok(files.includes("components/color-picker/ColorPicker.module.css"));
+  assert.ok(files.every((file) => !file.startsWith("components/diagram/")));
+  assert.deepEqual(resolveDependencies(registry, files), {});
+});
 execFileSync(process.execPath, [generator], { stdio: "pipe" });
 
 test("registry resolves all component sources and their new shared utilities", async () => {
@@ -76,8 +111,15 @@ test("registry resolves all component sources and their new shared utilities", a
       name,
     );
   }
-  assert.ok(resolveFiles(registry, ["textarea"]).includes("components/input/internal/NumberedTextarea.tsx"));
-  assert.deepEqual(resolveDependencies(registry, resolveFiles(registry, ["textarea"])), {});
+  assert.ok(
+    resolveFiles(registry, ["textarea"]).includes(
+      "components/input/internal/NumberedTextarea.tsx",
+    ),
+  );
+  assert.deepEqual(
+    resolveDependencies(registry, resolveFiles(registry, ["textarea"])),
+    {},
+  );
   assert.ok(
     resolveFiles(registry, ["date-range-picker"]).includes(
       "components/calendar/Calendar.tsx",
@@ -93,13 +135,37 @@ test("registry resolves all component sources and their new shared utilities", a
 test("Markdown resolves lazy imports, nested source components and external dependencies without changing consumer manifests", async () => {
   const registry = await loadRegistry();
   const markdown = resolveFiles(registry, ["markdown"]);
-  for (const file of ["components/markdown/code/highlight.ts", "components/markdown/parser/renderers.tsx", "components/markdown/extensions/index.ts", "components/table/Table.tsx", "components/tabs/Tabs.tsx"]) assert.ok(markdown.includes(file), file);
+  for (const file of [
+    "components/markdown/code/highlight.ts",
+    "components/markdown/parser/renderers.tsx",
+    "components/markdown/extensions/index.ts",
+    "components/table/Table.tsx",
+    "components/tabs/Tabs.tsx",
+  ])
+    assert.ok(markdown.includes(file), file);
   const deps = resolveDependencies(registry, markdown);
-  for (const name of ["react-markdown", "remark-gfm", "remark-directive", "remark-math", "katex", "shiki", "@shikijs/langs", "@shikijs/themes", "@types/hast"]) assert.ok(deps[name], name);
+  for (const name of [
+    "react-markdown",
+    "remark-gfm",
+    "remark-directive",
+    "remark-math",
+    "katex",
+    "shiki",
+    "@shikijs/langs",
+    "@shikijs/themes",
+    "@types/hast",
+  ])
+    assert.ok(deps[name], name);
   assert.equal(deps.mermaid, undefined);
   assert.equal(deps.dompurify, undefined);
-  assert.deepEqual(resolveDependencies(registry, resolveFiles(registry, ["button"])), {});
-  const code = resolveDependencies(registry, resolveFiles(registry, ["code-block"]));
+  assert.deepEqual(
+    resolveDependencies(registry, resolveFiles(registry, ["button"])),
+    {},
+  );
+  const code = resolveDependencies(
+    registry,
+    resolveFiles(registry, ["code-block"]),
+  );
   assert.ok(code.shiki);
   assert.equal(code.mermaid, undefined);
   assert.equal(code["react-markdown"], undefined);
@@ -108,29 +174,60 @@ test("Markdown resolves lazy imports, nested source components and external depe
     const manifest = JSON.stringify({ name: "consumer", private: true });
     await writeFile(path.join(root, "package.json"), manifest);
     execFileSync(process.execPath, [cli, "init"], { cwd: root, stdio: "pipe" });
-    const output = execFileSync(process.execPath, [cli, "add", "markdown"], { cwd: root, encoding: "utf8" });
+    const output = execFileSync(process.execPath, [cli, "add", "markdown"], {
+      cwd: root,
+      encoding: "utf8",
+    });
     assert.match(output, /npm install .*react-markdown/);
-    assert.equal(await readFile(path.join(root, "package.json"), "utf8"), manifest);
-    for (const file of markdown) assert.equal(await readFile(path.join(root, "src/components/ui", file), "utf8"), registry.files[file]);
-  } finally { await rm(root, { recursive: true, force: true }); }
+    assert.equal(
+      await readFile(path.join(root, "package.json"), "utf8"),
+      manifest,
+    );
+    for (const file of markdown)
+      assert.equal(
+        await readFile(path.join(root, "src/components/ui", file), "utf8"),
+        registry.files[file],
+      );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("native diagram source is installable without diagram engines or Markdown dependencies", async () => {
   const registry = await loadRegistry();
   const files = resolveFiles(registry, ["diagram"]);
   assert.deepEqual(resolveDependencies(registry, files), {});
-  for (const file of ["components/diagram/Diagram.tsx","components/diagram/parser/parseDiagram.ts","components/diagram/layout/graphLayout.ts","components/diagram/nodes/UMLNodes.tsx","components/diagram/utilities/exportSvg.ts"]) assert.ok(files.includes(file),file);
-  assert.ok(files.every(file=>!file.startsWith("components/markdown/")));
-  const root = await mkdtemp(path.join(tmpdir(),"softsurface-diagram-"));
+  for (const file of [
+    "components/diagram/Diagram.tsx",
+    "components/diagram/parser/parseDiagram.ts",
+    "components/diagram/layout/graphLayout.ts",
+    "components/diagram/nodes/UMLNodes.tsx",
+    "components/diagram/utilities/exportSvg.ts",
+  ])
+    assert.ok(files.includes(file), file);
+  assert.ok(files.every((file) => !file.startsWith("components/markdown/")));
+  const root = await mkdtemp(path.join(tmpdir(), "softsurface-diagram-"));
   try {
-    const manifest=JSON.stringify({name:"consumer",private:true});
-    await writeFile(path.join(root,"package.json"),manifest);
-    execFileSync(process.execPath,[cli,"init"],{cwd:root,stdio:"pipe"});
-    const output=execFileSync(process.execPath,[cli,"add","diagram"],{cwd:root,encoding:"utf8"});
-    assert.doesNotMatch(output,/npm install/);
-    assert.equal(await readFile(path.join(root,"package.json"),"utf8"),manifest);
-    for(const file of files) assert.equal(await readFile(path.join(root,"src/components/ui",file),"utf8"),registry.files[file]);
-  } finally { await rm(root,{recursive:true,force:true}); }
+    const manifest = JSON.stringify({ name: "consumer", private: true });
+    await writeFile(path.join(root, "package.json"), manifest);
+    execFileSync(process.execPath, [cli, "init"], { cwd: root, stdio: "pipe" });
+    const output = execFileSync(process.execPath, [cli, "add", "diagram"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    assert.doesNotMatch(output, /npm install/);
+    assert.equal(
+      await readFile(path.join(root, "package.json"), "utf8"),
+      manifest,
+    );
+    for (const file of files)
+      assert.equal(
+        await readFile(path.join(root, "src/components/ui", file), "utf8"),
+        registry.files[file],
+      );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("CLI copies new transitive dependencies, and protects customized files", async () => {

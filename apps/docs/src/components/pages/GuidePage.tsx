@@ -395,7 +395,7 @@ export function GuidePage({ page }: { page: string }) {
       <div className="eyebrow">Charts / Syntax</div>
       <h1>Chart syntax</h1>
       <p className="lead">
-        Native XY, pie and Gantt charts with customizable colors, shared viewer
+        Fifteen native chart types with customizable colors, shared viewer
         controls and no external chart engine.
       </p>
       <a
@@ -436,6 +436,45 @@ export function GuidePage({ page }: { page: string }) {
       <p>
         <a href="#xy-chart">XY Chart</a> · <a href="#pie-chart">Pie Chart</a> ·{" "}
         <a href="#gantt-chart">Gantt Chart</a>
+      </p>
+      <h2 id="extended-charts">Additional charts</h2>
+      <p>
+        Use a chart header followed by a JSON object with a data field, optional
+        title and palette. All charts also accept typed React data. Edit colors
+        with the built-in ColorPicker in the playground.
+      </p>
+      <Code
+        language="text"
+        code={
+          'areaChart\n{"title":"Revenue","data":{"labels":["Jan","Feb","Mar"],"series":[{"name":"Sales","values":[30,52,45],"color":"#527DAD"}]}}'
+        }
+      />
+      <p>
+        {[
+          "area",
+          "donut",
+          "scatter",
+          "radar",
+          "histogram",
+          "heatmap",
+          "box-plot",
+          "funnel",
+          "waterfall",
+          "treemap",
+          "bubble",
+          "gauge",
+        ].map((name, index) => (
+          <span key={name}>
+            {index > 0 ? " · " : ""}
+            <a href={"#" + name + "-chart"}>{name + " chart"}</a>
+          </span>
+        ))}
+      </p>
+      <p>
+        <a href="#color-picker">ColorPicker component</a> ·{" "}
+        <a href="https://github.com/ceciliomichael/softsurface-ui/blob/main/docs/CHARTS.md">
+          Full chart syntax and data shapes
+        </a>
       </p>
     </>
   ) : null;

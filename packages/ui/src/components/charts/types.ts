@@ -1,5 +1,15 @@
 import type { ElementProps } from "../../utilities/types";
 import type {
+  ExtendedChartDataMap,
+  ExtendedChartKind,
+} from "./internal/chartModels";
+export type {
+  ChartItem,
+  ChartSeries,
+  PointSeries,
+  TreeItem,
+} from "./internal/chartModels";
+import type {
   DiagramTask,
   DiagramChartData,
   DiagramData,
@@ -12,6 +22,8 @@ export type ChartViewerProps = Omit<ElementProps<"div">, "children"> & {
 export type ChartInput<T> =
   | { source: string; data?: never }
   | { data: T; source?: never };
+export type ExtendedChartProps<K extends ExtendedChartKind> = ChartViewerProps &
+  ChartInput<ExtendedChartDataMap[K]> & { palette?: readonly string[] };
 export interface XYChartData extends Omit<DiagramChartData, "series"> {
   series: readonly {
     name: string;

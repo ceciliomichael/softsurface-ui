@@ -11,16 +11,39 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   await waitFor("!!document.querySelector('svg[data-diagram-kind=xy]')");
   await click('button[aria-label="Chart colors"]');
   await waitFor(
-    "!!document.querySelector('input[aria-label=\"Requests color\"]')",
+    "!!document.querySelector('button[aria-label^=\"Requests color:\"]')",
+  );
+  assert.ok(
+    await evaluate(`(()=>{
+    const buttons=[...document.querySelectorAll('button[aria-label$=" color: #527DAD"],button[aria-label^="Requests color:"]')];
+    return buttons.length>0&&buttons.every(button=>{
+      let parent=button.parentElement;
+      while(parent&&getComputedStyle(parent).overflow!=='auto') parent=parent.parentElement;
+      if(!parent)return false;
+      const a=button.getBoundingClientRect(),b=parent.getBoundingClientRect();
+      return a.top-b.top>=3&&b.right-a.right>=3&&b.bottom-a.bottom>=3&&a.left-b.left>=3;
+    });
+  })()`),
+    "Color picker button shadows must not touch the scroll clipping boundary",
+  );
+  await click('button[aria-label^="Requests color:"]');
+  await waitFor(
+    "!!document.querySelector('input[aria-label=\"HEX color value\"]')",
   );
   await evaluate(
-    `(()=>{const input=document.querySelector('input[aria-label="Requests color"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'#b45309');input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));})()`,
+    `(()=>{const input=document.querySelector('input[aria-label="HEX color value"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'#b45309');input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));})()`,
+  );
+  await evaluate(
+    `document.querySelector('input[aria-label="HEX color value"]').dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}))`,
   );
   await waitFor(
     "document.querySelector('textarea[aria-label=\"Chart source\"]').value.includes('color:#b45309')",
   );
   await waitFor(
     "getComputedStyle(document.querySelector('[data-chart-legend=Requests] rect')).fill==='rgb(180, 83, 9)'",
+  );
+  await evaluate(
+    `document.querySelector('input[aria-label="HEX color value"]').dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))`,
   );
   await click('button[aria-label="Chart colors"]');
   await send("Browser.grantPermissions", {
@@ -68,6 +91,41 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     if (kind === "gantt")
       assert.ok(colors.includes("rgb(155, 121, 182)"), id + " milestone");
   }
+  for (const [id, kind] of [
+    ["area", "area"],
+    ["donut", "donut"],
+    ["scatter", "scatter"],
+    ["radar", "radar"],
+    ["histogram", "histogram"],
+    ["heatmap", "heatmap"],
+    ["box-plot", "boxplot"],
+    ["funnel", "funnel"],
+    ["waterfall", "waterfall"],
+    ["treemap", "treemap"],
+    ["bubble", "bubble"],
+    ["gauge", "gauge"],
+  ]) {
+    await evaluate("location.hash=" + JSON.stringify(id + "-chart"));
+    const selector =
+      ".customization-preview svg[data-diagram-kind=" + kind + "]";
+    await waitFor("!!document.querySelector(" + JSON.stringify(selector) + ")");
+    for (const theme of ["light", "dark"]) {
+      await evaluate(
+        "document.documentElement.dataset.theme=" + JSON.stringify(theme),
+      );
+      const info = await evaluate(
+        `(()=>{const svg=document.querySelector(${JSON.stringify(selector)});const b=svg.viewBox.baseVal;return {width:b.width,height:b.height,marks:svg.querySelectorAll('rect,path,circle,polygon,polyline').length,valid:!/(NaN|Infinity)/.test(svg.outerHTML),colors:[...svg.querySelectorAll('rect,path,circle,polygon,polyline')].flatMap(el=>[getComputedStyle(el).fill,getComputedStyle(el).stroke])};})()`,
+      );
+      assert.ok(
+        info.width > 0 && info.height > 0 && info.marks > 0 && info.valid,
+        kind + " " + theme,
+      );
+      assert.ok(
+        info.colors.includes("rgb(82, 125, 173)"),
+        kind + " " + theme + " palette",
+      );
+    }
+  }
 });
 const playground = fileURLToPath(
   new URL("../../../apps/playground/", import.meta.url),
@@ -79,6 +137,18 @@ for (const [name, file] of [
   ["xy-chart", "XYChart"],
   ["pie-chart", "PieChart"],
   ["gantt-chart", "GanttChart"],
+  ["area-chart", "AreaChart"],
+  ["donut-chart", "DonutChart"],
+  ["scatter-chart", "ScatterChart"],
+  ["radar-chart", "RadarChart"],
+  ["histogram-chart", "HistogramChart"],
+  ["heatmap-chart", "HeatmapChart"],
+  ["box-plot-chart", "BoxPlotChart"],
+  ["funnel-chart", "FunnelChart"],
+  ["waterfall-chart", "WaterfallChart"],
+  ["treemap-chart", "TreemapChart"],
+  ["bubble-chart", "BubbleChart"],
+  ["gauge-chart", "GaugeChart"],
 ]) {
   const root = await mkdtemp(path.join(playground, ".ss-chart-"));
   try {
@@ -109,5 +179,5 @@ for (const [name, file] of [
   }
 }
 console.log(
-  "Chart playground color editing, colored PNG export, three chart customization previews and independent CLI installs verified.",
+  "Chart playground color editing, colored PNG export, 15 chart customization previews and independent CLI installs verified.",
 );

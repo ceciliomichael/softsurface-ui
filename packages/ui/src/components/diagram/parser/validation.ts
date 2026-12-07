@@ -1,5 +1,9 @@
 import type { DiagramData, DiagramStyle, Direction } from "../types";
 import { safeChartColor } from "../../charts/internal/chartColors";
+import {
+  isExtendedKind,
+  validateExtendedChart,
+} from "../../charts/internal/chartModels";
 
 export function syntaxError(line: number, message: string): never {
   throw new Error("Line " + line + ": " + message);
@@ -85,6 +89,7 @@ export function validateData(data: DiagramData): DiagramData {
     throw new Error("Activity diagrams use top-to-bottom flow.");
   if (
     data.kind &&
+    !isExtendedKind(data.kind) &&
     ![
       "flowchart",
       "class",
@@ -101,6 +106,12 @@ export function validateData(data: DiagramData): DiagramData {
     ].includes(data.kind)
   )
     throw new Error("Unsupported diagram type.");
+  if (isExtendedKind(data.kind)) {
+    if (data.extendedChart?.kind !== data.kind)
+      throw new Error("Chart requires matching data.");
+    validateExtendedChart(data.extendedChart);
+  } else if (data.extendedChart)
+    throw new Error("Unexpected extended chart data.");
   if (
     data.nodes.length > 100 ||
     data.edges.length > 200 ||

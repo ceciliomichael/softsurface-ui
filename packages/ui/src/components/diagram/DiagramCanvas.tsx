@@ -43,6 +43,10 @@ import {
 } from "./utilities/umlNotation";
 import s from "./Diagram.module.css";
 import {
+  ExtendedChartCanvas,
+  extendedChartDimensions,
+} from "../charts/internal/ExtendedChartCanvas";
+import {
   chartColor,
   taskColor,
   contrastText,
@@ -480,6 +484,8 @@ export function diagramDimensions(
   layout: DiagramLayout | undefined,
   metrics: DiagramTextMetrics,
 ) {
+  if (data.extendedChart)
+    return extendedChartDimensions(data.extendedChart, metrics);
   if (data.kind === "gantt") return layoutTimeline(data.tasks ?? [], metrics);
   if (data.kind === "pie")
     return {
@@ -562,7 +568,9 @@ export function DiagramCanvas({
     >
       <title>{title}</title>
       <DiagramMarkers prefix={markerPrefix} markerStrokeWidth={strokeWidth} />
-      {data.kind === "gantt" ? (
+      {data.extendedChart ? (
+        <ExtendedChartCanvas model={data.extendedChart} metrics={metrics} />
+      ) : data.kind === "gantt" ? (
         <TimelineCanvas
           data={data}
           metrics={metrics}

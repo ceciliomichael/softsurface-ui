@@ -11,6 +11,8 @@ import { parseEntityRelationship } from "./entityRelationship";
 import { parseMindmap } from "./mindmap";
 import { parseGantt } from "./gantt";
 import { parseChart } from "./charts";
+import { isExtendedKind } from "../../charts/internal/chartModels";
+import { parseExtendedChart } from "./charts";
 
 export function parseDiagram(source: string): DiagramData {
   const lines = sourceLines(source);
@@ -33,11 +35,20 @@ export function parseDiagram(source: string): DiagramData {
   else if (/^pie(?: showData)?$/.test(header)) data = parseChart(lines, "pie");
   else if (header === "xychart-beta" || header === "xychart")
     data = parseChart(lines, "xy");
+  else if (header.endsWith("Chart") && isExtendedKind(header.slice(0, -5)))
+    data = parseExtendedChart(
+      lines,
+      header.slice(
+        0,
+        -5,
+      ) as import("../../charts/internal/chartModels").ExtendedChartKind,
+    );
   else throw new Error("Unsupported diagram type: " + header);
   if (
     !data.nodes.length &&
     !data.tasks?.length &&
     !data.chart &&
+    !data.extendedChart &&
     !(data.kind === "deployment" && data.groups?.length)
   )
     throw new Error("Diagram is empty.");

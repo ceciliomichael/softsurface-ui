@@ -17,6 +17,7 @@ import {
   Switch,
   FormField,
   Questionnaire,
+  ColorPicker,
 } from "../../../../../packages/ui/src";
 import {
   fieldVariant,
@@ -38,6 +39,26 @@ const choiceVariant = ["variant", "default | card", "default"];
 const navigation = ["navigation", "buttons | dropdown", "buttons"];
 const calendarMonths = ["numberOfMonths", "number (1-3)", "1"];
 export const fieldCustomizations: CustomizationExamples = {
+  "color-picker": {
+    Preview: () => (
+      <ColorPicker
+        presentation="inline"
+        defaultValue="#527DADCC"
+        showAlpha
+        format="rgb"
+        presets={["#527DAD", "#4F947B", "#B48746"]}
+      />
+    ),
+    code: '<ColorPicker presentation="inline" defaultValue="#527DADCC" showAlpha format="rgb" presets={["#527DAD","#4F947B","#B48746"]} />',
+    api: [
+      fieldVariant,
+      ["presentation", "popover | inline", "popover"],
+      ["format", "hex | rgb | hsl", "hex"],
+      ["showAlpha", "boolean", "false"],
+      ["presets", "readonly string[]", "theme-independent defaults"],
+    ],
+    note: "Output values are normalized hexadecimal strings; display format does not change the value contract.",
+  },
   input: {
     api: [fieldVariant],
     code: variantsCode(
