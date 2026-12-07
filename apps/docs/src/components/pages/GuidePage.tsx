@@ -266,6 +266,17 @@ export function GuidePage({ page }: { page: string }) {
           "# Project notes\n\n**Ready** and *in review*.\n\n- [x] Setup\n- [ ] Review\n\n> [!TIP]\n> Edit the source to see the result."
         }
       />
+      <h2 id="source-whitespace">Source-preserving rendering</h2>
+      <p>
+        For live editors, enable preserveWhitespace. Ordinary source line breaks
+        remain visible, each authored blank line adds one line-height, and
+        explicit quote markers determine nesting. Code, math and diagram syntax
+        retain their original content. Standard Markdown remains the default.
+      </p>
+      <Code
+        language="tsx"
+        code={"<Markdown content={source} preserveWhitespace />"}
+      />
       <h2 id="code-and-math">Code and math</h2>
       <p>
         Use fenced code with a language, optional filename, lineNumbers and

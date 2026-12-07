@@ -12,6 +12,7 @@ function MarkdownVariants() {
   const [size, setSize] = useState<"sm" | "md" | "lg">("md");
   const [variant, setVariant] = useState<"default" | "compact">("default");
   const [numbers, setNumbers] = useState(false);
+  const [preserveWhitespace, setPreserveWhitespace] = useState(false);
   return (
     <div className="example-stack" style={{ width: "100%", minWidth: 0 }}>
       <div
@@ -42,13 +43,19 @@ function MarkdownVariants() {
           checked={numbers}
           onCheckedChange={setNumbers}
         />
+        <Checkbox
+          label="Preserve whitespace"
+          checked={preserveWhitespace}
+          onCheckedChange={setPreserveWhitespace}
+        />
       </div>
       <Markdown
         content={
-          "## Reading density\n\nCompare the shared type scale.\n\n- First item\n- Second item\n\n```js\nconst ready = true;\nconsole.log(ready);\n```"
+          "## Reading density\n\nCompare the shared type scale.\nA new source line.\n\n\n> Hello\n>> Nested hello\n> Hi\n\n- First item\n- Second item\n\n```js\nconst ready = true;\nconsole.log(ready);\n```"
         }
         size={size}
         variant={variant}
+        preserveWhitespace={preserveWhitespace}
         codeOptions={{ lineNumbers: numbers }}
       />
     </div>
@@ -57,12 +64,13 @@ function MarkdownVariants() {
 export const markdownCustomizations: CustomizationExamples = {
   markdown: {
     Preview: MarkdownVariants,
-    code: '<Markdown content={"# Heading\\n\\nText"} size="lg" variant="compact" codeOptions={{ lineNumbers: true }} tableOptions={{ density: "compact", variant: "striped" }} />',
+    code: '<Markdown content={"# Heading\\n\\nText\\nNext line\\n\\n\\n> Hello\\n>> Nested hello\\n> Hi"} preserveWhitespace size="lg" variant="compact" codeOptions={{ lineNumbers: true }} tableOptions={{ density: "compact", variant: "striped" }} />',
     api: [
       ["size", "sm | md | lg", "md"],
       ["variant", "default | compact", "default"],
+      ["preserveWhitespace", "boolean", "false"],
     ],
-    note: "Reading density changes prose spacing only. Reused controls keep the standard SoftSurfaceUI geometry.",
+    note: "Enable Preserve whitespace to keep source line breaks, exact blank-line spacing and explicit quote nesting. Standard rendering is the default. Reading density sets the line height, while reused controls keep their normal geometry.",
   },
   "code-block": {
     Preview: () => (

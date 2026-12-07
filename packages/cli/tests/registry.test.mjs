@@ -156,6 +156,9 @@ test("Markdown resolves lazy imports, nested source components and external depe
   for (const file of [
     "components/markdown/code/highlight.ts",
     "components/markdown/parser/renderers.tsx",
+    "components/markdown/parser/whitespace/sourceLines.ts",
+    "components/markdown/parser/whitespace/normalizeBlockquotes.ts",
+    "components/markdown/parser/whitespace/preserveWhitespace.ts",
     "components/markdown/extensions/index.ts",
     "components/table/Table.tsx",
     "components/tabs/Tabs.tsx",

@@ -30,6 +30,7 @@ For a standalone code surface, install `code-block` and import `CodeBlock` from 
 | content | Required source string |
 | size | md; sm / md / lg reading scale |
 | variant | default; compact reduces spacing |
+| preserveWhitespace | false; opt in to source-preserving live editor rendering |
 | components | Trusted React Markdown element overrides |
 | extensions | All enabled; directives, math, diagrams, callouts, definitions can each be set false |
 | codeOptions | CodeBlock display options; fence metadata overrides selected options |
@@ -41,6 +42,22 @@ For a standalone code surface, install `code-block` and import `CodeBlock` from 
 | className, style, ref, id, ARIA/data | Forwarded to the document div |
 
 Heading and footnote IDs use distinct namespaces. Duplicate heading slugs receive numeric suffixes. A caller-supplied idPrefix must be unique within a page. Standard local fragment links to heading slugs are rewritten to the matching document heading. Tables preserve explicit GFM alignment; tableOptions.cellAlign supplies the fallback. Body fonts come from --ss-font; monospace code uses --ss-font-code.
+
+## Source-preserving editor mode
+
+Enable the optional mode for a live Markdown editor:
+
+```tsx
+<Markdown content={source} preserveWhitespace />
+```
+
+Ordinary prose line endings become visible line breaks, including within formatted text. Explicit hard breaks remain single breaks. Each authored blank line adds one local line-height of vertical space, including leading, trailing and whitespace-only lines. A final newline creates an empty editor line; an entirely empty source renders no content. Standard document margins are replaced by source-controlled spacing, including inside lists, quotes and directive content. Component padding and generated control layouts remain intact.
+
+Quote markers determine nesting on every prose line. In `> Hello\n>> Nested hello\n> Hi`, Hello and Hi belong to the outer blockquote. Unmarked lazy continuation leaves the quote. The original source is never mutated, and interactive task callbacks retain the original line numbers.
+
+Code, inline code, math, diagrams, charts, file trees and table syntax retain their normal parsing and rendering. Their internal source lines are not counted again as external blank space. Directives retain their structured layout: tab definitions, card grids, timeline entries, property rows and generated labels are not independent prose paragraphs; blank lines within their visible content and around the entire directive are preserved. References and footnotes retain their semantic placement. Horizontal indentation still follows Markdown syntax rather than displaying literal markup. Raw HTML and unsafe URLs remain blocked.
+
+The standard CommonMark/GFM mode is unchanged when the option is omitted or false. Use the Preserve whitespace toggle in the Markdown playground to compare the modes.
 
 ## Standard Markdown
 

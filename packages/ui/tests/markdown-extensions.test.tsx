@@ -46,7 +46,10 @@ it("preserves the exact file tree source while drawing connected branch characte
       .join(""),
   ).toBe("├──│└──└──");
 });
-it("renders nested directive groups, registered previews and property tables", async () => {
+it.each([
+  false,
+  true,
+])("renders nested directive groups, registered previews and property tables with preserveWhitespace=%s", async (preserveWhitespace) => {
   const source = [
     "# Setup",
     "",
@@ -86,6 +89,7 @@ it("renders nested directive groups, registered previews and property tables", a
   const { container } = render(
     <Markdown
       content={source}
+      preserveWhitespace={preserveWhitespace}
       previews={{ button: <Button>Trusted button</Button> }}
     />,
   );
@@ -112,7 +116,10 @@ it("renders nested directive groups, registered previews and property tables", a
   ).toBeTruthy();
   expect(screen.getByRole("button", { name: "Trusted button" })).toBeTruthy();
 });
-it("handles file trees, figures, attachments and definitions", () => {
+it.each([
+  false,
+  true,
+])("handles file trees, figures, attachments and definitions with preserveWhitespace=%s", (preserveWhitespace) => {
   const source = [
     "\x60\x60\x60filetree",
     "src/",
@@ -130,7 +137,9 @@ it("handles file trees, figures, attachments and definitions", () => {
     "::description[An elevated container.]",
     ":::",
   ].join("\n");
-  const { container } = render(<Markdown content={source} />);
+  const { container } = render(
+    <Markdown content={source} preserveWhitespace={preserveWhitespace} />,
+  );
   expect(screen.getByLabelText("File tree").textContent).toContain("App.tsx");
   expect(screen.getByRole("img", { name: "Alt" })).toBeTruthy();
   expect(container.querySelector("figcaption")?.textContent).toBe("Example");

@@ -2,7 +2,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { Markdown } from "../src";
 afterEach(cleanup);
-it("blocks raw HTML, unsafe URL schemes, arbitrary directives and prototype preview keys", () => {
+it.each([
+  false,
+  true,
+])("blocks raw HTML, unsafe URLs, arbitrary directives and prototype preview keys with preserveWhitespace=%s", (preserveWhitespace) => {
   const source = [
     "<script>alert(1)</script>",
     "",
@@ -20,7 +23,13 @@ it("blocks raw HTML, unsafe URL schemes, arbitrary directives and prototype prev
     "",
     ':badge[Safe]{tone="danger" onclick="alert(1)" style="color:red"}',
   ].join("\n");
-  const { container } = render(<Markdown content={source} previews={{}} />);
+  const { container } = render(
+    <Markdown
+      content={source}
+      preserveWhitespace={preserveWhitespace}
+      previews={{}}
+    />,
+  );
   expect(container.querySelector("script,img,[onclick],[onerror]")).toBeNull();
   expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
   expect(

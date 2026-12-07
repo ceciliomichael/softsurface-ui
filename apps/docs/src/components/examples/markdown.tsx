@@ -132,6 +132,7 @@ export const markdownExamples: ComponentExample[] = [
       ["content", "string", "required"],
       ["size", "sm | md | lg", "md"],
       ["variant", "default | compact", "default"],
+      ["preserveWhitespace", "boolean", "false"],
       ["components", "React Markdown component overrides", "optional"],
       ["extensions", "Partial extension flags", "enabled"],
       ["codeOptions", "CodeBlock options", "optional"],

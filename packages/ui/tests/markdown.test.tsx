@@ -10,13 +10,17 @@ import { afterEach, expect, it, vi } from "vitest";
 import { Markdown, CodeBlock } from "../src";
 afterEach(cleanup);
 
-it("renders CommonMark, GFM and task lists using semantic components", async () => {
+it.each([
+  false,
+  true,
+])("renders CommonMark, GFM and task lists with preserveWhitespace=%s", async (preserveWhitespace) => {
   const changed = vi.fn();
   const source =
     "# Project\n\nA **bold** and *quiet* ~~old~~ [link](https://example.com).\n\n- Item\n  - Nested\n\n- [x] Ready\n- [ ] Pending\n\n| Name | Status |\n| :--- | ---: |\n| **Atlas** | Ready |\n\n> [!WARNING]\n> Review first.\n\n---";
   const { container, rerender } = render(
     <Markdown
       content={source}
+      preserveWhitespace={preserveWhitespace}
       taskListMode="interactive"
       onTaskChange={changed}
     />,
@@ -49,7 +53,9 @@ it("renders CommonMark, GFM and task lists using semantic components", async () 
   expect(within(table).getByText("Atlas").tagName).toBe("STRONG");
   expect(screen.getByRole("note").textContent).toContain("Warning");
   expect(screen.getByRole("separator")).toBeTruthy();
-  rerender(<Markdown content={source} />);
+  rerender(
+    <Markdown content={source} preserveWhitespace={preserveWhitespace} />,
+  );
   expect(
     (screen.getByRole("checkbox", { name: "Pending" }) as HTMLInputElement)
       .disabled,

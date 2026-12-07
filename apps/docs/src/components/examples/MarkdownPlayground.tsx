@@ -77,6 +77,25 @@ export const markdownPresets = {
     "  D --> A",
     "```",
   ].join("\n"),
+  whitespace: [
+    "First line",
+    "Second line, without a hard-break marker",
+    "",
+    "",
+    "> Hello",
+    ">> Nested hello",
+    "> Hi",
+    "",
+    "```diagram",
+    "flowchart TD",
+    "A[Start] --> B[Finish]",
+    "```",
+    "",
+    "",
+    "",
+    "Text after three empty lines.",
+    "",
+  ].join("\n"),
   class: "```diagram\n" + diagramPresets.class + "\n```",
   complex: "```diagram\n" + diagramPresets.complex + "\n```",
   state: "```diagram\n" + diagramPresets.state + "\n```",
@@ -93,6 +112,7 @@ export function useMarkdownWorkspace() {
   const [compact, setCompact] = useState(false);
   const [numbers, setNumbers] = useState(false);
   const [extensions, setExtensions] = useState(true);
+  const [preserveWhitespace, setPreserveWhitespace] = useState(false);
   return {
     kind: "markdown" as const,
     source: draft.source,
@@ -108,6 +128,7 @@ export function useMarkdownWorkspace() {
             { value: "overview", label: "Overview" },
             { value: "extensions", label: "Extensions" },
             { value: "math", label: "Math and diagrams" },
+            { value: "whitespace", label: "Source whitespace" },
             ...(
               [
                 "class",
@@ -138,11 +159,17 @@ export function useMarkdownWorkspace() {
           checked={extensions}
           onCheckedChange={setExtensions}
         />
+        <Checkbox
+          label="Preserve whitespace"
+          checked={preserveWhitespace}
+          onCheckedChange={setPreserveWhitespace}
+        />
       </>
     ),
     children: (
       <Markdown
         content={draft.source}
+        preserveWhitespace={preserveWhitespace}
         idPrefix="markdown-playground"
         variant={compact ? "compact" : "default"}
         codeOptions={{ lineNumbers: numbers }}
