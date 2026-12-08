@@ -229,8 +229,8 @@ export function OverviewPage() {
               <LuWorkflow size={24} />
               <h3>Diagram mode</h3>
               <p>
-                Explore diagrams, test syntax and copy PNG images in the same
-                workspace.
+                Explore diagrams, test syntax and copy or save PNG images in the
+                same workspace.
               </p>
               <span>
                 Start editing <LuArrowRight />

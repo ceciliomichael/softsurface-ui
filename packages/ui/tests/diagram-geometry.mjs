@@ -1,7 +1,8 @@
 // Native diagram browser regression and standalone CLI consumer build.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, createServer } from "vite";
@@ -43,6 +44,41 @@ const families = [
 ];
 
 await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
+  async function downloadImage(scope, filename) {
+    const directory = await mkdtemp(path.join(tmpdir(), "ss-diagram-png-"));
+    try {
+      await send("Browser.setDownloadBehavior", {
+        behavior: "allow",
+        downloadPath: directory,
+      });
+      const expected = await evaluate(`(()=>{
+        const box=document.querySelector(${JSON.stringify(scope + " svg[data-diagram-kind]")}).viewBox.baseVal;
+        const scale=Math.min(2,4096/Math.max(box.width,box.height));
+        return [Math.round(box.width*scale),Math.round(box.height*scale)];
+      })()`);
+      await click(scope + ' button[aria-label="Save image"]');
+      await waitFor(
+        `!!document.querySelector(${JSON.stringify(scope + ' button[aria-label="Save image again"]')})`,
+      );
+      let png;
+      for (let i = 0; i < 100; i++) {
+        try {
+          png = await readFile(path.join(directory, filename));
+          break;
+        } catch (error) {
+          if (error.code !== "ENOENT") throw error;
+          await pause(100);
+        }
+      }
+      assert.ok(png, "Expected downloaded file: " + filename);
+      assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], expected);
+      assert.ok(Math.max(...expected) <= 4096);
+      return png;
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }
   await send("Page.navigate", { url: docsUrl + "/#diagram-playground" });
   await waitFor(
     "!!document.querySelector('textarea[aria-label=\"Diagram source\"]')",
@@ -756,13 +792,14 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   );
   await pause(150);
   const priorInline = await inlineState();
+  const inlinePng = await downloadImage("main .preview", "Use case.png");
   await click('main .preview button[aria-label="Expand diagram"]');
   await waitFor(
     "!!document.querySelector('dialog[open] svg[data-diagram-kind]')",
   );
   const expandedState = () =>
     evaluate(
-      `(()=>{const d=document.querySelector('dialog[open]'),svg=d.querySelector('svg[data-diagram-kind]'),v=svg.closest('[aria-label="Diagram canvas; scroll to pan"]'),a=svg.getBoundingClientRect(),b=v.getBoundingClientRect(),r=d.getBoundingClientRect(),header=d.querySelector('header').getBoundingClientRect(),toolbar=v.previousElementSibling.getBoundingClientRect();return {full:Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2,canvasHeight:b.height,remaining:Math.abs(b.bottom-r.bottom)<2&&Math.abs(b.top-toolbar.bottom)<2&&toolbar.top>=header.bottom-1,scale:a.width/svg.viewBox.baseVal.width,x:a.left+a.width/2-b.left-v.clientWidth/2,y:a.top+a.height/2-b.top-v.clientHeight/2,fits:a.width<=v.clientWidth+1&&a.height<=v.clientHeight+1,toolbar:toolbar.toJSON(),scrollWidth:v.scrollWidth,scrollHeight:v.scrollHeight,clientWidth:v.clientWidth,clientHeight:v.clientHeight,outline:getComputedStyle(v).outlineStyle}})()`,
+      `(()=>{const d=document.querySelector('dialog[open]'),svg=d.querySelector('svg[data-diagram-kind]'),v=svg.closest('[aria-label="Diagram canvas; scroll to pan"]'),a=svg.getBoundingClientRect(),b=v.getBoundingClientRect(),r=d.getBoundingClientRect(),header=d.querySelector('header').getBoundingClientRect(),toolbar=v.previousElementSibling.getBoundingClientRect(),close=d.querySelector('button[aria-label="Close dialog"]').getBoundingClientRect(),buttons=[...v.previousElementSibling.querySelectorAll('button')],copy=buttons.findIndex(button=>button.getAttribute('aria-label')?.startsWith('Copy as image')||button.getAttribute('aria-label')==='Image copied'),save=buttons.findIndex(button=>button.getAttribute('aria-label')?.startsWith('Save image'));return {full:Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2,canvasHeight:b.height,remaining:Math.abs(b.bottom-r.bottom)<2&&Math.abs(b.top-toolbar.bottom)<2&&Math.abs(toolbar.top-r.top)<2&&header.width<=1&&header.height<=1,headerless:header.width<=1&&header.height<=1,accessibleName:document.getElementById(d.getAttribute('aria-labelledby'))?.textContent===svg.getAttribute('aria-label'),closeRight:Math.abs(toolbar.right-close.right-12)<2,exportAdjacent:save===copy+1&&copy>=0,scale:a.width/svg.viewBox.baseVal.width,x:a.left+a.width/2-b.left-v.clientWidth/2,y:a.top+a.height/2-b.top-v.clientHeight/2,fits:a.width<=v.clientWidth+1&&a.height<=v.clientHeight+1,toolbar:toolbar.toJSON(),scrollWidth:v.scrollWidth,scrollHeight:v.scrollHeight,clientWidth:v.clientWidth,clientHeight:v.clientHeight,outline:getComputedStyle(v).outlineStyle}})()`,
     );
   await waitFor(
     `(()=>{const d=document.querySelector('dialog[open]'),v=d.querySelector('[aria-label="Diagram canvas; scroll to pan"]');return v.clientHeight>innerHeight*.7&&v.scrollWidth===v.clientWidth&&v.scrollHeight===v.clientHeight})()`,
@@ -772,6 +809,10 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   assert.ok(
     full.full &&
       full.remaining &&
+      full.headerless &&
+      full.accessibleName &&
+      full.closeRight &&
+      full.exportAdjacent &&
       full.fits &&
       Math.abs(full.x) < 2 &&
       Math.abs(full.y) < 2,
@@ -916,7 +957,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"],
   });
   await evaluate(
-    `window.diagramExport="";const original=URL.createObjectURL;URL.createObjectURL=function(blob){blob.text().then(value=>window.diagramExport=value);return original.call(URL,blob)}`,
+    `window.diagramExport="";const original=URL.createObjectURL;URL.createObjectURL=function(blob){if(blob.type.startsWith("image/svg+xml"))blob.text().then(value=>window.diagramExport=value);return original.call(URL,blob)}`,
   );
   await click('dialog[open] button[aria-label="Copy as image"]');
   await waitFor(
@@ -958,6 +999,12 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     const symbols=[...svg.querySelectorAll('marker path, marker circle')].filter(element=>element.style.stroke!=='none');
     return symbols.length>=12&&symbols.every(element=>element.style.strokeWidth===line.style.strokeWidth&&element.style.stroke==='context-stroke');
   })()`),
+  );
+  const expandedPng = await downloadImage("dialog[open]", "Use case.png");
+  assert.deepEqual(
+    expandedPng,
+    inlinePng,
+    "Camera and view mode must not change PNG bytes",
   );
   await click('dialog[open] button[aria-label="Close dialog"]');
   await waitFor("!document.querySelector('dialog[open]')");
@@ -1002,6 +1049,10 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   assert.ok(
     mobile.full &&
       mobile.remaining &&
+      mobile.headerless &&
+      mobile.accessibleName &&
+      mobile.closeRight &&
+      mobile.exportAdjacent &&
       mobile.fits &&
       Math.abs(mobile.x) < 2 &&
       Math.abs(mobile.y) < 2,

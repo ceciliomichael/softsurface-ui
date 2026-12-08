@@ -31,7 +31,7 @@ export const playgrounds = [
     id: "diagram-playground",
     name: "Diagram Playground",
     description:
-      "Build native diagrams, inspect relationships and copy PNG images.",
+      "Build native diagrams, inspect relationships and copy or save PNG images.",
   },
   {
     id: "chart-playground",

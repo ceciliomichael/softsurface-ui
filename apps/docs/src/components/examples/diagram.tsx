@@ -234,7 +234,7 @@ export const diagramExamples: ComponentExample[] = [
   example(
     "diagram",
     "Diagram",
-    "Native SoftSurface diagram engine with automatic layout, free panning, cursor-centered Ctrl+scroll zoom, fullscreen expansion, independent viewer states and Copy as image. Drag, use Space+drag, touch or arrow keys to navigate. No external rendering library.",
+    "Native SoftSurface diagram engine with automatic layout, free panning, cursor-centered Ctrl+scroll zoom, fullscreen expansion, independent viewer states, Copy as image and Save image (PNG). Drag, use Space+drag, touch or arrow keys to navigate. No external rendering library.",
     diagramCode(diagramPresets.flowchart),
     () => (
       <div style={{ width: "100%", minWidth: 0 }}>

@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
-import { withBrowser } from "./browser.mjs";
-import { mkdtemp, mkdir, writeFile, rm, access } from "node:fs/promises";
+import { withBrowser, pause } from "./browser.mjs";
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  writeFile,
+  rm,
+  access,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -72,6 +80,99 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     return false;
   })()`),
   );
+  // Exercise the shared download path with a real oversized Gantt chart.
+  // Its source title also contains characters that are invalid in filenames.
+  await evaluate(
+    `document.querySelector('button[aria-label="Chart preset"]').click()`,
+  );
+  await waitFor(
+    `!!document.querySelector('[role=listbox][aria-label="Chart preset"]')`,
+  );
+  await evaluate(
+    `[...document.querySelectorAll('[role=listbox][aria-label="Chart preset"] [role=option]')].find(el=>el.textContent.includes('Gantt')).click()`,
+  );
+  await waitFor(
+    `!!document.querySelector('main .preview svg[data-diagram-kind="gantt"]')`,
+  );
+  const source = [
+    "gantt",
+    "title Export: timeline / 2026",
+    "dateFormat YYYY-MM-DD",
+    "section Tasks",
+    ...Array.from(
+      { length: 65 },
+      (_, i) => "Task " + (i + 1) + " : t" + i + ", 2026-01-01, 1d",
+    ),
+  ].join("\n");
+  await evaluate(`(()=>{
+    const editor=document.querySelector('textarea[aria-label="Chart source"]');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(editor,${JSON.stringify(source)});
+    editor.dispatchEvent(new Event('input',{bubbles:true}));
+    document.documentElement.dataset.theme='dark';
+  })()`);
+  await waitFor(
+    `document.querySelectorAll('main .preview [data-timeline-task]').length===65`,
+  );
+  const natural = await evaluate(`(()=>{
+    const svg=document.querySelector('main .preview svg[data-diagram-kind="gantt"]');
+    return {width:svg.viewBox.baseVal.width,height:svg.viewBox.baseVal.height,background:getComputedStyle(svg.parentElement).backgroundColor};
+  })()`);
+  assert.ok(
+    natural.height > 2048 && natural.height > natural.width,
+    JSON.stringify(natural),
+  );
+  const downloads = await mkdtemp(path.join(tmpdir(), "ss-chart-png-"));
+  try {
+    await send("Browser.setDownloadBehavior", {
+      behavior: "allow",
+      downloadPath: downloads,
+    });
+    await click('main .preview button[aria-label="Save image"]');
+    await waitFor(
+      `!!document.querySelector('main .preview button[aria-label="Save image again"]')`,
+    );
+    let png;
+    for (let i = 0; i < 100; i++) {
+      try {
+        png = await readFile(
+          path.join(downloads, "Export- timeline - 2026.png"),
+        );
+        break;
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+        await pause(100);
+      }
+    }
+    assert.ok(png, "Expected sanitized title-based PNG download");
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(png.readUInt32BE(20), 4096);
+    assert.equal(
+      png.readUInt32BE(16),
+      Math.round((natural.width * 4096) / natural.height),
+    );
+    const sample = await evaluate(`(async()=>{
+      const bytes=Uint8Array.from(atob(${JSON.stringify(png.toString("base64"))}),c=>c.charCodeAt(0));
+      const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+      const canvas=document.createElement('canvas');
+      canvas.width=image.width;canvas.height=image.height;
+      const context=canvas.getContext('2d');context.drawImage(image,0,0);
+      const corner=Array.from(context.getImageData(0,0,1,1).data);
+      const expected=document.createElement('canvas').getContext('2d');
+      expected.fillStyle=${JSON.stringify(natural.background)};
+      expected.fillRect(0,0,1,1);
+      const background=Array.from(expected.getImageData(0,0,1,1).data);
+      const bottom=context.getImageData(0,image.height-90,image.width,80).data;
+      return {corner,background,hasContent:bottom.some((value,i)=>value!==background[i%4])};
+    })()`);
+    assert.deepEqual(sample.corner, sample.background);
+    assert.equal(sample.corner[3], 255);
+    assert.ok(
+      sample.corner[0] < 100 && sample.hasContent,
+      JSON.stringify(sample),
+    );
+  } finally {
+    await rm(downloads, { recursive: true, force: true });
+  }
   for (const [id, kind] of [
     ["pie-chart", "pie"],
     ["gantt-chart", "gantt"],
