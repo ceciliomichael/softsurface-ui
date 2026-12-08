@@ -31,6 +31,9 @@ export function makeUsage(
 ) {
   let code = item.code;
   let setup = "";
+  if (item.id === "stepper" && code.includes("value={step}")) {
+    setup = '  const [step, setStep] = useState("details");\n';
+  }
   if (item.id === "command-palette") {
     setup =
       '  const [open, setOpen] = useState(false);\n  const [action, setAction] = useState("");\n';

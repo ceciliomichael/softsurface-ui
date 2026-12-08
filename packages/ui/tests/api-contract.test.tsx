@@ -51,6 +51,7 @@ import {
   Switch,
   Table,
   Tabs,
+  Stepper,
   Toast,
   Toggle,
   ToggleGroup,
@@ -80,7 +81,7 @@ const questions = [
 ];
 
 describe("shared component API", () => {
-  it("forwards className, style, id, data attributes and refs on all 45 documented targets", () => {
+  it("forwards className, style, id, data attributes and refs on all 46 documented targets", () => {
     const nodes = new Map<string, HTMLElement>();
     function attributes(id: string) {
       return {
@@ -174,6 +175,7 @@ describe("shared component API", () => {
           </tr>
         </Table>
         <Tabs {...attributes("tabs")} label="Tabs" items={tabs} />
+        <Stepper {...attributes("stepper")} label="Steps" items={options} />
         <Toast {...attributes("toast")} title="Toast" />
         <Toggle {...attributes("toggle")} label="Toggle" />
         <ToggleGroup
@@ -186,7 +188,7 @@ describe("shared component API", () => {
         </Tooltip>
       </>,
     );
-    expect(nodes.size).toBe(45);
+    expect(nodes.size).toBe(46);
     for (const [id, node] of nodes) {
       expect(node).toBe(screen.getByTestId(id));
       expect(node.id).toBe(id);
@@ -197,6 +199,7 @@ describe("shared component API", () => {
     expect(screen.getByTestId("table").tagName).toBe("TABLE");
     expect(screen.getByTestId("switch").tagName).toBe("BUTTON");
     expect(screen.getByTestId("command-palette").tagName).toBe("DIALOG");
+    expect(screen.getByTestId("stepper").tagName).toBe("DIV");
     unmount();
     expect(nodes.size).toBe(0);
   });
@@ -403,6 +406,60 @@ describe("shared component API", () => {
         ) as HTMLInputElement
       ).checked,
     ).toBe(true);
+  });
+
+  it("supports descriptive buttons without changing their native control contract", async () => {
+    const user = userEvent.setup();
+    const ref = createRef<HTMLButtonElement>();
+    const submit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const { rerender } = render(
+      <form onSubmit={submit}>
+        <span id="extra">Additional help</span>
+        <Button
+          ref={ref}
+          type="submit"
+          aria-describedby="extra"
+          description="Manage your preferences"
+          align="start"
+          leadingIcon={<svg data-testid="leading" />}
+          trailingIcon={<svg data-testid="trailing" />}
+        >
+          <span>Settings</span>
+        </Button>
+      </form>,
+    );
+    const button = screen.getByRole("button", { name: "Settings" });
+    expect(ref.current).toBe(button);
+    expect(button.getAttribute("aria-describedby")?.split(" ")[0]).toBe(
+      "extra",
+    );
+    expect(
+      screen.getByRole("button", {
+        name: "Settings",
+        description: "Additional help Manage your preferences",
+      }),
+    ).toBe(button);
+    for (const id of ["leading", "trailing"]) {
+      expect(
+        screen.getByTestId(id).parentElement?.getAttribute("aria-hidden"),
+      ).toBe("true");
+    }
+    for (const name of ["description", "align", "wrap"]) {
+      expect(button.hasAttribute(name)).toBe(false);
+    }
+    await user.click(button);
+    expect(submit).toHaveBeenCalledOnce();
+    rerender(
+      <Button ref={ref} aria-label="Open settings" description="Help" disabled>
+        Settings
+      </Button>,
+    );
+    const disabled = screen.getByRole("button", {
+      name: "Open settings",
+      description: "Help",
+    });
+    expect((disabled as HTMLButtonElement).disabled).toBe(true);
+    expect(ref.current).toBe(disabled);
   });
 
   it("supports accessible icon slots and customizable overlay triggers", async () => {

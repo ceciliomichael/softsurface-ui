@@ -33,6 +33,7 @@ export const customizationTargets: Record<string, string> = {
   spinner: "span",
   breadcrumb: "nav",
   pagination: "nav",
+  stepper: "outer workflow group (div)",
   "button-group": "group container",
   toggle: "button",
   "toggle-group": "group container",
@@ -110,6 +111,9 @@ export const additionalApi: Record<string, string[][]> = {
   ],
   button: [
     iconsRow,
+    ["description", "ReactNode", "optional"],
+    ["align", "start | center | end", "center"],
+    ["wrap", "boolean", "true with description; otherwise false"],
     ["onClick", "native mouse event", "optional"],
     ["type", "button | submit | reset", "button"],
   ],

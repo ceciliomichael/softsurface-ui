@@ -31,6 +31,7 @@ const pages = [
   "time-picker",
   "date-time-picker",
   "tabs",
+  "stepper",
   "breadcrumb",
   "pagination",
   "resizable",

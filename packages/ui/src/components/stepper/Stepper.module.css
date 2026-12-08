@@ -1,0 +1,432 @@
+.root {
+  --stepper-indicator: 28px;
+  --stepper-gap: 10px;
+  --stepper-padding: 8px;
+  --stepper-clearance: 8px;
+  --stepper-line-width: 1px;
+  min-width: 0;
+  width: 100%;
+  container: ss-stepper / inline-size;
+  color: var(--ss-text);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
+}
+
+.root[data-size="sm"] {
+  --stepper-indicator: 22px;
+  --stepper-gap: 6px;
+  --stepper-padding: 6px;
+  --stepper-clearance: 6px;
+}
+
+.root[data-size="lg"] {
+  --stepper-indicator: 34px;
+  --stepper-gap: 12px;
+  --stepper-padding: 12px;
+  --stepper-clearance: 10px;
+  font-size: var(--ss-font-size-body);
+  line-height: var(--ss-line-body);
+}
+
+.list {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: var(--stepper-gap);
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  flex: 1 0 0;
+  justify-content: center;
+  align-items: flex-start;
+  min-inline-size: min(100%, 6.5rem);
+  --stepper-line: var(--ss-line);
+}
+
+.item[data-state="completed"] {
+  --stepper-line: color-mix(in srgb, var(--ss-line), var(--ss-text) 35%);
+}
+
+.step {
+  --step-background: transparent;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--stepper-gap);
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--stepper-padding);
+  background: var(--step-background);
+  color: inherit;
+  border: 0;
+  border-radius: var(--ss-control-radius);
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  transition: background var(--ss-motion);
+}
+
+button.step {
+  cursor: pointer;
+  outline: none;
+}
+
+button.step:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--step-background), currentColor 5%);
+}
+
+button.step:focus-visible:where(:not([data-ss-input="pointer"] *)) {
+  background: color-mix(in srgb, var(--step-background), currentColor 12%);
+}
+
+/* Numbered steps do not paint the entire track as a button surface.
+   Keep feedback on the indicator so a connector never crosses a hover fill. */
+.root:is([data-variant="default"], [data-variant="connected"])
+button.step:is(:hover, :focus-visible) {
+  background: transparent;
+}
+
+.root:is([data-variant="default"], [data-variant="connected"])
+  button.step:hover:where(:not(:disabled))
+  .indicator {
+  background: color-mix(in srgb, var(--indicator-background), currentColor 8%);
+}
+
+.root:is([data-variant="default"], [data-variant="connected"])
+  button.step:focus-visible:where(:not([data-ss-input="pointer"] *))
+  .indicator {
+  background: color-mix(in srgb, var(--indicator-background), currentColor 18%);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  font-weight: var(--ss-weight-medium);
+}
+
+.description {
+  color: var(--ss-muted);
+  font-size: var(--ss-font-size-small);
+  line-height: var(--ss-line-small);
+  font-weight: var(--ss-weight-regular);
+}
+
+.indicator {
+  --indicator-background: var(--ss-panel);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+  width: var(--stepper-indicator);
+  height: var(--stepper-indicator);
+  border: 1px solid var(--ss-line);
+  border-radius: 50%;
+  color: var(--ss-muted);
+  background: var(--indicator-background);
+  font-weight: var(--ss-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.indicator > svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  display: block;
+}
+
+.item[data-state="active"] .indicator {
+  --indicator-background: var(--ss-text);
+  border-color: var(--ss-text);
+  color: var(--ss-bg);
+}
+
+.item[data-state="active"] .label,
+.root[data-variant="card"] .label {
+  font-weight: var(--ss-weight-strong);
+}
+
+.item[data-state="completed"] .indicator {
+  color: var(--ss-text);
+  --indicator-background: var(--ss-selected);
+}
+
+.item[data-state="pending"] .label {
+  color: var(--ss-muted);
+}
+
+.item[data-state="disabled"] .step {
+  opacity: 0.45;
+}
+
+button.step:disabled {
+  cursor: not-allowed;
+}
+
+/* Inline variants place the indicator beside the entire text block. */
+.root:is([data-variant="card"], [data-variant="ghost"]) .item {
+  min-inline-size: min(100%, 9rem);
+  align-items: center;
+}
+
+.root:is([data-variant="card"], [data-variant="ghost"]) .step {
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: start;
+  max-inline-size: min(100%, 18rem);
+}
+
+.root[data-variant="card"] .step {
+  --step-background: var(--ss-panel);
+  border-radius: var(--ss-card-radius);
+  box-shadow: var(--ss-panel-shadow);
+}
+
+.root:is([data-variant="card"], [data-variant="ghost"])
+  .item[data-state="active"]
+  .step {
+  --step-background: var(--ss-selected);
+}
+
+.root[data-variant="ghost"] .indicator {
+  background: transparent;
+  border-color: transparent;
+}
+
+.root[data-variant="ghost"] .item[data-state="active"] .indicator {
+  background: var(--ss-text);
+  color: var(--ss-bg);
+}
+
+/* Connecting lines are drawn in the available space, never through text. */
+.root[data-variant="connected"] {
+  --stepper-line-width: 2px;
+}
+
+.root[data-connectors="true"] .item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  background: var(--stepper-line);
+  inset-block-start: calc(
+    var(--stepper-padding) +
+    (var(--stepper-indicator) - var(--stepper-line-width)) /
+    2
+  );
+  inset-inline-start: calc(
+    50% +
+    var(--stepper-indicator) /
+    2 +
+    var(--stepper-clearance)
+  );
+  width: calc(
+    100% +
+    var(--stepper-gap) -
+    var(--stepper-indicator) -
+    2 *
+    var(--stepper-clearance)
+  );
+  height: var(--stepper-line-width);
+}
+
+/* Inline surfaces have variable widths. Let the line occupy the remaining
+   flex space, with the same clearance at each actual surface edge. */
+.root[data-orientation="horizontal"]:is(
+  [data-variant="card"],
+  [data-variant="ghost"]
+)[data-connectors="true"]
+.list {
+  gap: var(--stepper-clearance);
+}
+
+.root[data-orientation="horizontal"]:is(
+    [data-variant="card"],
+    [data-variant="ghost"]
+  )[data-connectors="true"]
+  .item {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.root[data-orientation="horizontal"]:is(
+    [data-variant="card"],
+    [data-variant="ghost"]
+  )[data-connectors="true"]
+  .item:last-child {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.root[data-orientation="horizontal"]:is(
+    [data-variant="card"],
+    [data-variant="ghost"]
+  )[data-connectors="true"]
+  .item:not(:last-child)::after {
+  position: static;
+  flex: 1 0 var(--stepper-gap);
+  margin-inline-start: var(--stepper-clearance);
+  width: auto;
+  align-self: center;
+}
+
+.root[data-orientation="vertical"] .list {
+  flex-direction: column;
+}
+
+.root[data-orientation="vertical"] .item {
+  flex: none;
+  min-inline-size: 0;
+  justify-content: flex-start;
+}
+
+.root[data-orientation="vertical"] .step {
+  flex-direction: row;
+  align-items: center;
+  text-align: start;
+  width: 100%;
+  max-inline-size: 100%;
+}
+
+.root[data-orientation="vertical"][data-connectors="true"] .list {
+  gap: calc(var(--stepper-gap) + 2 * var(--stepper-clearance));
+}
+
+.root[data-orientation="vertical"][data-connectors="true"]
+  .item:not(:last-child)::after {
+  inset-block-start: calc(100% + var(--stepper-clearance));
+  inset-inline-start: calc(
+    var(--stepper-padding) +
+    (var(--stepper-indicator) - var(--stepper-line-width)) /
+    2
+  );
+  width: var(--stepper-line-width);
+  height: var(--stepper-gap);
+}
+
+@container ss-stepper (max-width: 28rem) {
+  .root[data-orientation="horizontal"] .list {
+    flex-direction: column;
+  }
+
+  .root[data-orientation="horizontal"] .item {
+    flex: none;
+    min-inline-size: 0;
+    justify-content: flex-start;
+  }
+
+  .root[data-orientation="horizontal"] .step {
+    flex-direction: row;
+    align-items: center;
+    text-align: start;
+    width: 100%;
+    max-inline-size: 100%;
+  }
+
+  .root[data-orientation="horizontal"][data-connectors="true"] .list,
+  .root[data-orientation="horizontal"]:is(
+      [data-variant="card"],
+      [data-variant="ghost"]
+    )[data-connectors="true"]
+    .list {
+    gap: calc(var(--stepper-gap) + 2 * var(--stepper-clearance));
+  }
+
+  .root[data-orientation="horizontal"]:is(
+      [data-variant="card"],
+      [data-variant="ghost"]
+    )[data-connectors="true"]
+    .item,
+  .root[data-orientation="horizontal"]:is(
+      [data-variant="card"],
+      [data-variant="ghost"]
+    )[data-connectors="true"]
+    .item:last-child {
+    flex: none;
+    min-inline-size: 0;
+    align-items: stretch;
+  }
+
+  .root[data-orientation="horizontal"]:is(
+      [data-variant="card"],
+      [data-variant="ghost"]
+    )[data-connectors="true"]
+    .item:not(:last-child)::after,
+  .root[data-orientation="horizontal"][data-connectors="true"]
+    .item:not(:last-child)::after {
+    position: absolute;
+    margin-inline-start: 0;
+    inset-block-start: calc(100% + var(--stepper-clearance));
+    inset-inline-start: calc(
+      var(--stepper-padding) +
+      (var(--stepper-indicator) - var(--stepper-line-width)) /
+      2
+    );
+    width: var(--stepper-line-width);
+    height: var(--stepper-gap);
+  }
+}
+
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .indicator {
+    border-color: ButtonText;
+  }
+
+  .item[data-state="active"] .indicator {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  .root[data-variant="card"] .step {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
+  }
+
+  .root[data-connectors="true"] .item:not(:last-child)::after {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+
+  .item[data-state="disabled"] .step {
+    color: GrayText;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step {
+    transition: none;
+  }
+}

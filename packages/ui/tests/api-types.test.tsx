@@ -44,6 +44,7 @@ import {
   Switch,
   Table,
   Tabs,
+  Stepper,
   Toast,
   Toggle,
   ToggleGroup,
@@ -88,6 +89,9 @@ import {
   type SwitchProps,
   type TableProps,
   type TabsProps,
+  type StepperProps,
+  type StepperIndicatorContext,
+  type StepperState,
   type ToastProps,
   type ToggleProps,
   type ToggleGroupProps,
@@ -188,6 +192,7 @@ it("exports a typed props contract for every component", () => {
   expectTypeOf<ComponentProps<typeof Switch>>().toEqualTypeOf<SwitchProps>();
   expectTypeOf<ComponentProps<typeof Table>>().toEqualTypeOf<TableProps>();
   expectTypeOf<ComponentProps<typeof Tabs>>().toEqualTypeOf<TabsProps>();
+  expectTypeOf<ComponentProps<typeof Stepper>>().toEqualTypeOf<StepperProps>();
   expectTypeOf<ComponentProps<typeof Toast>>().toEqualTypeOf<ToastProps>();
   expectTypeOf<ComponentProps<typeof Toggle>>().toEqualTypeOf<ToggleProps>();
   expectTypeOf<
@@ -197,6 +202,16 @@ it("exports a typed props contract for every component", () => {
 });
 
 it("preserves native event types and discriminates value callbacks", () => {
+  expectTypeOf<NonNullable<StepperProps["onValueChange"]>>().toEqualTypeOf<
+    (value: string) => void
+  >();
+  expectTypeOf<
+    StepperIndicatorContext["state"]
+  >().toEqualTypeOf<StepperState>();
+  expectTypeOf<NonNullable<ButtonProps["align"]>>().toEqualTypeOf<
+    "start" | "center" | "end"
+  >();
+  expectTypeOf<NonNullable<ButtonProps["wrap"]>>().toEqualTypeOf<boolean>();
   expectTypeOf<
     NonNullable<InputProps["variant"]>
   >().toEqualTypeOf<FieldVariant>();

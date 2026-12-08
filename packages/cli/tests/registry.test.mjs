@@ -50,6 +50,23 @@ test("new chart types and ColorPicker resolve independently with no extra packag
 });
 execFileSync(process.execPath, [generator], { stdio: "pipe" });
 
+test("stepper resolves independent source and shared state/focus utilities", async () => {
+  const registry = await loadRegistry();
+  const files = resolveFiles(registry, ["stepper"]);
+  assert.deepEqual(registry.components.stepper.exports, ["Stepper"]);
+  for (const file of [
+    "components/stepper/Stepper.tsx",
+    "components/stepper/Stepper.module.css",
+    "utilities/useControllableState.ts",
+    "utilities/focusModality.ts",
+    "utilities/types.ts",
+    "utilities/classes.ts",
+  ])
+    assert.ok(files.includes(file), file);
+  assert.ok(files.every((file) => !file.startsWith("components/button/")));
+  assert.deepEqual(resolveDependencies(registry, files), {});
+});
+
 test("command palette resolves its independent source and modal utilities", async () => {
   const registry = await loadRegistry();
   const files = resolveFiles(registry, ["command-palette"]);

@@ -29,7 +29,7 @@ const baseExamples = [
     group: "Actions",
     description:
       "Trigger actions with neutral, expressive variants and consistent sizing.",
-    code: `<Button variant="primary">Create project</Button>\n<Button>Cancel</Button>\n<Button variant="ghost">Details</Button>\n<Button variant="destructive">Delete</Button>`,
+    code: `<Button variant="primary">Create project</Button>\n<Button>Cancel</Button>\n<Button variant="ghost">Details</Button>\n<Button variant="destructive">Delete</Button>\n<Button align="start" description="Manage application preferences" leadingIcon={<LuSettings />} trailingIcon={<LuArrowUpRight />}>Settings</Button>`,
     api: [
       ["variant", "primary | secondary | ghost | destructive", "secondary"],
       ["size", "sm | md | lg", "md"],
@@ -186,6 +186,14 @@ export function Example({ id }: { id: string }) {
             <Button size="lg">Large</Button>
             <Button disabled>Disabled</Button>
           </div>
+          <Button
+            align="start"
+            description="Manage application preferences"
+            leadingIcon={<LuSettings />}
+            trailingIcon={<LuArrowUpRight />}
+          >
+            Settings
+          </Button>
         </div>
       );
     case "icon-button":

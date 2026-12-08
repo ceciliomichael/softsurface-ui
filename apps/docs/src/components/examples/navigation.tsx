@@ -1,6 +1,11 @@
 "use client";
 import { useState } from "react";
-import { Tabs, Breadcrumb, Pagination } from "../../../../../packages/ui/src";
+import {
+  Tabs,
+  Breadcrumb,
+  Pagination,
+  Stepper,
+} from "../../../../../packages/ui/src";
 import type { ComponentExample } from "./types";
 function TabsPreview() {
   const [value, setValue] = useState("overview");
@@ -42,6 +47,33 @@ function BreadcrumbPreview() {
     />
   );
 }
+function StepperPreview() {
+  const [step, setStep] = useState("details");
+  return (
+    <div className="example-stack" style={{ width: "100%", minWidth: 0 }}>
+      <Stepper
+        label="Setup workflow"
+        value={step}
+        onValueChange={setStep}
+        clickable
+        items={[
+          {
+            value: "account",
+            label: "Account",
+            description: "Create an account",
+          },
+          {
+            value: "details",
+            label: "Details",
+            description: "Complete your profile",
+          },
+          { value: "review", label: "Review", disabled: true },
+        ]}
+      />
+      <small role="status">Current step: {step}</small>
+    </div>
+  );
+}
 function PaginationPreview() {
   const [page, setPage] = useState(3);
   return (
@@ -52,6 +84,22 @@ function PaginationPreview() {
   );
 }
 export const navigationExamples: ComponentExample[] = [
+  {
+    id: "stepper",
+    name: "Stepper",
+    group: "Navigation",
+    description:
+      "Show progress through a workflow with numbered steps, completion states, optional descriptions and navigation.",
+    code: '<Stepper label="Setup workflow" value={step} onValueChange={setStep} clickable items={[\n  { value: "account", label: "Account", description: "Create an account" },\n  { value: "details", label: "Details", description: "Complete your profile" },\n  { value: "review", label: "Review", disabled: true },\n]} />',
+    api: [
+      ["items", "StepperItem[]", "required"],
+      ["label", "string", "Steps"],
+      ["value / defaultValue", "string", "first enabled step"],
+      ["onValueChange", "(value: string) => void", "optional"],
+      ["clickable", "boolean", "false"],
+    ],
+    Preview: StepperPreview,
+  },
   {
     id: "tabs",
     name: "Tabs",

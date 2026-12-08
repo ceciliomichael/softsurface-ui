@@ -25,13 +25,14 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   const ids = await evaluate(
     "[...document.querySelectorAll('.sidebar nav a[href^=\"#\"]')].map(a=>a.hash.slice(1)).filter(id=>id!=='components')",
   );
-  assert.equal(new Set(ids).size, 93);
+  assert.equal(new Set(ids).size, 94);
   for (const width of [360, 390, 768, 1024, 1440, 1920]) {
     await resize(width);
     for (const [id, title] of [
       ["introduction", "Build with"],
       ["components", "Components"],
       ["button", "Button"],
+      ["stepper", "Stepper"],
       ["installation", "Installation"],
       ["markdown-guide", "Markdown syntax"],
       ["diagram-guide", "Diagram syntax"],

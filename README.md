@@ -72,9 +72,11 @@ Application interface components:
 | Actions | Button, IconButton, ButtonGroup, DropdownMenu, Toggle, ToggleGroup |
 | Forms | Input, Textarea, Switch, Dropdown, Select, Checkbox, RadioGroup, Slider, NumberInput, FormField, Questionnaire |
 | Data display | Card, Badge, Table, Avatar, Accordion, Progress, Skeleton, EmptyState, Separator, Resizable |
-| Navigation | Tabs, Breadcrumb, Pagination |
+| Navigation | Tabs, Stepper, Breadcrumb, Pagination |
 | Overlays | Dialog, AlertDialog, Drawer, Tooltip, Popover |
 | Feedback | Alert, Toast, Spinner |
+
+Use Stepper for controlled or uncontrolled workflows, with horizontal/vertical layouts, four visual variants, optional connectors and customizable indicators. Use Button's optional description, align and wrap props for multiline action rows while preserving ordinary button behavior. The CLI installs Stepper with `npx softsurface-ui@latest add stepper` once the updated registry is released.
 
 ### Markdown and rich content
 
