@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
-import { withBrowser, pause } from "./browser.mjs";
+import {
+  withBrowser,
+  pause,
+  setCodeEditorValue,
+  checkPinchZoom,
+} from "./browser.mjs";
 import {
   mkdtemp,
   mkdir,
@@ -17,6 +22,57 @@ const url = process.env.DOCS_URL || "http://localhost:3100";
 await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   await send("Page.navigate", { url: url + "/#chart-playground" });
   await waitFor("!!document.querySelector('svg[data-diagram-kind=xy]')");
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 390,
+    height: 700,
+    deviceScaleFactor: 1,
+    mobile: true,
+  });
+  await send("Emulation.setTouchEmulationEnabled", {
+    enabled: true,
+    maxTouchPoints: 2,
+  });
+  await pause(200);
+  await evaluate(
+    "document.querySelector('button[aria-label=\"Preview only\"]').click()",
+  );
+  await waitFor(
+    "document.querySelector('[data-workspace]').dataset.mode==='preview'",
+  );
+  await evaluate(
+    "document.querySelector('main .preview button[aria-label=\"Fit and center\"]').click()",
+  );
+  await pause(150);
+  await checkPinchZoom(
+    { send, evaluate, waitFor },
+    "main .preview svg[data-diagram-kind=xy]",
+  );
+  await evaluate(
+    "document.querySelector('main .preview button[aria-label=\"Expand diagram\"]').click()",
+  );
+  await waitFor(
+    "!!document.querySelector('dialog[open] svg[data-diagram-kind=xy]')",
+  );
+  await pause(150);
+  await checkPinchZoom(
+    { send, evaluate, waitFor },
+    "dialog[open] svg[data-diagram-kind=xy]",
+  );
+  await evaluate(
+    "document.querySelector('dialog[open] button[aria-label=\"Close dialog\"]').click()",
+  );
+  await waitFor("!document.querySelector('dialog[open]')");
+  await send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await pause(200);
+  await evaluate(
+    "document.querySelector('button[aria-label=\"Split view\"]').click()",
+  );
   await click('button[aria-label="Chart colors"]');
   await waitFor(
     "!!document.querySelector('button[aria-label^=\"Requests color:\"]')",
@@ -45,7 +101,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     `document.querySelector('input[aria-label="HEX color value"]').dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}))`,
   );
   await waitFor(
-    "document.querySelector('textarea[aria-label=\"Chart source\"]').value.includes('color:#b45309')",
+    "document.querySelector('[data-code-editor][aria-label=\"Chart source\"] .view-lines')?.textContent.includes('color:#b45309')",
   );
   await waitFor(
     "getComputedStyle(document.querySelector('[data-chart-legend=Requests] rect')).fill==='rgb(180, 83, 9)'",
@@ -104,12 +160,8 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
       (_, i) => "Task " + (i + 1) + " : t" + i + ", 2026-01-01, 1d",
     ),
   ].join("\n");
-  await evaluate(`(()=>{
-    const editor=document.querySelector('textarea[aria-label="Chart source"]');
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(editor,${JSON.stringify(source)});
-    editor.dispatchEvent(new Event('input',{bubbles:true}));
-    document.documentElement.dataset.theme='dark';
-  })()`);
+  await setCodeEditorValue({ send, evaluate, waitFor }, "Chart source", source);
+  await evaluate("document.documentElement.dataset.theme='dark'");
   await waitFor(
     `document.querySelectorAll('main .preview [data-timeline-task]').length===65`,
   );

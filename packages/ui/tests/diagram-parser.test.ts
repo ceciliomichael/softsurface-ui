@@ -3,6 +3,74 @@ import { parseDiagram } from "../src/components/diagram/parser/parseDiagram";
 import { validateData } from "../src/components/diagram/parser/validation";
 
 describe("native diagram grammar", () => {
+  it("parses numbered DFD processes, stores, forward references and shared styles", () => {
+    const d = parseDiagram(
+      'dataFlowDiagram LR\ntitle Orders\nlevel 1\nCustomer --> P : Order details\nprocess P "1.2" "Record order"\nexternal Customer "Customer"\nstore D1 "Orders"\nP --> D1 : Order record\nD1 --> P : Stored order\nstyleDefault node dfd-process fill:#dce8f8',
+    );
+    expect(d).toMatchObject({
+      kind: "dfd",
+      direction: "LR",
+      title: "Orders",
+      level: 1,
+    });
+    expect(d.nodes[0]).toMatchObject({
+      type: "dfd-process",
+      number: "1.2",
+      style: { fill: "#dce8f8" },
+    });
+    expect(d.nodes[2]).toMatchObject({ type: "dfd-store", number: "D1" });
+    expect(d.edges).toHaveLength(3);
+    expect(d.edges.every((e) => e.end === "arrow" && e.label)).toBe(true);
+    expect(validateData(d)).toEqual(d);
+  });
+  it("rejects invalid DFD connections, identifiers, levels and unsupported shapes", () => {
+    const base =
+      'dataFlowDiagram\nexternal A "Customer"\nprocess P "1.0" "Order processing"\nstore D1 "Orders"\n';
+    for (const suffix of [
+      "A --> D1 : Invalid",
+      "P --> Missing : Missing",
+      "P --> P : Self",
+      'A --> P : ""',
+      'process Q "1.0" "Duplicate"',
+      "level context",
+      "level 0",
+      "level -1",
+    ]) {
+      expect(() => parseDiagram(base + suffix)).toThrow();
+    }
+    expect(() => parseDiagram('dataFlowDiagram\nexternal A "A"')).toThrow(
+      /process/,
+    );
+    expect(() =>
+      validateData({
+        kind: "dfd",
+        nodes: [{ id: "A", type: "actor", label: "A" }],
+        edges: [],
+      }),
+    ).toThrow();
+    const context =
+      'dataFlowDiagram\nlevel 0\nprocess P "0" "System"\nexternal A "Customer"\nA --> P : Request\nP --> A : Response';
+    const parsed = parseDiagram(context);
+    expect(parsed).toMatchObject({ kind: "dfd", direction: "LR", level: 0 });
+    expect(parseDiagram(context.replace("level 0", "level context"))).toEqual(
+      parsed,
+    );
+    expect(() => parseDiagram(context + '\nprocess Q "1" "Other"')).toThrow(
+      /Level 0/,
+    );
+    expect(() =>
+      validateData({
+        ...parsed,
+        level: 0,
+        nodes: [
+          ...parsed.nodes,
+          { id: "D1", type: "dfd-store", label: "Orders" },
+        ],
+      }),
+    ).toThrow(/Level 0/);
+    expect(parseDiagram(base + "level 2").level).toBe(2);
+    expect(parseDiagram(base + "level 3").level).toBe(3);
+  });
   it("validates extended chart input rather than accepting malformed data", () => {
     for (const source of [
       'areaChart\n{"data":{"labels":["A"],"series":[{"name":"S","values":[1,2]}]}}',
@@ -276,7 +344,7 @@ Build ..> Runtime : <<deploy>>`);
     });
   });
   it("distinguishes nested state boundaries and fork/join pseudostates", () => {
-    const data = parseDiagram(`stateDiagram-v2
+    const data = parseDiagram(`stateDiagram
     [*] --> Idle
     Idle --> Processing : ReceiveJob
     state Processing {
@@ -403,5 +471,123 @@ Order ..> Login : <<include>>`);
         ],
       }),
     ).toThrow("Circular group");
+  });
+});
+
+describe("shared native diagram styling", () => {
+  const sources = [
+    ["flowchart TB\nA[Start] --> B[Finish]", "A"],
+    ["classDiagram\nclass A {\n+id: UUID\n}\nclass B\nA --> B", "A"],
+    ["stateDiagram\n[*] --> A\nA --> B\nB --> [*]", "A"],
+    [
+      'activityDiagram\npartition "Service" as Lane\nstart\n:Process; as A\nstop',
+      "A",
+    ],
+    [
+      "deploymentDiagram\ndevice Host {\nartifact A\nartifact B\n}\nA --> B",
+      "A",
+    ],
+    [
+      'usecase\nactor A\nsystemBoundary System\nB("Place order")\nend\nA --- B',
+      "A",
+    ],
+    ["sequenceDiagram\nparticipant A\nparticipant B\nA->>B: Call", "A"],
+    [
+      "erDiagram\nA {\nUUID id PK\n}\nB {\nUUID id PK\n}\nA ||--o{ B : owns",
+      "A",
+    ],
+    ["mindmap\n  A((Root))\n    B[Branch]", "A"],
+  ];
+  for (const [source, id] of sources) {
+    it("styles " + source.split("\n")[0], () => {
+      const model = parseDiagram(
+        source +
+          "\nstyleDefault node all fill:#eeeeee,stroke:#111111\nstyleDef accent fill:#dceee3,color:#334455\napplyStyle node " +
+          id +
+          " accent\nstyle node " +
+          id +
+          " stroke:#227755\nstyle edge 0 stroke:#334499,color:#334499",
+      );
+      expect(model.nodes.find((node) => node.id === id)?.style).toMatchObject({
+        fill: "#dceee3",
+        stroke: "#227755",
+        color: "#334455",
+      });
+      expect(model.edges[0].style).toMatchObject({
+        stroke: "#334499",
+        color: "#334499",
+      });
+    });
+  }
+  it("resolves group styles and specific defaults independently of order", () => {
+    const model = parseDiagram(
+      'deploymentDiagram\ndevice Cloud {\nnode API\nnode DB\n}\nAPI --> DB\nstyleDefault group node fill:#ddd\nstyleDefault group all fill:#eee,stroke:#333\nstyle group API header-fill:#aaccee\nstyle group "DB" fill:#ffaaff',
+    );
+    expect(model.groups?.find((group) => group.id === "Cloud")?.style).toEqual({
+      fill: "#eee",
+      stroke: "#333",
+    });
+    expect(model.groups?.find((group) => group.id === "API")?.style).toEqual({
+      fill: "#ddd",
+      stroke: "#333",
+      headerFill: "#aaccee",
+    });
+    expect(model.groups?.find((group) => group.id === "DB")?.style?.fill).toBe(
+      "#ffaaff",
+    );
+  });
+  it("retains canonical and previously documented state headers", () => {
+    expect(parseDiagram("stateDiagram\nA --> B")).toEqual(
+      parseDiagram("stateDiagram-v2\nA --> B"),
+    );
+  });
+  it("targets stable activity aliases, quoted labels, and generated node types", () => {
+    const model = parseDiagram(
+      'activityDiagram\npartition "Service" as Lane\nstart\nif (Valid?) then (yes) as Check\n:Approve; as Approve\nelse (no)\n:Reject;\nendif\nstop\nstyle group Lane header-fill:#aaccff\nstyle node Check fill:#ffccaa\nstyle node Approve fill:#aaffcc\nstyle node "Reject" fill:#ffaacc\nstyleDefault node start fill:#333',
+    );
+    expect(model.groups?.[0].style?.headerFill).toBe("#aaccff");
+    expect(model.nodes.find((n) => n.id === "Check")?.style?.fill).toBe(
+      "#ffccaa",
+    );
+    expect(model.nodes.find((n) => n.id === "Approve")?.style?.fill).toBe(
+      "#aaffcc",
+    );
+    expect(model.nodes.find((n) => n.label === "Reject")?.style?.fill).toBe(
+      "#ffaacc",
+    );
+    expect(model.nodes.find((n) => n.type === "start")?.style?.fill).toBe(
+      "#333",
+    );
+  });
+  it("rejects ambiguous selectors, invalid styles, and semantic connector changes", () => {
+    const prefix = "stateDiagram\nA --> B\n";
+    for (const style of [
+      "style node Missing fill:#fff",
+      "applyStyle node A missing",
+      "style node A fill:url(x)",
+      "style node A header-fill:var(--x)",
+      "style node A stroke-width:99",
+      "style edge 0 stroke-dasharray:5 5",
+      "style edge 9 stroke:#fff",
+      "styleDefault node unknown fill:#fff",
+      "styleDef foo fill:#fff\nstyleDef foo fill:#000",
+    ]) {
+      expect(() => parseDiagram(prefix + style)).toThrow(/Line /);
+    }
+    expect(() =>
+      parseDiagram(
+        'mindmap\n  root((Root))\n    Same\n    Same\nstyle node "Same" fill:#fff',
+      ),
+    ).toThrow(/ambiguous/);
+    expect(() =>
+      parseDiagram("activityDiagram\nstart\n:One; as X\n:Two; as X\nstop"),
+    ).toThrow(/Duplicate/);
+    expect(() =>
+      validateData({
+        nodes: [],
+        edges: [],
+        groups: [{ id: "G", label: "Group", style: { headerFill: "url(x)" } }],
+      }),
+    ).toThrow();
   });
 });

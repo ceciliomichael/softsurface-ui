@@ -37,7 +37,7 @@ export const chartPresets = {
     "Complete" : 42
     "Active" : 28
     "Planned" : 30`,
-  xy: `xychart-beta
+  xy: `xychart
     title Monthly activity
     x-axis [Jan, Feb, Mar, Apr, May]
     y-axis "Requests" 0 --> 100

@@ -1,6 +1,6 @@
 // Run against the docs server (DOCS_URL defaults to localhost:3100).
 import assert from "node:assert/strict";
-import { withBrowser, pause } from "./browser.mjs";
+import { withBrowser, pause, setCodeEditorValue } from "./browser.mjs";
 
 const blocks = [
   ["paragraph", "Text **bold**\nSecond line"],
@@ -72,15 +72,17 @@ await withBrowser(async ({ send, evaluate, waitFor }) => {
   const root = `document.querySelector(${JSON.stringify(selector)})`;
   await send("Page.navigate", { url: url + "/#markdown-playground" });
   await waitFor(
-    "!!document.querySelector('textarea[aria-label=\"Markdown source\"]')",
+    "!!document.querySelector('[data-code-editor][aria-label=\"Markdown source\"][data-ready=true]')",
   );
   const toggle = `[...document.querySelectorAll('[data-workspace] label')].find(e=>e.textContent.trim()==='Preserve whitespace').querySelector('input')`;
   await waitFor(`!!(${toggle})`);
   await evaluate(`if(!(${toggle}).checked)(${toggle}).click()`);
   await waitFor(`!!${root}`);
   const changeSource = async (source) => {
-    await evaluate(
-      `(()=>{const el=document.querySelector('textarea[aria-label="Markdown source"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(el,${JSON.stringify(source)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`,
+    await setCodeEditorValue(
+      { send, evaluate, waitFor },
+      "Markdown source",
+      source,
     );
   };
   const setSource = async (source, marker) => {

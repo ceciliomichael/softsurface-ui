@@ -102,6 +102,7 @@ export const markdownPresets = {
   activity: "```diagram\n" + diagramPresets.activity + "\n```",
   deployment: "```diagram\n" + diagramPresets.deployment + "\n```",
   usecase: "```diagram\n" + diagramPresets.usecase + "\n```",
+  dfd: "```diagram\n" + diagramPresets.dfd + "\n```",
 };
 export function useMarkdownWorkspace() {
   const draft = usePlaygroundDraft(
@@ -137,6 +138,7 @@ export function useMarkdownWorkspace() {
                 "activity",
                 "deployment",
                 "usecase",
+                "dfd",
               ] as const
             ).map((key) => ({ value: key, label: diagramPresetLabels[key] })),
           ]}

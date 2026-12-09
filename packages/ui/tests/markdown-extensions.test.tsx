@@ -3,6 +3,24 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import { Alert, Markdown, Button, MarkdownCallout } from "../src";
 afterEach(cleanup);
+it("renders native data flow diagrams in Markdown diagram fences", () => {
+  const source = [
+    "dataFlowDiagram LR",
+    "level 0",
+    'external A "Customer"',
+    'process P "0" "Order management"',
+    "A --> P : Order details",
+    "P --> A : Confirmation",
+  ].join("\n");
+  const { container } = render(
+    <Markdown content={"\x60\x60\x60diagram\n" + source + "\n\x60\x60\x60"} />,
+  );
+  expect(
+    container.querySelector(
+      'svg[data-diagram-kind="dfd"] [data-node-type="dfd-process"]',
+    ),
+  ).toBeTruthy();
+});
 it("renders callouts through the shared Alert structure and preserves static semantics", () => {
   render(
     <>

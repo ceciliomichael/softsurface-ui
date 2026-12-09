@@ -4,8 +4,9 @@ import {
   Button,
   IconButton,
   Dropdown,
-  Textarea,
+  CodeEditor,
   CodeCopy,
+  Tooltip,
   Resizable,
   ResizablePanel,
   ResizableHandle,
@@ -18,6 +19,7 @@ import {
   LuRotateCcw,
   LuMaximize2,
   LuMinimize2,
+  LuSearch,
 } from "react-icons/lu";
 import s from "./Workspace.module.css";
 
@@ -61,7 +63,11 @@ export function PlaygroundWorkspace({
     const prior = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !document.querySelector("dialog[open]"))
+      if (
+        !event.defaultPrevented &&
+        event.key === "Escape" &&
+        !document.querySelector("dialog[open]")
+      )
         setExpanded(false);
     };
     document.addEventListener("keydown", key);
@@ -203,18 +209,32 @@ export function PlaygroundWorkspace({
         >
           <header className={s.panelHeader}>
             <strong>{label}</strong>
-            <small>{source.split("\n").length} lines</small>
+            <div className={s.editorTools}>
+              <small>{source.split("\n").length} lines</small>
+            </div>
           </header>
-          <Textarea
+          <CodeEditor
             aria-label={label}
-            variant="default"
-            lineNumbers
             className={s.editor}
             value={source}
             onValueChange={onSourceChange}
-            spellCheck={false}
-            rows={1}
-            wrap="off"
+            language={kind === "markdown" ? "markdown" : "text"}
+            height="100%"
+            showToolbar
+            showStatusBar={false}
+            toolbar={({ ready, searchOpen, openSearch, closeSearch }) => (
+              <Tooltip content="Find and replace">
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  label="Find and replace"
+                  disabled={!ready}
+                  onClick={() => (searchOpen ? closeSearch() : openSearch())}
+                >
+                  <LuSearch />
+                </IconButton>
+              </Tooltip>
+            )}
           />
           <footer className={s.panelFooter}>
             <span>{dirty ? "Modified draft" : "Preset source"}</span>

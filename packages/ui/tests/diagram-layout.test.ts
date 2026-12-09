@@ -1,7 +1,10 @@
 import { expect, it } from "vitest";
 import { parseDiagram } from "../src/components/diagram/parser/parseDiagram";
 import { layoutGraph } from "../src/components/diagram/layout/graphLayout";
-import { createTextMetrics } from "../src/components/diagram/layout/textMetrics";
+import {
+  createTextMetrics,
+  sizeNode,
+} from "../src/components/diagram/layout/textMetrics";
 import {
   connectionPort,
   relationshipPort,
@@ -21,6 +24,143 @@ import { layoutChart } from "../src/components/diagram/layout/chartLayout";
 import { layoutSequence } from "../src/components/diagram/layout/sequenceLayout";
 import type { Bounds } from "../src/components/diagram/types";
 const metrics = createTextMetrics(undefined, undefined, false);
+it("defaults typed and source DFDs to horizontal layout and preserves explicit vertical direction", () => {
+  const data = parseDiagram(
+    'dataFlowDiagram\nlevel 0\nexternal A "Customer"\nprocess P "0" "System"\nA --> P : Request',
+  );
+  for (const direction of [undefined, "LR", "TB"] as const) {
+    const layout = layoutGraph({ ...data, direction }, metrics);
+    const a = layout.nodes.find((n) => n.node.id === "A")!;
+    const p = layout.nodes.find((n) => n.node.id === "P")!;
+    if (direction === "TB") expect(p.y).toBeGreaterThan(a.y + a.height);
+    else expect(p.x).toBeGreaterThan(a.x + a.width);
+  }
+});
+it("routes separate opposing DFD flows without entering unrelated nodes", () => {
+  const data = parseDiagram(
+    'dataFlowDiagram LR\nexternal A "Customer"\nprocess P "1.0" "Process order"\nstore D1 "Orders"\nA --> P : Order details\nP --> A : Confirmation\nP --> D1 : Order record\nD1 --> P : Stored order',
+  );
+  const layout = layoutGraph(data, metrics);
+  expect(layout.nodes).toHaveLength(3);
+  expect(layout.edges).toHaveLength(4);
+  for (const edge of layout.edges) {
+    expect(edge.label).toBeDefined();
+    for (const node of layout.nodes.filter(
+      (n) => n.node.id !== edge.edge.from && n.node.id !== edge.edge.to,
+    )) {
+      for (let i = 1; i < edge.points.length; i++)
+        expect(segmentHits(edge.points[i - 1], edge.points[i], node)).toBe(
+          false,
+        );
+    }
+  }
+  expect(layout.edges[0].points).not.toEqual(
+    [...layout.edges[1].points].reverse(),
+  );
+  const [request, confirmation] = layout.edges;
+  expect(request.points).toHaveLength(2);
+  expect(confirmation.points).toHaveLength(2);
+  expect(request.points[0].y).toBe(request.points[1].y);
+  expect(confirmation.points[0].y).toBe(confirmation.points[1].y);
+  expect(Math.abs(request.points[0].y - confirmation.points[0].y)).toBeCloseTo(
+    24,
+  );
+  expect(request.label!.y + request.label!.height).toBeLessThan(
+    request.points[0].y,
+  );
+  expect(confirmation.label!.y).toBeGreaterThan(confirmation.points[0].y);
+  for (const edge of layout.edges.slice(2)) {
+    expect(edge.points).toHaveLength(2);
+    expect(edge.points[0].x).toBeCloseTo(edge.points[1].x);
+    expect(edge.label!.angle ?? 0).toBe(0);
+  }
+});
+it("aligns linked DFD processes with storage below the primary flow", () => {
+  const data = parseDiagram(
+    'dataFlowDiagram LR\nlevel 1\nexternal A "Customer"\nexternal B "Warehouse"\nprocess P1 "1.0" "Receive order"\nprocess P2 "2.0" "Fulfill order"\nstore D1 "Orders"\nA --> P1 : Order details\nP1 --> A : Order confirmation\nP1 --> P2 : Validated order\nP1 --> D1 : Order record\nD1 --> P2 : Pending orders\nP2 --> B : Fulfillment request\nB --> P2 : Shipment status\nP2 --> D1 : Updated order',
+  );
+  const layout = layoutGraph(data, metrics);
+  const byId = new Map(layout.nodes.map((n) => [n.node.id, n]));
+  const a = byId.get("A")!,
+    p1 = byId.get("P1")!,
+    p2 = byId.get("P2")!,
+    b = byId.get("B")!,
+    store = byId.get("D1")!;
+  expect(p1.x).toBeGreaterThan(a.x + a.width);
+  expect(p2.x).toBeGreaterThan(p1.x + p1.width);
+  expect(b.x).toBeGreaterThan(p2.x + p2.width);
+  expect(p1.y + p1.height / 2).toBeCloseTo(p2.y + p2.height / 2);
+  expect(store.y).toBeGreaterThan(Math.max(p1.y + p1.height, p2.y + p2.height));
+  const main = layout.edges.filter(
+    (e) => e.edge.from !== "D1" && e.edge.to !== "D1",
+  );
+  expect(main).toHaveLength(5);
+  for (const edge of main) {
+    expect(edge.points).toHaveLength(2);
+    expect(edge.points[0].y).toBeCloseTo(edge.points[1].y);
+  }
+  const storage = layout.edges.filter(
+    (e) => e.edge.from === "D1" || e.edge.to === "D1",
+  );
+  expect(storage).toHaveLength(3);
+  expect(store.width).toBe(sizeNode(store.node, metrics).width);
+  expect(store.x + store.width / 2).toBeCloseTo(p2.x + p2.width / 2);
+  for (const edge of storage) {
+    if (edge.edge.from !== "P1") {
+      expect(edge.points).toHaveLength(2);
+      expect(edge.points[0].x).toBeCloseTo(edge.points[1].x);
+    }
+    expect(edge.label!.angle ?? 0).toBe(0);
+    expect(edge.label!.y).toBeGreaterThan(p1.y + p1.height);
+    if (edge.edge.from !== "P1")
+      expect(edge.label!.y + edge.label!.height).toBeLessThan(store.y);
+  }
+  const pending = storage.find((e) => e.edge.from === "D1")!;
+  const updated = storage.find((e) => e.edge.from === "P2")!;
+  expect(pending.points[0].x - updated.points[0].x).toBeCloseTo(24);
+  expect(updated.label!.x + updated.label!.width).toBeLessThan(
+    updated.points[0].x,
+  );
+  expect(pending.label!.x).toBeGreaterThan(pending.points[0].x);
+  for (const edge of layout.edges) {
+    expect(edge.label!.angle ?? 0).toBe(0);
+    for (const node of layout.nodes)
+      expect(overlaps(edge.label!, node)).toBe(false);
+    for (const other of layout.edges.filter((e) => e !== edge)) {
+      expect(overlaps(edge.label!, other.label!)).toBe(false);
+      for (let i = 1; i < other.points.length; i++)
+        expect(
+          segmentHits(other.points[i - 1], other.points[i], edge.label!, 1),
+        ).toBe(false);
+    }
+  }
+  for (const edge of layout.edges) {
+    expect(edge.curve).toBeUndefined();
+    for (let i = 1; i < edge.points.length; i++) {
+      expect(
+        edge.points[i].x === edge.points[i - 1].x ||
+          edge.points[i].y === edge.points[i - 1].y,
+      ).toBe(true);
+      for (const node of layout.nodes.filter(
+        (n) => n.node.id !== edge.edge.from && n.node.id !== edge.edge.to,
+      )) {
+        expect(segmentHits(edge.points[i - 1], edge.points[i], node)).toBe(
+          false,
+        );
+      }
+    }
+  }
+  const mediated = layoutGraph(
+    {
+      ...data,
+      edges: data.edges.filter((e) => e.from !== "P1" || e.to !== "P2"),
+    },
+    metrics,
+  );
+  expect(mediated.nodes.find((n) => n.node.id === "P2")!.x).toBeGreaterThan(
+    mediated.nodes.find((n) => n.node.id === "P1")!.x,
+  );
+});
 it("optimizes Release & Rollback Controller actor associations independently of declaration order", () => {
   const source = `usecase
 direction LR
@@ -201,13 +341,13 @@ D ..> E : <<include>>`),
 });
 
 it.each([
-  "stateDiagram-v2",
+  "stateDiagram",
   "flowchart TD",
   "classDiagram",
 ])("separates labeled bidirectional relationships in %s", (kind) => {
   const source =
-    kind === "stateDiagram-v2"
-      ? `stateDiagram-v2
+    kind === "stateDiagram"
+      ? `stateDiagram
 [*] --> Draft
 Draft --> Review : Submit
 Review --> Draft : Revise
@@ -710,7 +850,7 @@ User "1" *-- "0..*" Order : places`),
 });
 it.each([
   ["classDiagram", "class A\nclass B\nA --> B : "],
-  ["stateDiagram-v2", "A --> B : "],
+  ["stateDiagram", "A --> B : "],
   ["usecase", 'systemBoundary "System"\nA("A")\nB("B")\nend\nA ..> B : '],
   ["deploymentDiagram", "device A\ndevice B\nA --> B : "],
 ])("reserves a straight corridor for long plain labels in %s", (header, source) => {

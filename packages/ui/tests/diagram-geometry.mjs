@@ -6,7 +6,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, createServer } from "vite";
-import { withBrowser, pause } from "./browser.mjs";
+import {
+  withBrowser,
+  pause,
+  setCodeEditorValue,
+  checkPinchZoom,
+} from "./browser.mjs";
 
 const docsUrl = process.env.DOCS_URL || "http://localhost:3100";
 const svgSelector = "main .preview svg[data-diagram-kind]";
@@ -37,6 +42,9 @@ const families = [
   ["Use case", "usecase"],
   ["Sequence", "sequence"],
   ["Entity relationship", "er"],
+  ["Data flow (Level 0)", "dfd"],
+  ["Data flow (Level 1)", "dfd"],
+  ["Data flow (Level 2)", "dfd"],
   ["Mindmap", "mindmap"],
   ["Gantt", "gantt"],
   ["Pie chart", "pie"],
@@ -56,7 +64,12 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
         const scale=Math.min(2,4096/Math.max(box.width,box.height));
         return [Math.round(box.width*scale),Math.round(box.height*scale)];
       })()`);
-      await click(scope + ' button[aria-label="Save image"]');
+      await click(
+        scope +
+          ' button[aria-label="Save image"], ' +
+          scope +
+          ' button[aria-label="Save image again"]',
+      );
       await waitFor(
         `!!document.querySelector(${JSON.stringify(scope + ' button[aria-label="Save image again"]')})`,
       );
@@ -81,7 +94,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   }
   await send("Page.navigate", { url: docsUrl + "/#diagram-playground" });
   await waitFor(
-    "!!document.querySelector('textarea[aria-label=\"Diagram source\"]')",
+    "!!document.querySelector('[data-code-editor][aria-label=\"Diagram source\"][data-ready=true]')",
   );
   async function preset(label, kind) {
     const chart = ["gantt", "pie", "xy"].includes(kind);
@@ -754,10 +767,12 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   assert.ok(
     await evaluate(`(()=>{
     const svg=document.querySelector(${JSON.stringify(svgSelector)});
-    const actor=svg.querySelector('[data-node-type=actor] circle');
+    const actor=svg.querySelector('[data-node-id="Service"] circle');
+    const customer=svg.querySelector('[data-node-id="Customer"] circle');
     const line=svg.querySelector('[data-edge-from]');
     const a=getComputedStyle(actor), b=getComputedStyle(line);
-    return a.strokeWidth===b.strokeWidth&&a.stroke===b.stroke;
+    const custom=getComputedStyle(customer);
+    return a.strokeWidth===b.strokeWidth&&a.stroke===b.stroke&&custom.strokeWidth===b.strokeWidth&&custom.stroke==='rgb(82, 125, 173)';
   })()`),
   );
   const ports = await evaluate(`(()=>{
@@ -1027,7 +1042,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   });
   await send("Emulation.setTouchEmulationEnabled", {
     enabled: true,
-    maxTouchPoints: 1,
+    maxTouchPoints: 2,
   });
   await pause(200);
   if (
@@ -1088,12 +1103,19 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     reset.fits && Math.abs(reset.x) < 2 && Math.abs(reset.y) < 2,
     JSON.stringify(reset),
   );
+  await checkPinchZoom(
+    { send, evaluate, waitFor },
+    "dialog[open] svg[data-diagram-kind]",
+  );
   // A focused toolbar tooltip dismisses first; test Escape from the canvas.
   await evaluate(
     "document.querySelector('dialog[open] [aria-label=\"Diagram canvas; scroll to pan\"]').focus({preventScroll:true})",
   );
   await escape();
   await waitFor("!document.querySelector('dialog[open]')");
+  await click('main .preview button[aria-label="Fit and center"]');
+  await pause(120);
+  await checkPinchZoom({ send, evaluate, waitFor }, svgSelector);
   await send("Emulation.setTouchEmulationEnabled", { enabled: false });
   await send("Emulation.setDeviceMetricsOverride", {
     width: 1440,
@@ -1105,6 +1127,48 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     "!!document.querySelector('button[aria-label=\"Split view\"]')",
   );
   await click('button[aria-label="Split view"]');
+  await preset("Data flow (Level 1)", "dfd");
+  await waitFor(
+    "!!document.querySelector('main .preview [data-node-id=Receive]')",
+  );
+  for (const theme of ["light", "dark"]) {
+    await evaluate(
+      "document.documentElement.dataset.theme=" + JSON.stringify(theme),
+    );
+    const info = await evaluate(
+      `(()=>{const svg=document.querySelector('main .preview svg[data-diagram-kind=dfd]');const p=svg.querySelector('[data-node-id=Receive] rect');return {fill:getComputedStyle(p).fill,stroke:getComputedStyle(p).stroke,flows:svg.querySelectorAll('[data-edge-label][data-label-style=plain]').length,stores:svg.querySelectorAll('[data-node-type=dfd-store]').length}})()`,
+    );
+    assert.equal(info.fill, "rgb(220, 232, 248)");
+    assert.equal(info.stroke, "rgb(129, 149, 177)");
+    assert.equal(info.flows, 8);
+    assert.equal(info.stores, 1);
+  }
+  const dfdGeometry = await evaluate(`(()=>{
+    const svg=document.querySelector('main .preview svg[data-diagram-kind=dfd]');
+    const node=id=>svg.querySelector('[data-node-id="'+id+'"]').getBoundingClientRect();
+    const a=node('Customer'),p1=node('Receive'),p2=node('Fulfill'),b=node('Warehouse'),store=node('D1');
+    const main=[...svg.querySelectorAll('[data-edge-from]')].filter(e=>e.dataset.edgeFrom!=='D1'&&e.dataset.edgeTo!=='D1');
+    const pair=main.filter(e=>[e.dataset.edgeFrom,e.dataset.edgeTo].includes('Customer')).map(e=>e.getPointAtLength(0).y);
+    return {aligned:Math.abs((p1.top+p1.height/2)-(p2.top+p2.height/2))<1,ordered:a.right<p1.left&&p1.right<p2.left&&p2.right<b.left,below:store.top>Math.max(p1.bottom,p2.bottom),straight:main.every(e=>/^M[^LQC]+L[^LQC]+$/.test(e.getAttribute('d'))&&Math.abs(e.getPointAtLength(0).y-e.getPointAtLength(e.getTotalLength()).y)<.01),parallel:pair.length===2&&Math.abs(pair[0]-pair[1])>=23.99,square:[...svg.querySelectorAll('[data-edge-from]')].every(e=>!/[QC]/.test(e.getAttribute('d')))};
+  })()`);
+  assert.ok(
+    Object.values(dfdGeometry).every(Boolean),
+    JSON.stringify(dfdGeometry),
+  );
+  const storageGeometry = await evaluate(`(()=>{
+    const svg=document.querySelector('main .preview svg[data-diagram-kind=dfd]');
+    const process=svg.querySelector('[data-node-id=Fulfill]').getBBox();
+    const store=svg.querySelector('[data-node-id=D1]').getBBox();
+    const pair=[...svg.querySelectorAll('[data-edge-from]')].filter(e=>[e.dataset.edgeFrom,e.dataset.edgeTo].includes('D1')&&[e.dataset.edgeFrom,e.dataset.edgeTo].includes('Fulfill'));
+    const labels=[...svg.querySelectorAll('[data-edge-label]')];
+    return {compact:store.width<=process.width*1.3,vertical:pair.length===2&&pair.every(e=>/^M[^LQC]+L[^LQC]+$/.test(e.getAttribute('d'))&&Math.abs(e.getPointAtLength(0).x-e.getPointAtLength(e.getTotalLength()).x)<.01),parallel:pair.length===2&&Math.abs(pair[0].getPointAtLength(0).x-pair[1].getPointAtLength(0).x)>=23.99,horizontalLabels:labels.every(e=>Math.abs(e.transform.baseVal.consolidate().matrix.b)<.001&&Math.abs(e.transform.baseVal.consolidate().matrix.c)<.001)};
+  })()`);
+  assert.ok(
+    Object.values(storageGeometry).every(Boolean),
+    JSON.stringify(storageGeometry),
+  );
+  await downloadImage("main .preview", "Order management.png");
+  await evaluate("document.documentElement.dataset.theme='light'");
   const taskBoardSource = `usecase
 direction LR
 actor Member
@@ -1157,11 +1221,11 @@ RollbackRelease ..> ApproveOverride : <<extend>>`;
     [stateSource, "state", 3],
     [releaseSource, "usecase", 5],
   ]) {
-    await evaluate(`(()=>{
-      const editor=document.querySelector('textarea[aria-label="Diagram source"]');
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(editor,${JSON.stringify(source)});
-      editor.dispatchEvent(new Event('input',{bubbles:true}));
-    })()`);
+    await setCodeEditorValue(
+      { send, evaluate, waitFor },
+      "Diagram source",
+      source,
+    );
     await waitFor(
       `document.querySelector(${JSON.stringify(svgSelector)})?.dataset.diagramKind===${JSON.stringify(kind)}&&document.querySelectorAll('main .preview [data-edge-label]').length===${count}`,
     );
@@ -1214,11 +1278,11 @@ RollbackRelease ..> ApproveOverride : <<extend>>`;
   }
   const nestedSource =
     'usecase\nactor Customer\nactor Gateway <<system>>\nsystemBoundary "Payment"\n  systemBoundary "Authorization"\n    A("Authorize")\n    B("Validate")\n  end\n  systemBoundary "Settlement"\n    C("Settle")\n    D("Retry")\n  end\nend\nCustomer --- A\nGateway --- C\nA ..> B : <<include>>\nB ..> C : <<include>>\nD ..> C : <<extend>>';
-  await evaluate(`(()=>{
-    const editor=document.querySelector('textarea[aria-label="Diagram source"]');
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(editor,${JSON.stringify(nestedSource)});
-    editor.dispatchEvent(new Event('input',{bubbles:true}));
-  })()`);
+  await setCodeEditorValue(
+    { send, evaluate, waitFor },
+    "Diagram source",
+    nestedSource,
+  );
   await waitFor(
     "document.querySelectorAll('main .preview [data-group-id]').length===3",
   );
@@ -1278,11 +1342,11 @@ Cancel ..> Match : <<include>>
 Match ..> Publish : <<include>>
 Risk ..> Halt : <<extend>>
 Publish ..> Audit : <<include>>`;
-  await evaluate(`(()=>{
-    const editor=document.querySelector('textarea[aria-label="Diagram source"]');
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(editor,${JSON.stringify(orderBookSource)});
-    editor.dispatchEvent(new Event('input',{bubbles:true}));
-  })()`);
+  await setCodeEditorValue(
+    { send, evaluate, waitFor },
+    "Diagram source",
+    orderBookSource,
+  );
   await waitFor(
     "document.querySelectorAll('main .preview [data-node-type=usecase]').length===7",
   );

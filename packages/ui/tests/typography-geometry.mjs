@@ -320,6 +320,8 @@ await withBrowser(async ({ send, evaluate, waitFor }) => {
     "separator",
     "skeleton",
     "spinner",
+    "find-replace",
+    "code-editor",
   ];
   for (const page of remaining) {
     assert.ok(ids.includes(page), page);
@@ -335,9 +337,9 @@ await withBrowser(async ({ send, evaluate, waitFor }) => {
       page,
     );
   }
-  assert.equal(cases.length + remaining.length, 44);
+  assert.equal(cases.length + remaining.length, 46);
   console.log(
-    "All 44 documentation previews visited; " +
+    "All 46 documentation previews visited; " +
       count +
       " geometry measurements; maximum single-line ink offset " +
       maxInk.toFixed(2) +

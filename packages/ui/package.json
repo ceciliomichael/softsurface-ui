@@ -26,8 +26,10 @@
   "private": true,
   "dependencies": {
     "@shikijs/langs": "4.6.0",
+    "@shikijs/monaco": "4.6.0",
     "@shikijs/themes": "4.6.0",
     "katex": "^0.19.1",
+    "monaco-editor": "0.58.0",
     "react-markdown": "^10.1.0",
     "remark-directive": "^4.0.0",
     "remark-gfm": "^4.0.1",

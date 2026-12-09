@@ -46,6 +46,10 @@ import {
   Tabs,
   Stepper,
   Sidebar,
+  FindReplace,
+  type FindReplaceProps,
+  CodeEditor,
+  type CodeEditorProps,
   SidebarHeader,
   SidebarBrand,
   SidebarFooter,
@@ -212,9 +216,20 @@ it("exports a typed props contract for every component", () => {
   expectTypeOf<ComponentProps<typeof Stepper>>().toEqualTypeOf<StepperProps>();
   expectTypeOf<ComponentProps<typeof Sidebar>>().toEqualTypeOf<SidebarProps>();
   expectTypeOf<
+    ComponentProps<typeof FindReplace>
+  >().toEqualTypeOf<FindReplaceProps>();
+  expectTypeOf<
+    ComponentProps<typeof CodeEditor>
+  >().toEqualTypeOf<CodeEditorProps>();
+  expectTypeOf<
+    "lineNumbers" extends keyof TextareaProps ? true : false
+  >().toEqualTypeOf<false>();
+  expectTypeOf<
     ComponentProps<typeof SidebarHeader>
   >().toEqualTypeOf<SidebarSectionProps>();
-  expectTypeOf<ComponentProps<typeof SidebarBrand>>().toEqualTypeOf<SidebarBrandProps>();
+  expectTypeOf<
+    ComponentProps<typeof SidebarBrand>
+  >().toEqualTypeOf<SidebarBrandProps>();
   expectTypeOf<
     ComponentProps<typeof SidebarFooter>
   >().toEqualTypeOf<SidebarSectionProps>();

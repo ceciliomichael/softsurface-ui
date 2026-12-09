@@ -4,6 +4,7 @@ export const customizationTargets: Record<string, string> = {
   "icon-button": "button",
   input: "input (even when icons are present)",
   textarea: "textarea",
+  "code-editor": "outer editor surface; onEditorMount exposes the editor instance",
   checkbox: "native checkbox input",
   switch: "switch button",
   dropdown: "trigger button",
@@ -37,6 +38,7 @@ export const customizationTargets: Record<string, string> = {
   sidebar:
     "native aside (SidebarItem targets the actual link or button; SidebarDrawer targets the native dialog)",
   "button-group": "group container",
+  "find-replace": "outer Card search group",
   toggle: "button",
   "toggle-group": "group container",
   markdown: "outer document div",
@@ -128,7 +130,6 @@ export const additionalApi: Record<string, string[][]> = {
     nativeChangeRow,
   ],
   textarea: [
-    ["lineNumbers", "boolean (logical source lines; no soft wrap)", "false"],
     ["value / defaultValue", "native textarea value", "optional"],
     ["onValueChange", "(value: string) => void", "optional"],
     nativeChangeRow,

@@ -6,6 +6,7 @@ import type {
 
 export type Direction = "TB" | "BT" | "LR" | "RL";
 export type DiagramKind =
+  | "dfd"
   | "flowchart"
   | "class"
   | "state"
@@ -20,6 +21,9 @@ export type DiagramKind =
   | "xy"
   | ExtendedChartKind;
 export type NodeType =
+  | "dfd-external"
+  | "dfd-process"
+  | "dfd-store"
   | "process"
   | "decision"
   | "terminal"
@@ -59,6 +63,14 @@ export interface DiagramStyle {
   fill?: string;
   stroke?: string;
   color?: string;
+  headerFill?: string;
+  headerColor?: string;
+  memberColor?: string;
+  divider?: string;
+  keyFill?: string;
+  keyColor?: string;
+  lifeline?: string;
+  labelFill?: string;
   strokeWidth?: number;
   dash?: string;
 }
@@ -66,6 +78,8 @@ export interface DiagramNodeData {
   id: string;
   type: NodeType;
   label: string;
+  /** Display identifier for DFD processes and stores. */
+  number?: string;
   actorKind?: "human" | "system";
   group?: string;
   stereotype?: string;
@@ -91,6 +105,7 @@ export interface DiagramGroupData {
   kind?: "partition" | "device" | "node" | "environment";
   group?: string;
   direction?: Direction;
+  style?: DiagramStyle;
 }
 export interface DiagramTask {
   id: string;
@@ -118,6 +133,8 @@ export interface DiagramChartData {
 }
 export interface DiagramData {
   kind?: DiagramKind;
+  /** Level 0 is context; positive numbers are decomposition levels. "context" aliases 0. */
+  level?: "context" | number;
   title?: string;
   direction?: Direction;
   nodes: readonly DiagramNodeData[];

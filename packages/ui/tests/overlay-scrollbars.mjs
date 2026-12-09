@@ -15,7 +15,7 @@ await withBrowser(async ({ send, evaluate, waitFor }) => {
     "document.documentElement.hasAttribute('data-ss-overlay-scrollbars')",
   );
   await waitFor(
-    "!!document.querySelector('textarea[aria-label=\"Diagram source\"]')",
+    "!!document.querySelector('[data-code-editor][aria-label=\"Diagram source\"][data-ready=true]')",
   );
 
   const count = () =>

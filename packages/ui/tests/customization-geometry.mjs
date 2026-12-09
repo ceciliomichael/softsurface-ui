@@ -256,69 +256,19 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
   await evaluate("document.documentElement.dataset.theme='dark'");
   assert.equal((await geometry()).control, "16px");
   await evaluate("location.hash='textarea'");
-  await waitFor("!!document.querySelector('#textarea-numbered')");
-  const alignment = () =>
-    evaluate(`(()=>{
-    const field=document.querySelector('#textarea-numbered');
-    const gutter=field.parentElement.querySelector('[data-line-number-gutter]');
-    const labels=gutter.firstElementChild;
-    const s=getComputedStyle(field),n=getComputedStyle(labels);
-    return {lines:labels.textContent, aligned:Math.abs(labels.getBoundingClientRect().top+parseFloat(n.paddingTop)-(field.getBoundingClientRect().top+parseFloat(s.borderTopWidth)+parseFloat(s.paddingTop)-field.scrollTop))<=1, height:n.lineHeight===s.lineHeight,clipped:gutter.clientHeight===field.clientHeight,hidden:gutter.getAttribute('aria-hidden')==='true'};
-  })()`);
-  let result = await alignment();
-  assert.equal(result.lines, "1\n2\n3\n4\n5");
-  assert.ok(
-    result.aligned && result.height && result.clipped && result.hidden,
-    JSON.stringify(result),
-  );
+  await waitFor("!!document.querySelector('#textarea-default')");
   const long = Array.from(
     { length: 120 },
     (_, i) => "Line " + i + " " + "source ".repeat(40),
   ).join("\n");
-  await evaluate(`(()=>{
-    const field=document.querySelector('#textarea-numbered');
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,${JSON.stringify(long)});
-    field.dispatchEvent(new Event('input',{bubbles:true}));
-  })()`);
-  await waitFor(
-    "document.querySelector('#textarea-numbered').parentElement.querySelector('[data-line-number-gutter]').textContent.endsWith('120')",
-  );
-  await evaluate(
-    "(()=>{const field=document.querySelector('#textarea-numbered');field.scrollTop=200;field.scrollLeft=160;})()",
-  );
-  await pause(150);
-  result = await alignment();
-  assert.ok(
-    result.aligned && result.height && result.clipped,
-    JSON.stringify(result),
-  );
-  assert.ok(
-    await evaluate("document.querySelector('#textarea-numbered').scrollLeft>0"),
-  );
-  await evaluate(
-    "document.querySelector('#textarea-numbered').style.lineHeight='23px';document.querySelector('#textarea-numbered').style.fontSize='15px'",
-  );
-  await pause(150);
-  result = await alignment();
-  assert.ok(
-    result.aligned && result.height && result.clipped,
-    JSON.stringify(result),
-  );
-  // Check painted overlay thumbs at both scroll limits and confirm that the
-  // line-number gutter and native resize handle are excluded from the track.
+  // Ordinary textarea retains native scrolling and resize affordances.
   await waitFor(
     "document.documentElement.hasAttribute('data-ss-overlay-scrollbars')",
   );
   await evaluate(
     "document.documentElement.style.setProperty('--ss-scrollbar-thumb','#ff00ff');document.documentElement.style.setProperty('--ss-scrollbar-thumb-hover','#ff00ff')",
   );
-  const widerGutter =
-    long + "\n" + Array.from({ length: 1000 }, () => "source").join("\n");
-  for (const [id, source] of [
-    ["textarea-default", long],
-    ["textarea-numbered", long],
-    ["textarea-numbered", widerGutter],
-  ]) {
+  for (const [id, source] of [["textarea-default", long]]) {
     await evaluate(`(()=>{
       const field=document.getElementById(${JSON.stringify(id)});
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,${JSON.stringify(source)});

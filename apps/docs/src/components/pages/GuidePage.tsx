@@ -332,7 +332,8 @@ export function GuidePage({ page }: { page: string }) {
         Expand any diagram into a full-viewport viewer with a stationary toolbar
         and a centered, fitted canvas. Drag with a mouse or touch, hold Space
         and drag, or focus the canvas and use the arrow keys to move freely in
-        every direction. Control + scroll zooms around the pointer. Fit and
+        every direction. Pinch with two fingers on touchscreens to zoom around
+        the moving midpoint. Control + scroll zooms around the pointer. Fit and
         center restores the fitted scale and centers the canvas. Closing the
         expanded viewer preserves the inline zoom and pan.
       </p>
@@ -340,12 +341,13 @@ export function GuidePage({ page }: { page: string }) {
       <p>
         Flowcharts, class diagrams, state diagrams, activity diagrams,
         deployment diagrams, use cases, sequence diagrams, ER diagrams, and
-        mindmaps. Connected diagrams reserve measured label space before
-        routing, including clearance near arrowheads and bends. UML labels
-        remain close and parallel to connectors, while ER relationship cards and
-        flowchart-style badges retain their appearance. Choose a preset in the
-        playground to explore each grammar. For Gantt, pie and XY charts, see
-        the <a href="#chart-guide">chart syntax guide</a>.
+        mindmaps, plus data flow diagrams. Connected diagrams reserve measured
+        label space before routing, including clearance near arrowheads and
+        bends. UML labels remain close and parallel to connectors, while ER
+        relationship cards and flowchart-style badges retain their appearance.
+        Choose a preset in the playground to explore each grammar. For Gantt,
+        pie and XY charts, see the <a href="#chart-guide">chart syntax guide</a>
+        .
       </p>
       <h2 id="flowcharts">Flowcharts</h2>
       <Code
@@ -402,6 +404,21 @@ export function GuidePage({ page }: { page: string }) {
           'usecase\nactor Customer\nactor Gateway <<system>>\nsystemBoundary "Payments"\n  A("Authorize")\n  B("Validate")\nend\nCustomer --- A\nGateway --- B\nA ..> B : <<include>>'
         }
       />
+      <h2 id="data-flow">Data flow diagrams</h2>
+      <p>
+        Model information moving between external entities, numbered processes
+        and data stores using Gane–Sarson notation. Label every directional data
+        flow. Level 0 is the context diagram; Level 1 shows major processes and
+        stores, and Level 2 decomposes a process further. All presets use
+        horizontal layout (LR); specify TB for vertical layout. On mobile,
+        spread or pinch two fingers to zoom the canvas.
+      </p>
+      <Code
+        language="text"
+        code={
+          'dataFlowDiagram LR\nlevel 1\nexternal Customer "Customer"\nprocess P1 "1.0" "Process order"\nstore D1 "Orders"\nCustomer --> P1 : Order details\nP1 --> Customer : Confirmation\nP1 --> D1 : Order record'
+        }
+      />
       <h2 id="reference">Reference</h2>
       <p>
         <a href="#diagram">Diagram component API</a> ·{" "}
@@ -430,7 +447,7 @@ export function GuidePage({ page }: { page: string }) {
       <Code
         language="text"
         code={
-          'xychart-beta\n    x-axis [Jan, Feb, Mar]\n    bar "Revenue" [30, 52, 45] color:#527DAD\n    line "Target" [40, 45, 60] color:#4F947B'
+          'xychart\n    x-axis [Jan, Feb, Mar]\n    bar "Revenue" [30, 52, 45] color:#527DAD\n    line "Target" [40, 45, 60] color:#4F947B'
         }
       />
       <h2 id="pie">Pie chart</h2>

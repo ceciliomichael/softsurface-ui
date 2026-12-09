@@ -8,7 +8,10 @@ export const diagramPresets = {
     B -->|Yes| C[Save Data]
     B -->|No| D[Show Error]
     C --> E((End))
-    D --> A`,
+    D --> A
+    style node B fill:#f8e8c8,stroke:#ac8650
+    style node C fill:#dceee3,stroke:#638f74
+    style node D fill:#f5dddd,stroke:#bb7777`,
   complex: `flowchart TB
     %% Comments should be ignored by parser
     Start([Start: System Init]) ==> Auth{Authenticated?}
@@ -68,8 +71,12 @@ export const diagramPresets = {
     BaseEntity <|-- User : inherits
     BaseEntity <|-- Order : inherits
     Repository <|.. User : implements
-    User "1" *-- "0..*" Order : places`,
-  state: `stateDiagram-v2
+    User "1" *-- "0..*" Order : places
+    styleDefault node class header-fill:#dce8f8
+    style node Repository header-fill:#e4dff3,stroke:#9685b5
+    style node User header-fill:#dceee3,stroke:#86ad96
+    style edge 3 stroke:#527dad`,
+  state: `stateDiagram
     [*] --> Idle
     Idle --> Processing : ReceiveJob
 
@@ -88,7 +95,10 @@ export const diagramPresets = {
     UpdateMetrics --> join_state
     SendWebhook --> join_state
 
-    join_state --> [*]`,
+    join_state --> [*]
+    style node Idle fill:#dce8f8,stroke:#7891b2
+    style group Processing fill:#edf2fa,header-fill:#dce8f8,stroke:#7891b2
+    style node Validating fill:#dceee3,stroke:#86ad96`,
   activity: `activityDiagram
     start
     :Receive order;
@@ -100,7 +110,10 @@ export const diagramPresets = {
     object Order record
     :Record outcome;
     note: Retain the transaction history
-    stop`,
+    stop
+    styleDefault node decision fill:#f7e8cf,stroke:#b9a077
+    style node "Reserve inventory" fill:#dceee3,stroke:#86ad96
+    style node "Request payment update" fill:#f5dddd,stroke:#bb7777`,
   activityLoops: `activityDiagram
     start
     while (More orders?) is (yes)
@@ -138,7 +151,10 @@ export const diagramPresets = {
     :Send confirmation;
     |Customer|
     :Receive confirmation;
-    stop`,
+    stop
+    style group "Customer" header-fill:#dce8f8
+    style group "Order service" header-fill:#dceee3
+    style group "Fulfillment" header-fill:#f7e8cf`,
   deployment: `deploymentDiagram
     direction LR
     device Client as "Client device" {
@@ -154,7 +170,11 @@ export const diagramPresets = {
         artifact Schema as "Order schema"
     }
     Client --- Server : HTTPS
-    Server --- Database : SQL`,
+    Server --- Database : SQL
+    styleDefault group device fill:#edf2fa,stroke:#8195b1
+    style group Runtime header-fill:#dce8f8
+    style group Database fill:#f7e8cf,stroke:#b9a077
+    style node API fill:#dceee3,stroke:#86ad96`,
   usecase: `usecase
 direction LR
 
@@ -173,7 +193,10 @@ Customer --- Order
 Customer --- Track
 Service --- Login
 Service --- Manage
-Order ..> Login : <<include>>`,
+Order ..> Login : <<include>>
+style group "Order Management" header-fill:#dce8f8
+style node Customer stroke:#527dad,color:#527dad
+style node Order fill:#dceee3,stroke:#86ad96`,
   sequence: `sequenceDiagram
     actor User
     participant API as API Gateway
@@ -181,7 +204,10 @@ Order ..> Login : <<include>>`,
     User->>API: Save project
     API->>DB: Insert record
     DB-->>API: Record created
-    API-->>User: Success`,
+    API-->>User: Success
+    style node API fill:#dce8f8,stroke:#7891b2,lifeline:#7891b2
+    style node DB fill:#dceee3,stroke:#86ad96,lifeline:#86ad96
+    style edge 1 stroke:#527dad,color:#527dad`,
   er: `erDiagram
     CUSTOMER {
         UUID id PK
@@ -192,7 +218,51 @@ Order ..> Login : <<include>>`,
         UUID customer_id FK
         decimal total
     }
-    CUSTOMER ||--o{ ORDER : places`,
+    CUSTOMER ||--o{ ORDER : places
+    styleDefault node entity key-fill:#dce8f8,key-color:#344863
+    style node CUSTOMER header-fill:#dce8f8,stroke:#7891b2
+    style node ORDER header-fill:#dceee3,stroke:#86ad96
+    style edge 0 stroke:#527dad,label-fill:#dce8f8`,
+  dfdContext: `dataFlowDiagram LR
+    title Order management context
+    level 0
+    external Customer "Customer"
+    external Warehouse "Warehouse"
+    process System "0" "Order management"
+    Customer --> System : Order details
+    System --> Customer : Order confirmation
+    System --> Warehouse : Fulfillment request
+    Warehouse --> System : Shipment status`,
+  dfd: `dataFlowDiagram LR
+    title Order management
+    level 1
+    external Customer "Customer"
+    external Warehouse "Warehouse"
+    process Receive "1.0" "Receive order"
+    process Fulfill "2.0" "Fulfill order"
+    store D1 "Orders"
+    Customer --> Receive : Order details
+    Receive --> Customer : Order confirmation
+    Receive --> Fulfill : Validated order
+    Receive --> D1 : Order record
+    D1 --> Fulfill : Pending orders
+    Fulfill --> Warehouse : Fulfillment request
+    Warehouse --> Fulfill : Shipment status
+    Fulfill --> D1 : Updated order
+    styleDefault node dfd-process fill:#dce8f8,stroke:#8195b1
+    style node D1 fill:#dceee3,stroke:#86ad96`,
+  dfdLevel1: `dataFlowDiagram LR
+    title Receive order decomposition
+    level 2
+    external Customer "Customer"
+    process Validate "1.1" "Validate order"
+    process Record "1.2" "Record order"
+    store D1 "Orders"
+    Customer --> Validate : Order details
+    Validate --> Record : Validated order
+    Record --> Validate : Recorded order
+    Validate --> Customer : Order confirmation
+    Record --> D1 : Order record`,
   mindmap: `mindmap
   root((SoftSurface))
     Components
@@ -200,7 +270,10 @@ Order ..> Login : <<include>>`,
       Fields
     Content
       Markdown
-      Diagrams`,
+      Diagrams
+  style node root fill:#dce8f8,stroke:#7891b2
+  style node "Components" fill:#dceee3,stroke:#86ad96
+  style node "Content" fill:#f7e8cf,stroke:#b9a077`,
 };
 export const diagramPresetLabels: Record<keyof typeof diagramPresets, string> =
   {
@@ -216,6 +289,9 @@ export const diagramPresetLabels: Record<keyof typeof diagramPresets, string> =
     usecase: "Use case",
     sequence: "Sequence",
     er: "Entity relationship",
+    dfdContext: "Data flow (Level 0)",
+    dfd: "Data flow (Level 1)",
+    dfdLevel1: "Data flow (Level 2)",
     mindmap: "Mindmap",
   };
 export function useDiagramWorkspace() {

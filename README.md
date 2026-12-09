@@ -69,14 +69,14 @@ Application interface components:
 
 | Category | Components |
 | --- | --- |
-| Actions | Button, IconButton, ButtonGroup, DropdownMenu, Toggle, ToggleGroup |
+| Actions | Button, IconButton, ButtonGroup, DropdownMenu, Toggle, ToggleGroup, FindReplace |
 | Forms | Input, Textarea, Switch, Dropdown, Select, Checkbox, RadioGroup, Slider, NumberInput, FormField, Questionnaire |
 | Data display | Card, Badge, Table, Avatar, Accordion, Progress, Skeleton, EmptyState, Separator, Resizable |
 | Navigation | Sidebar, Tabs, Stepper, Breadcrumb, Pagination |
 | Overlays | Dialog, AlertDialog, Drawer, Tooltip, Popover |
 | Feedback | Alert, Toast, Spinner |
 
-Use Sidebar for grouped application navigation, floating or flush surfaces, icon-rail and offcanvas collapse, and mobile drawers. Use Stepper for controlled or uncontrolled workflows, with horizontal/vertical layouts, four visual variants, optional connectors and customizable indicators. Use Button's optional description, align and wrap props for multiline action rows while preserving ordinary button behavior. The CLI installs Stepper with `npx softsurface-ui@latest add stepper` once the updated registry is released.
+Use FindReplace for editor-independent search and replacement with literal or regex matching, match navigation, optional case preservation and responsive controls. Use CodeEditor for editable source with Monaco's continuous multiline selection, shared Shiki highlighting, optional toolbars and FindReplace. Textarea is a standard multiline form field; the numbered variant is removed. Use Sidebar for grouped application navigation, floating or flush surfaces, icon-rail and offcanvas collapse, and mobile drawers. Use Stepper for controlled or uncontrolled workflows, with horizontal/vertical layouts, four visual variants, optional connectors and customizable indicators. Use Button's optional description, align and wrap props for multiline action rows while preserving ordinary button behavior. The CLI installs Stepper with `npx softsurface-ui@latest add stepper` once the updated registry is released.
 
 ### Markdown and rich content
 
@@ -103,7 +103,7 @@ CommonMark, GFM, syntax-highlighted code, callouts, media, math, diagrams and sa
 npx softsurface-ui add diagram
 ```
 
-The native Diagram engine uses React, TypeScript, CSS Modules and SVG only. It provides automatic layout, reusable diagram nodes, centered semantic labels, zoom, pan, expanded preview with a single toolbar, PNG clipboard copying and PNG downloads of the complete diagram at up to 2× native resolution (4096px maximum on the longest side). No Mermaid or external layout dependency is needed. Flowcharts, class, state, activity, deployment, use-case, sequence, ER and mindmap diagrams work directly or in Markdown. Dedicated XYChart, PieChart and GanttChart components share the same viewer and support custom colors, with separate Charts documentation and playground. Install individually with `npx softsurface-ui@latest add xy-chart pie-chart gantt-chart`. Existing chart source in Diagram and Markdown remains supported. See [Diagram syntax and API](docs/DIAGRAM.md) and [Charts](docs/CHARTS.md).
+The native Diagram engine uses React, TypeScript, CSS Modules and SVG only. It provides automatic layout, reusable diagram nodes, centered semantic labels, zoom, pan, expanded preview with a single toolbar, PNG clipboard copying and PNG downloads of the complete diagram at up to 2× native resolution (4096px maximum on the longest side). No Mermaid or external layout dependency is needed. Flowcharts, class, state, activity, deployment, use-case, sequence, ER, mindmap and Gane–Sarson data flow diagrams work directly or in Markdown. DFD levels are authored separately: Level 0 is context, Level 1 shows major processes and Level 2+ decomposes processes. DFDs default to horizontal layout. Diagram and chart viewers support one-finger pan and two-finger pinch zoom on touchscreens. Dedicated XYChart, PieChart and GanttChart components share the same viewer and support custom colors, with separate Charts documentation and playground. Install individually with `npx softsurface-ui@latest add xy-chart pie-chart gantt-chart`. Existing chart source in Diagram and Markdown remains supported. See [Diagram syntax and API](docs/DIAGRAM.md) and [Charts](docs/CHARTS.md).
 
 ## Make it yours
 

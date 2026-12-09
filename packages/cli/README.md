@@ -14,6 +14,10 @@ The default directory is `src/components/ui`. `init` detects a single existing g
 
 `add --all` copies the complete registry. Updates preserve customized files unless you explicitly pass `--overwrite`; review changes with `diff` first. The CLI stores installation paths and file hashes in `softsurface.json`. Commit this file with the installed components.
 
+Install CodeEditor with `npx softsurface-ui add code-editor` when the containing release is available. The CLI reports Monaco and Shiki dependencies for installation in the consumer. CodeEditor uses bundled local Monaco workers (modern Next.js/Vite) and the shared code surface and FindReplace. The old numbered Textarea variant has been removed; normal Textarea has no editor-engine dependencies.
+
+FindReplace can be installed with `npx softsurface-ui add find-replace` after a release containing it is available. Import FindReplace and useFindReplace from `components/find-replace/FindReplace`; the CLI resolves the matching logic, styles and existing controls without adding an external package.
+
 The upcoming Sidebar source can be installed with `npx softsurface-ui add sidebar` after a release containing it is available. Import Sidebar, SidebarBrand, SidebarHeader, SidebarContent, SidebarGroup, SidebarItem, SidebarFooter, SidebarToggle, SidebarDrawer and useSidebar from components/sidebar/Sidebar. Groups and icons are optional; use React nodes such as SVGs or favicon images for custom icons.
 
 Install Stepper with `npx softsurface-ui@latest add stepper` once available in the published registry. Import Stepper and its named props/types from the copied components/stepper/Stepper file. It resolves only its own source, styles and shared utilities. Button supports optional description, align and wrap props with the existing native button and icon slots.

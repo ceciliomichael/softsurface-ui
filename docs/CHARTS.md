@@ -13,7 +13,7 @@ Import from the installed components/ui/components/charts folder. All components
 ## XY charts
 
 ```text
-xychart-beta
+xychart
     title Revenue
     x-axis [Jan, Feb, Mar]
     y-axis "Revenue" 0 --> 100

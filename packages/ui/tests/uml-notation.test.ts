@@ -153,7 +153,7 @@ User ..> Repository`);
   it("uses open UML control-flow, transition and directed deployment heads", () => {
     for (const source of [
       "activityDiagram\nstart\n:Process;\nstop",
-      "stateDiagram-v2\n[*] --> Draft\nDraft --> Review : Submit\nReview --> [*]",
+      "stateDiagram\n[*] --> Draft\nDraft --> Review : Submit\nReview --> [*]",
       "deploymentDiagram\ndevice Client\ndevice Server\nClient --> Server : HTTPS",
     ])
       expect(

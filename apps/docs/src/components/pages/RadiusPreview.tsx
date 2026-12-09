@@ -59,7 +59,9 @@ export function RadiusPreview() {
             <div className="example-row">
               <Button variant="primary">Save project</Button>
               <Button>Cancel</Button>
-              <Badge tone="success" data-radius-badge="">Ready</Badge>
+              <Badge tone="success" data-radius-badge="">
+                Ready
+              </Badge>
             </div>
             <Input aria-label="Sample project" placeholder="Project name" />
             <Dropdown
@@ -73,7 +75,6 @@ export function RadiusPreview() {
             <Checkbox label="Enable updates" defaultChecked />
             <Textarea
               aria-label="Sample source"
-              lineNumbers
               defaultValue={"# Project\n\nReady to build."}
               rows={3}
             />

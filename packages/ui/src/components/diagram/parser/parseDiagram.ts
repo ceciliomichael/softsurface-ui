@@ -1,6 +1,7 @@
 import type { DiagramData } from "../types";
 import { sourceLines, directionOf, validateData } from "./validation";
 import { parseFlowchart } from "./flowchart";
+import { parseDataFlowDiagram } from "./dataFlowDiagram";
 import { parseClassDiagram } from "./classDiagram";
 import { parseStateDiagram } from "./stateDiagram";
 import { parseActivityDiagram } from "./activityDiagram";
@@ -13,14 +14,19 @@ import { parseGantt } from "./gantt";
 import { parseChart } from "./charts";
 import { isExtendedKind } from "../../charts/internal/chartModels";
 import { parseExtendedChart } from "./charts";
+import { extractDiagramStyles, applyDiagramStyles } from "./diagramStyles";
 
 export function parseDiagram(source: string): DiagramData {
-  const lines = sourceLines(source);
-  const header = lines.shift()?.text;
+  const sourceContent = sourceLines(source);
+  const header = sourceContent.shift()?.text;
   if (!header) throw new Error("Enter a diagram definition.");
+  const styling = extractDiagramStyles(sourceContent);
+  const lines = styling.content;
   const flow = /^(?:flowchart|graph)\s+(TD|TB|BT|LR|RL)$/.exec(header);
+  const dfd = /^dataFlowDiagram(?:\s+(TD|TB|BT|LR|RL))?$/.exec(header);
   let data: DiagramData;
   if (flow) data = parseFlowchart(lines, directionOf(flow[1]));
+  else if (dfd) data = parseDataFlowDiagram(lines, directionOf(dfd[1] ?? "LR"));
   else if (header === "classDiagram") data = parseClassDiagram(lines);
   else if (header === "stateDiagram-v2" || header === "stateDiagram")
     data = parseStateDiagram(lines);
@@ -52,5 +58,5 @@ export function parseDiagram(source: string): DiagramData {
     !(data.kind === "deployment" && data.groups?.length)
   )
     throw new Error("Diagram is empty.");
-  return validateData(data);
+  return validateData(applyDiagramStyles(data, styling));
 }

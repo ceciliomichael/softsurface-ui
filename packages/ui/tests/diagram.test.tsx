@@ -4,6 +4,49 @@ import { afterEach, expect, it } from "vitest";
 import { Diagram, Markdown } from "../src";
 import { createRef } from "react";
 afterEach(cleanup);
+it("renders Gane–Sarson shapes and plain directional labels from typed DFD data", () => {
+  const { container } = render(
+    <Diagram
+      data={{
+        kind: "dfd",
+        level: 1,
+        nodes: [
+          { id: "A", type: "dfd-external", label: "Customer" },
+          {
+            id: "P",
+            type: "dfd-process",
+            number: "1.0",
+            label: "Record order",
+          },
+          { id: "D1", type: "dfd-store", label: "Orders" },
+        ],
+        edges: [
+          { from: "A", to: "P", label: "Order details", end: "arrow" },
+          { from: "P", to: "D1", label: "Order record", end: "arrow" },
+        ],
+      }}
+    />,
+  );
+  expect(container.querySelector('svg[data-diagram-kind="dfd"]')).toBeTruthy();
+  expect(
+    container
+      .querySelector('[data-node-type="dfd-external"] rect')
+      ?.getAttribute("rx"),
+  ).toBe("0");
+  expect(
+    container.querySelector('[data-node-type="dfd-process"]')?.textContent,
+  ).toContain("1.0");
+  expect(
+    container
+      .querySelector('[data-node-type="dfd-store"] path')
+      ?.getAttribute("d"),
+  ).toMatch(/^M\d+(?:\.\d+)? 0H0V/);
+  expect(
+    container
+      .querySelector('[data-edge-label="Order details"]')
+      ?.getAttribute("data-label-style"),
+  ).toBe("plain");
+});
 it("renders UML dependency text without badges while preserving authored source and direction", () => {
   const source =
     'usecase\nsystemBoundary "System"\nA("Base")\nB("Optional")\nend\nB ..> A : <<extend>>';
@@ -177,4 +220,90 @@ it("treats HTML-like node labels as literal text, not executable SVG or HTML", (
   expect(screen.getByRole("img").textContent).toContain(
     "<script>alert(1)</script>",
   );
+});
+
+it("renders custom UML headers, members, ER keys, group colors, and sequence lifelines", () => {
+  const source =
+    "classDiagram\nclass A {\n+id: UUID\n}\nclass B\nA --> B : calls\nstyle node A fill:#ffffff,header-fill:#225588,member-color:#334455,stroke:#667788\nstyle edge 0 stroke:#336699,color:#225588,stroke-width:2";
+  const { container, rerender } = render(<Diagram source={source} />);
+  const node = container.querySelector('[data-node-id="A"]')!;
+  expect(node.querySelector("[data-node-header]")?.getAttribute("fill")).toBe(
+    "#225588",
+  );
+  expect(
+    [...node.querySelectorAll("text")].some((el) => el.style.fill === "#fff"),
+  ).toBe(true);
+  expect(
+    [...node.querySelectorAll("text")].some(
+      (el) => el.style.fill === "#334455",
+    ),
+  ).toBe(true);
+  const edge = container.querySelector<SVGPathElement>('[data-edge-from="A"]')!;
+  expect(edge.style.stroke).toBe("#336699");
+  const markerId = edge.getAttribute("marker-end")?.slice(5, -1);
+  if (markerId)
+    expect(
+      container.querySelector<SVGGElement>('[id="' + markerId + '"] > g')?.style
+        .strokeWidth,
+    ).toBe("2");
+  expect(
+    container.querySelector<SVGTextElement>('[data-edge-label="calls"] text')
+      ?.style.fill,
+  ).toBe("#225588");
+  rerender(
+    <Diagram
+      source={
+        "erDiagram\nA {\nUUID id PK\n}\nB {\nUUID id PK\n}\nA ||--o{ B : owns\nstyle node A header-fill:#224466,key-fill:#cceeff,key-color:#113355\nstyle edge 0 label-fill:#eeeeaa,color:#334455"
+      }
+    />,
+  );
+  expect(
+    container
+      .querySelector('[data-node-id="A"] [data-node-header]')
+      ?.getAttribute("fill"),
+  ).toBe("#224466");
+  expect(
+    container.querySelector<SVGRectElement>(
+      '[data-node-id="A"] [data-entity-key] rect',
+    )?.style.fill,
+  ).toBe("#cceeff");
+  expect(
+    container.querySelector<SVGTextElement>(
+      '[data-node-id="A"] [data-entity-key] text',
+    )?.style.fill,
+  ).toBe("#113355");
+  expect(
+    [
+      ...container.querySelectorAll<SVGRectElement>(
+        '[data-edge-label="owns"] rect',
+      ),
+    ].some((el) => el.style.fill === "#eeeeaa"),
+  ).toBe(true);
+  rerender(
+    <Diagram
+      source={
+        "deploymentDiagram\ndevice Host {\nartifact App\n}\nstyle group Host fill:#eaf0f8,header-fill:#ddeeff,stroke:#445566\nstyle node App fill:#eeffdd"
+      }
+    />,
+  );
+  expect(
+    container
+      .querySelector('[data-group-id="Host"] [data-group-header]')
+      ?.getAttribute("fill"),
+  ).toBe("#ddeeff");
+  expect(
+    container.querySelector<SVGPathElement>('[data-group-id="Host"] > path')
+      ?.style.fill,
+  ).toBe("#eaf0f8");
+  rerender(
+    <Diagram
+      source={
+        "sequenceDiagram\nparticipant A\nparticipant B\nA->>B: Call\nstyle node A fill:#ddeeff,lifeline:#336699"
+      }
+    />,
+  );
+  expect(
+    container.querySelector<SVGPathElement>('[data-lifeline-id="A"]')?.style
+      .stroke,
+  ).toBe("#336699");
 });

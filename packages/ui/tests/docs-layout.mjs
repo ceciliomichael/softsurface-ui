@@ -1,6 +1,11 @@
 // Run with the docs server available at DOCS_URL.
 import assert from "node:assert/strict";
-import { withBrowser, pause } from "./browser.mjs";
+import {
+  withBrowser,
+  pause,
+  setCodeEditorValue,
+  editorShortcut,
+} from "./browser.mjs";
 
 const url = process.env.DOCS_URL || "http://localhost:3100";
 await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
@@ -25,7 +30,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   const ids = await evaluate(
     "[...document.querySelectorAll('.sidebar nav a[href^=\"#\"]')].map(a=>a.hash.slice(1)).filter(id=>id!=='components')",
   );
-  assert.equal(new Set(ids).size, 95);
+  assert.equal(new Set(ids).size, 97);
   for (const width of [360, 390, 768, 1024, 1440, 1920]) {
     await resize(width);
     for (const [id, title] of [
@@ -112,11 +117,8 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
       "parseFloat(getComputedStyle(document.querySelector('nav[aria-label=\"Primary navigation\"] a[aria-current]')).textUnderlineOffset)<=4",
     ),
   );
-  const setSource = async (label, value) => {
-    await evaluate(
-      `(()=>{const el=document.querySelector('textarea[aria-label="'+${JSON.stringify(label)}+'"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`,
-    );
-  };
+  const setSource = (label, value) =>
+    setCodeEditorValue({ send, evaluate, waitFor }, label, value);
   const longMarkdown =
     "# Scroll test\n\n" +
     Array.from(
@@ -128,49 +130,72 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   await waitFor(
     "document.querySelector('[aria-label=\"Preview content\"]').textContent.includes('Paragraph 79')",
   );
+  const editorSelector = '[data-code-editor][aria-label="Markdown source"]';
   for (const theme of ["light", "dark"]) {
-    await evaluate(`(()=>{
-      document.documentElement.dataset.theme=${JSON.stringify(theme)};
-      document.querySelector('textarea[aria-label="Markdown source"]').focus();
-    })()`);
-    await pause(200);
-    const fieldStyle = await evaluate(`(()=>{
-      const editor=document.querySelector('textarea[aria-label="Markdown source"]');
-      const style=getComputedStyle(editor);
-      return {outline:style.outlineStyle,shadow:style.boxShadow,radius:style.borderTopLeftRadius,border:style.borderTopColor};
-    })()`);
-    assert.equal(fieldStyle.outline, "none", theme);
-    assert.notEqual(fieldStyle.shadow, "none", theme);
-    assert.equal(fieldStyle.radius, "8px", theme);
-    assert.equal(fieldStyle.border, "rgba(0, 0, 0, 0)", theme);
+    await evaluate(
+      "document.documentElement.dataset.theme=" + JSON.stringify(theme),
+    );
+    await evaluate(
+      "document.querySelector(" +
+        JSON.stringify(editorSelector + " [role=textbox]") +
+        ").focus()",
+    );
+    await pause(150);
+    const style = await evaluate(
+      `(()=>{const s=getComputedStyle(document.querySelector(${JSON.stringify(editorSelector)}));return {outline:s.outlineStyle,shadow:s.boxShadow,radius:s.borderTopLeftRadius,border:s.borderTopWidth}})()`,
+    );
+    assert.equal(style.outline, "none", theme);
+    assert.equal(style.shadow, "none", theme);
+    assert.equal(style.radius, "14px", theme);
+    assert.equal(style.border, "1px", theme);
   }
-  await evaluate(`(()=>{
-    document.querySelector('textarea[aria-label="Markdown source"]').blur();
-    document.documentElement.dataset.theme="light";
-  })()`);
-  const scrollResult = await evaluate(`(()=>{
-    const editor=document.querySelector('textarea[aria-label="Markdown source"]');
-    const preview=document.querySelector('[aria-label="Preview content"]');
-    const controls=[...document.querySelectorAll('[data-workspace] [data-resizable-panel]>header,[data-workspace] [data-resizable-panel]>footer')];
-    const initial=controls.map(e=>e.getBoundingClientRect().top);
-    editor.scrollTop=250;editor.scrollLeft=100;
-    const previewStill=preview.scrollTop===0;
-    preview.scrollTop=300;
-    return {editor:editor.scrollTop>0, horizontal:editor.scrollLeft>0,preview:preview.scrollTop>0,independent:previewStill&&editor.scrollTop===250,stationary:controls.every((e,i)=>e.getBoundingClientRect().top===initial[i]),page:document.documentElement.scrollHeight<=innerHeight+1};
-  })()`);
-  assert.ok(
-    Object.values(scrollResult).every(Boolean),
-    JSON.stringify(scrollResult),
-  );
+  await evaluate("document.documentElement.dataset.theme='light'");
+  await editorShortcut(send, "Home");
   await pause(100);
-  assert.ok(
-    await evaluate(`(()=>{
-    const editor=document.querySelector('textarea[aria-label="Markdown source"]');
-    const gutter=editor.parentElement.querySelector('[data-line-number-gutter]');
-    return gutter.textContent.split('\\n').length===editor.value.split('\\n').length&&gutter.firstElementChild.style.transform==='translateY('+(-editor.scrollTop)+'px)'&&gutter.clientHeight===editor.clientHeight;
-  })()`),
-    "Playground line numbers stay synchronized",
+  const controls = () =>
+    evaluate(
+      "[...document.querySelectorAll('[data-workspace] [data-resizable-panel]>header,[data-workspace] [data-resizable-panel]>footer')].map(e=>e.getBoundingClientRect().top)",
+    );
+  const initial = await controls();
+  const point = await evaluate(
+    `(()=>{const r=document.querySelector(${JSON.stringify(editorSelector + " [data-editor-surface]")}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`,
   );
+  const firstNumber = () =>
+    evaluate(
+      "document.querySelector(" +
+        JSON.stringify(editorSelector + " .line-numbers") +
+        ")?.textContent",
+    );
+  const before = await firstNumber();
+  await send("Input.dispatchMouseEvent", {
+    type: "mouseWheel",
+    ...point,
+    deltaY: 300,
+    deltaX: 150,
+  });
+  await waitFor(
+    "document.querySelector(" +
+      JSON.stringify(editorSelector + " .line-numbers") +
+      ")?.textContent!==" +
+      JSON.stringify(before),
+  );
+  const after = await firstNumber();
+  assert.equal(
+    await evaluate(
+      "document.querySelector('[aria-label=\"Preview content\"]').scrollTop",
+    ),
+    0,
+  );
+  await evaluate(
+    "document.querySelector('[aria-label=\"Preview content\"]').scrollTop=300",
+  );
+  assert.ok(
+    await evaluate(
+      "document.querySelector('[aria-label=\"Preview content\"]').scrollTop>0",
+    ),
+  );
+  assert.equal(await firstNumber(), after);
+  assert.deepEqual(await controls(), initial);
   for (const [width, height] of [
     [360, 640],
     [390, 844],
@@ -181,8 +206,8 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     assert.ok(
       await evaluate(`(()=>{
       const workspace=document.querySelector('[data-workspace]');
-      const editor=document.querySelector('textarea[aria-label="Markdown source"]');
-      const footer=editor.closest('[data-line-numbered]').nextElementSibling;
+      const editor=document.querySelector('[data-code-editor][aria-label="Markdown source"]');
+      const footer=editor.nextElementSibling;
       return document.documentElement.scrollHeight<=innerHeight+1&&workspace.getBoundingClientRect().bottom<=innerHeight+1&&footer.getBoundingClientRect().bottom<=innerHeight+1&&editor.clientHeight>40;
     })()`),
       "Fixed editor workspace at " + width + "x" + height,
@@ -235,19 +260,19 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     'nav[aria-label="Playground mode"] a[href="#markdown-playground"]',
   );
   await waitFor(
-    "document.querySelector('textarea[aria-label=\"Markdown source\"]')?.value==='# Workspace draft'",
+    "document.querySelector('[aria-label=\"Live preview\"]')?.textContent.includes('Workspace draft')",
   );
   await send("Page.reload");
   await waitFor(
-    "document.querySelector('textarea[aria-label=\"Markdown source\"]')?.value==='# Workspace draft'",
+    "document.querySelector('[aria-label=\"Live preview\"]')?.textContent.includes('Workspace draft')",
   );
   await navigate(
     "diagram-playground",
-    "document.querySelector('textarea[aria-label=\"Diagram source\"]')?.value.includes('Draft end')",
+    "document.querySelector('svg[data-diagram-kind]')?.textContent.includes('Draft end')",
   );
   await click('button[aria-label="Reset source"]');
   await waitFor(
-    "!document.querySelector('textarea[aria-label=\"Diagram source\"]').value.includes('Draft end')",
+    "!!document.querySelector('svg[data-diagram-kind]')&&!document.querySelector('svg[data-diagram-kind]').textContent.includes('Draft end')",
   );
   await resize(390);
   await click('button[aria-label="Preview only"]');

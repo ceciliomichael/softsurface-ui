@@ -20,6 +20,7 @@ export const diagramCustomizations: CustomizationExamples = {
       <div className="example-stack" style={{ width: "100%", minWidth: 0 }}>
         <Diagram data={data} title="Structured data" showSource={false} />
         <Diagram source={diagramPresets.usecase} title="Use case" />
+        <Diagram source={diagramPresets.dfdContext} title="Data flow context" />
       </div>
     ),
     code:
@@ -27,7 +28,9 @@ export const diagramCustomizations: CustomizationExamples = {
       JSON.stringify(data) +
       '} title="Structured data" showSource={false} />\n<Diagram source={' +
       JSON.stringify(diagramPresets.usecase).replaceAll("<", "\\u003c") +
-      '} title="Use case" />',
+      '} title="Use case" />\n<Diagram source={' +
+      JSON.stringify(diagramPresets.dfdContext) +
+      '} title="Data flow context" />',
     api: [
       ["data", "DiagramData", "structured model"],
       ["showSource", "boolean", "true"],

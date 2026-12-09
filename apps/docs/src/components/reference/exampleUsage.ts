@@ -10,6 +10,8 @@ import { diagramCustomizations } from "../examples/diagramCustomizations";
 import { chartCustomizations } from "../examples/chartCustomizations";
 import { chartSourcePaths } from "../examples/charts";
 import { sidebarCustomizations } from "../examples/sidebar";
+import { findReplaceCustomizations } from "../examples/findReplace";
+import { codeEditorCustomizations } from "../examples/codeEditor";
 const componentSourcePaths: Record<string, string> = {
   ...markdownSourcePaths,
   ...diagramSourcePaths,
@@ -34,6 +36,8 @@ export const customizations = {
   ...diagramCustomizations,
   ...chartCustomizations,
   ...sidebarCustomizations,
+  ...findReplaceCustomizations,
+  ...codeEditorCustomizations,
 };
 export function makeUsage(
   item: (typeof examples)[number],
@@ -41,6 +45,28 @@ export function makeUsage(
 ) {
   let code = item.code;
   let setup = "";
+  if (item.id === "find-replace") {
+    setup =
+      '  const [text, setText] = useState("Create a project.\\nOpen the project settings.");\n';
+    setup += `  const [open, setOpen] = useState(false);
+  const [replaceOpen, setReplaceOpen] = useState(false);
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  function showSearch(replace: boolean) {
+    setOpen(true);
+    setReplaceOpen(replace);
+    requestAnimationFrame(() => {
+      const input = panel.current?.querySelector<HTMLInputElement>('input[aria-label="Find"]');
+      input?.focus();
+      input?.select();
+    });
+  }
+  function closeSearch() {
+    setOpen(false);
+    editor.current?.focus();
+  }
+`;
+  }
   if (item.id === "stepper" && code.includes("value={step}")) {
     setup = '  const [step, setStep] = useState("details");\n';
   }
@@ -163,7 +189,12 @@ export function makeUsage(
     imports.push(
       "import { " + iconNames.join(", ") + ' } from "react-icons/lu";',
     );
-  if (setup) imports.unshift('import { useState } from "react";');
+  if (setup)
+    imports.unshift(
+      item.id === "find-replace"
+        ? 'import { useRef, useState } from "react";'
+        : 'import { useState } from "react";',
+    );
   return {
     code:
       '"use client";\n\n' +

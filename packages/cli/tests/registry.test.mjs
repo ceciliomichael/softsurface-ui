@@ -50,6 +50,34 @@ test("new chart types and ColorPicker resolve independently with no extra packag
 });
 execFileSync(process.execPath, [generator], { stdio: "pipe" });
 
+test("find-replace resolves its search logic and shared controls independently", async () => {
+  const registry = await loadRegistry();
+  const files = resolveFiles(registry, ["find-replace"]);
+  assert.ok(
+    files.includes("components/find-replace/internal/findReplaceIcons.tsx"),
+  );
+  for (const file of [
+    "FindReplace.tsx",
+    "FindReplace.module.css",
+    "useFindReplace.ts",
+    "searchText.ts",
+  ]) {
+    assert.ok(files.includes("components/find-replace/" + file), file);
+  }
+  for (const file of [
+    "card/Card.tsx",
+    "input/Input.tsx",
+    "button/Button.tsx",
+    "toggle/Toggle.tsx",
+    "tooltip/Tooltip.tsx",
+    "button-group/ButtonGroup.tsx",
+    "separator/Separator.tsx",
+  ]) {
+    assert.ok(files.includes("components/" + file), file);
+  }
+  assert.deepEqual(resolveDependencies(registry, files), {});
+});
+
 test("sidebar registry resolves all composable primitives without external dependencies", async () => {
   const registry = await loadRegistry();
   const files = resolveFiles(registry, ["sidebar"]);
@@ -222,10 +250,21 @@ test("registry resolves all component sources and their new shared utilities", a
     );
   }
   assert.ok(
-    resolveFiles(registry, ["textarea"]).includes(
+    !resolveFiles(registry, ["textarea"]).includes(
       "components/input/internal/NumberedTextarea.tsx",
     ),
   );
+  assert.ok(
+    resolveFiles(registry, ["code-editor"]).includes(
+      "components/code-editor/editorEngine.ts",
+    ),
+  );
+  const editorDependencies = resolveDependencies(
+    registry,
+    resolveFiles(registry, ["code-editor"]),
+  );
+  assert.ok(editorDependencies["monaco-editor"]);
+  assert.ok(editorDependencies["@shikijs/monaco"]);
   assert.deepEqual(
     resolveDependencies(registry, resolveFiles(registry, ["textarea"])),
     {},
@@ -313,6 +352,8 @@ test("native diagram source is installable without diagram engines or Markdown d
   for (const file of [
     "components/diagram/Diagram.tsx",
     "components/diagram/parser/parseDiagram.ts",
+    "components/diagram/parser/dataFlowDiagram.ts",
+    "components/diagram/nodes/DataFlowNodes.tsx",
     "components/diagram/layout/graphLayout.ts",
     "components/diagram/nodes/UMLNodes.tsx",
     "components/diagram/utilities/exportSvg.ts",

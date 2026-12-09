@@ -53,6 +53,8 @@ import {
   Tabs,
   Stepper,
   Sidebar,
+  FindReplace,
+  CodeEditor,
   Toast,
   Toggle,
   ToggleGroup,
@@ -82,7 +84,7 @@ const questions = [
 ];
 
 describe("shared component API", () => {
-  it("forwards className, style, id, data attributes and refs on all 47 documented targets", () => {
+  it("forwards className, style, id, data attributes and refs on all 49 documented targets", () => {
     const nodes = new Map<string, HTMLElement>();
     function attributes(id: string) {
       return {
@@ -178,6 +180,8 @@ describe("shared component API", () => {
         <Tabs {...attributes("tabs")} label="Tabs" items={tabs} />
         <Stepper {...attributes("stepper")} label="Steps" items={options} />
         <Sidebar {...attributes("sidebar")} />
+        <FindReplace {...attributes("find-replace")} />
+        <CodeEditor {...attributes("code-editor")} />
         <Toast {...attributes("toast")} title="Toast" />
         <Toggle {...attributes("toggle")} label="Toggle" />
         <ToggleGroup
@@ -190,7 +194,7 @@ describe("shared component API", () => {
         </Tooltip>
       </>,
     );
-    expect(nodes.size).toBe(47);
+    expect(nodes.size).toBe(49);
     for (const [id, node] of nodes) {
       expect(node).toBe(screen.getByTestId(id));
       expect(node.id).toBe(id);

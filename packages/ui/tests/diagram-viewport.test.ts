@@ -4,9 +4,21 @@ import {
   panCamera,
   wheelPanDelta,
   zoomCamera,
+  pinchCamera,
+  touchGeometry,
 } from "../src/components/diagram/viewer/viewportGeometry";
 
 describe("diagram viewport geometry", () => {
+  it("preserves the world point under a moving pinch midpoint", () => {
+    const a = touchGeometry({ x: 20, y: 30 }, { x: 80, y: 30 });
+    const b = touchGeometry({ x: 10, y: 60 }, { x: 130, y: 60 });
+    expect(b.distance / a.distance).toBe(2);
+    const center = { x: 40, y: -20 };
+    const next = pinchCamera(center, a.center, b.center, 0.5, 1);
+    expect(next.x + b.center.x).toBeCloseTo((center.x + a.center.x) * 2);
+    expect(next.y + b.center.y).toBeCloseTo((center.y + a.center.y) * 2);
+    expect(pinchCamera(next, b.center, a.center, 1, 0.5)).toEqual(center);
+  });
   const natural = { width: 1200, height: 900 };
   const viewport = { width: 600, height: 400 };
   it("fits both dimensions without enlarging small diagrams", () => {

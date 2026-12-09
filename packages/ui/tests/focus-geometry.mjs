@@ -33,6 +33,7 @@ const pages = [
   "tabs",
   "stepper",
   "sidebar",
+  "find-replace",
   "breadcrumb",
   "pagination",
   "resizable",
