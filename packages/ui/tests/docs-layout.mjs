@@ -268,7 +268,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   })()`),
     "Diagram preview at 360x640",
   );
-  await click('button[aria-label="Fit to view"]');
+  await click('button[aria-label="Fit and center"]');
   await waitFor(
     `(()=>{const canvas=document.querySelector('[aria-label="Diagram canvas; scroll to pan"]'),svg=canvas.querySelector('svg[data-diagram-kind]'),a=svg.getBoundingClientRect(),b=canvas.getBoundingClientRect();return a.width<=canvas.clientWidth+1&&a.height<=canvas.clientHeight+1&&Math.abs(a.left+a.width/2-b.left-canvas.clientWidth/2)<2&&Math.abs(a.top+a.height/2-b.top-canvas.clientHeight/2)<2;})()`,
   );

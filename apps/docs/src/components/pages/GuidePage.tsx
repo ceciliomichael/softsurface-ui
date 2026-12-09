@@ -332,9 +332,9 @@ export function GuidePage({ page }: { page: string }) {
         Expand any diagram into a full-viewport viewer with a stationary toolbar
         and a centered, fitted canvas. Drag with a mouse or touch, hold Space
         and drag, or focus the canvas and use the arrow keys to move freely in
-        every direction. Control + scroll zooms around the pointer. Fit to view
-        and Reset recenter the canvas. Closing the expanded viewer preserves the
-        inline zoom and pan.
+        every direction. Control + scroll zooms around the pointer. Fit and
+        center restores the fitted scale and centers the canvas. Closing the
+        expanded viewer preserves the inline zoom and pan.
       </p>
       <h2 id="families">Diagram families</h2>
       <p>

@@ -107,8 +107,9 @@ it("renders native SVG nodes and semantic badges, exposes native ref and support
   ).toBe("danger");
   await user.click(screen.getByRole("button", { name: "Zoom in" }));
   expect(screen.getByText("125%")).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: "Fit to view" }));
+  await user.click(screen.getByRole("button", { name: "Fit and center" }));
   expect(screen.getByText("100%")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Reset zoom" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Source" }));
   expect(container.querySelector("pre")?.textContent).toBe(source);
   await user.click(screen.getByRole("button", { name: "Copy source" }));
@@ -125,6 +126,16 @@ it("renders native SVG nodes and semantic badges, exposes native ref and support
   });
   try {
     await user.click(screen.getByRole("button", { name: "Expand diagram" }));
+    expect(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Fit and center",
+      }),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByRole("dialog")).queryByRole("button", {
+        name: "Reset zoom",
+      }),
+    ).toBeNull();
     expect(
       within(screen.getByRole("dialog")).getByRole("img", {
         name: "Validation",

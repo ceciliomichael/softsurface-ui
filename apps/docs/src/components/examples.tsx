@@ -157,7 +157,7 @@ const baseExamples = [
     name: "Tooltip",
     group: "Overlays",
     description:
-      "Brief contextual information revealed on hover or keyboard focus.",
+      "Brief contextual information revealed on hover or keyboard focus and dismissed on trigger activation or Escape.",
     code: `<Tooltip content="Project settings"><LuSettings /></Tooltip>`,
     api: [
       ["content", "ReactNode", "required"],

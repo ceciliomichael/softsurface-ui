@@ -538,16 +538,21 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     `(()=>{const svg=document.querySelector(${JSON.stringify(svgSelector)});return svg.getBoundingClientRect().width/svg.viewBox.baseVal.width})()`,
   );
   assert.ok(readable >= 0.84, "large diagrams remain readable");
-  await click('main .preview button[aria-label="Fit to view"]');
+  await click('main .preview button[aria-label="Fit and center"]');
   await waitFor(
     `(()=>{const svg=document.querySelector(${JSON.stringify(svgSelector)}),v=svg.closest('[aria-label="Diagram canvas; scroll to pan"]'),a=svg.getBoundingClientRect(),b=v.getBoundingClientRect();return a.width<=v.clientWidth+1&&a.height<=v.clientHeight+1&&Math.abs(a.left+a.width/2-b.left-v.clientWidth/2)<2&&Math.abs(a.top+a.height/2-b.top-v.clientHeight/2)<2})()`,
   );
-  await click('main .preview button[aria-label="Reset zoom"]');
+  assert.equal(
+    await evaluate(
+      "document.querySelectorAll('main .preview button[aria-label=\"Reset zoom\"]').length",
+    ),
+    0,
+  );
   await waitFor(
-    `(()=>{const svg=document.querySelector(${JSON.stringify(svgSelector)});return svg.getBoundingClientRect().width/svg.viewBox.baseVal.width>=.84})()`,
+    "!document.querySelector('main .preview [role=tooltip]:popover-open')",
   );
   await checkWheelZoom(svgSelector);
-  await click('main .preview button[aria-label="Reset zoom"]');
+  await click('main .preview button[aria-label="Fit and center"]');
   await preset("Flowchart", "flowchart");
   const branches = await evaluate(`(()=>{
     const edges=[...document.querySelectorAll('[data-edge-from="B"]')];
@@ -610,7 +615,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     await evaluate(
       `document.documentElement.dataset.theme=${JSON.stringify(theme)}`,
     );
-    for (const zoom of ["Reset zoom", "Zoom in", "Zoom in"]) {
+    for (const zoom of ["Fit and center", "Zoom in", "Zoom in"]) {
       await click('main .preview button[aria-label="' + zoom + '"]');
       const markerStyle = await evaluate(`(()=>{
         const svg=document.querySelector(${JSON.stringify(svgSelector)});
@@ -644,7 +649,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
       assert.equal(markerStyle.circleSize, 3.5);
     }
   }
-  await click('main .preview button[aria-label="Reset zoom"]');
+  await click('main .preview button[aria-label="Fit and center"]');
   await preset("Flowchart", "flowchart");
   for (const theme of ["light", "dark"]) {
     for (const font of [
@@ -942,7 +947,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     ),
     "Camera viewport cannot be programmatically scrolled",
   );
-  await click('dialog[open] button[aria-label="Fit to view"]');
+  await click('dialog[open] button[aria-label="Fit and center"]');
   await pause(150);
   full = await expandedState();
   assert.ok(
@@ -1076,7 +1081,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     touched.x > mobile.x + 60 && touched.y > mobile.y + 80,
     JSON.stringify({ mobile, touched }),
   );
-  await click('dialog[open] button[aria-label="Reset zoom"]');
+  await click('dialog[open] button[aria-label="Fit and center"]');
   await pause(100);
   const reset = await expandedState();
   assert.ok(

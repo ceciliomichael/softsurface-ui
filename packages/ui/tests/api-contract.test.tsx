@@ -516,6 +516,55 @@ describe("shared component API", () => {
     expect(screen.queryByText("Filters content")).toBeNull();
   });
 
+  it("dismisses tooltips on pointer and keyboard activation without swallowing actions", async () => {
+    const user = userEvent.setup();
+    const activate = vi.fn((event: React.MouseEvent) =>
+      event.stopPropagation(),
+    );
+    const capture = vi.fn();
+    render(
+      <>
+        <button>Previous</button>
+        <Tooltip content="Helpful information" onClickCapture={capture}>
+          <Button onClick={activate}>Help</Button>
+        </Tooltip>
+        <button>Next</button>
+      </>,
+    );
+    const trigger = screen.getByRole("button", { name: "Help" });
+    const wrapper = trigger.closest("[data-open]")!;
+    const tooltip = screen.getByRole("tooltip", { hidden: true });
+    await user.hover(trigger);
+    expect(wrapper.getAttribute("data-open")).toBe("true");
+    await user.click(trigger);
+    expect(wrapper.getAttribute("data-open")).toBe("false");
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.getAttribute("aria-describedby")).toBe(tooltip.id);
+    expect(activate).toHaveBeenCalledTimes(1);
+    expect(capture).toHaveBeenCalledTimes(1);
+    await user.unhover(trigger);
+    await user.hover(trigger);
+    expect(wrapper.getAttribute("data-open")).toBe("true");
+    await user.unhover(trigger);
+    await user.tab();
+    await user.tab({ shift: true });
+    expect(wrapper.getAttribute("data-open")).toBe("true");
+    await user.keyboard("{Enter}");
+    expect(wrapper.getAttribute("data-open")).toBe("false");
+    expect(document.activeElement).toBe(trigger);
+    await user.tab();
+    await user.tab({ shift: true });
+    expect(wrapper.getAttribute("data-open")).toBe("true");
+    await user.keyboard(" ");
+    expect(wrapper.getAttribute("data-open")).toBe("false");
+    expect(activate).toHaveBeenCalledTimes(3);
+    await user.tab();
+    await user.tab({ shift: true });
+    await user.keyboard("{Escape}");
+    expect(wrapper.getAttribute("data-open")).toBe("false");
+    expect(activate).toHaveBeenCalledTimes(3);
+  });
+
   it("supports controlled overlay dismissal and uncontrolled dialogs", async () => {
     // jsdom lacks the browser's modal API; emulate its open attribute and close event.
     const proto = HTMLDialogElement.prototype;
