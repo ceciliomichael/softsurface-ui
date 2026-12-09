@@ -8,7 +8,7 @@
 .exampleTabs > [role="tablist"] {
   display: flex;
   min-height: 48px;
-  padding: 6px 88px 6px 12px;
+  padding: 6px 84px 6px 10px;
   border-bottom: 1px solid var(--ss-line);
   border-radius: 14px 14px 0 0;
 }
@@ -27,7 +27,7 @@
 .example :global(.preview) {
   border-radius: 0 0 14px 14px;
   box-shadow: none;
-  min-height: 240px;
+  min-height: 200px;
 }
 .example :global(.preview)[hidden] {
   display: none;
@@ -36,14 +36,97 @@
   min-width: 0;
   padding: 12px;
 }
-.expanded {
-  min-height: min(65dvh, 600px) !important;
+.expandedDialog.expandedDialog {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  background: var(--ss-panel);
+  box-shadow: none;
+  --ss-dialog-offset: none;
+}
+.expandedDialog > div {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.expandedDialog > div > header {
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--ss-line);
+}
+.expandedDialog > div > header h2 {
+  font-size: var(--ss-font-size-control);
+  font-weight: var(--ss-weight-medium);
+}
+.expandedDialog > div > header + div {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.expandedDialog .expanded {
+  flex: 1 1 0;
+  min-height: 0;
   max-width: 100%;
+  align-items: safe center;
+  justify-content: safe center;
+  overflow: auto;
+  border-radius: 0;
+  background: var(--ss-panel);
+  box-shadow: none;
+}
+.expandedDialog .expanded > * {
+  flex-shrink: 0;
 }
 .api {
   display: grid;
   gap: 12px;
   min-width: 0;
+}
+.documentActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 0 2px;
+}
+.documentLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: var(--ss-control-radius);
+  font-size: 12px;
+  color: var(--ss-muted);
+}
+.documentLink:hover {
+  color: var(--ss-text);
+  background: var(--ss-hover);
+}
+.documentLink svg {
+  width: 14px;
+  height: 14px;
+}
+.copyStatus {
+  font-size: 12px;
+  color: var(--ss-muted);
+}
+.copyStatus:empty {
+  display: none;
+}
+.typeText {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
 }
 .apiToolbar {
   display: flex;
@@ -66,8 +149,11 @@
   top: 94px;
   align-self: start;
   min-width: 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ss-muted);
+}
+.mobileContents {
+  display: none;
 }
 .contents summary {
   font-weight: 600;
@@ -80,6 +166,8 @@
   display: grid;
   gap: 4px;
   border-left: 1px solid var(--ss-line);
+  max-height: calc(100dvh - 150px);
+  overflow-y: auto;
 }
 .contents nav a {
   line-height: 1.5;
@@ -96,27 +184,30 @@
   border-color: var(--ss-text);
   font-weight: 550;
 }
-@media (max-width: 1439px) {
-  .contents {
+@media (max-width: 1279px) {
+  .desktopContents {
+    display: none;
+  }
+  .mobileContents {
+    display: block;
     position: static;
-    grid-row: 1;
+    margin: 0 0 20px;
   }
-  .contents nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 8px;
-    border-left: none;
+  .mobileContents details {
+    border-block: 1px solid var(--ss-line);
+    padding: 12px 0;
   }
-  .contents nav a {
-    padding: 4px 8px;
-    border: 0;
-    border-radius: 6px;
+  .mobileContents summary {
+    list-style: revert;
+    padding: 0;
   }
-  .contents nav a[aria-current] {
-    background: var(--ss-selected);
+  .mobileContents nav {
+    max-height: 240px;
+    margin-top: 12px;
+    gap: 2px;
   }
-  .contents summary {
-    padding: 0 0 7px;
+  .mobileContents nav a {
+    padding: 5px 12px;
   }
 }
 @media (max-width: 520px) {

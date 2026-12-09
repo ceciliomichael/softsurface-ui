@@ -16,9 +16,12 @@ const geistMono = Geist_Mono({
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  ...(process.env.NEXT_PUBLIC_DOCS_URL
+    ? { metadataBase: new URL(process.env.NEXT_PUBLIC_DOCS_URL) }
+    : {}),
   title: "SoftSurfaceUI | Components, documentation and playgrounds",
   description:
-    "Explore source-owned React components, design foundations, rich Markdown and native diagrams in interactive SoftSurfaceUI workspaces.",
+    "Explore source-owned React components, design foundations, rich Markdown, native diagrams, and official agent skills. Documentation for humans and coding agents.",
 };
 
 export default function RootLayout({

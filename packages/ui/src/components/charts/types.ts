@@ -1,23 +1,27 @@
 import type { ElementProps } from "../../utilities/types";
+import type { DiagramImageFilename } from "../diagram/DiagramSaveDialog";
 import type {
   ExtendedChartDataMap,
   ExtendedChartKind,
 } from "./internal/chartModels";
+
 export type {
   ChartItem,
   ChartSeries,
   PointSeries,
   TreeItem,
 } from "./internal/chartModels";
+
 import type {
-  DiagramTask,
   DiagramChartData,
   DiagramData,
+  DiagramTask,
 } from "../diagram/types";
 
 export type ChartViewerProps = Omit<ElementProps<"div">, "children"> & {
   title?: string;
   showSource?: boolean;
+  imageFilename?: DiagramImageFilename;
 };
 export type ChartInput<T> =
   | { source: string; data?: never }

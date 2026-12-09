@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { pathFor } from "../../content/routes";
 import { IconButton, Button, Popover } from "../../../../../packages/ui/src";
 import {
   LuLayers,
@@ -43,28 +45,35 @@ export function DocsHeader({
         >
           <LuMenu />
         </IconButton>
-        <a href="#introduction" className={s.brandLink}>
+        <Link href="/" className={s.brandLink}>
           <LuLayers size={22} />
           <strong>
             SoftSurface<span>UI</span>
           </strong>
-        </a>
+        </Link>
       </div>
       <nav className={s.primaryNav} aria-label="Primary navigation">
         {destinations.map((item) => (
-          <a
+          <Link
             key={item.id}
-            href={"#" + item.id}
-            aria-current={destination === item.id ? "page" : undefined}
+            href={pathFor(item.id)}
+            aria-current={
+              destination === item.id ||
+              (item.id === "docs-introduction" &&
+                destination === "installation")
+                ? "page"
+                : undefined
+            }
           >
             {item.name}
-          </a>
+          </Link>
         ))}
       </nav>
       <div className={s.actions}>
         <Button
           className={s.searchButton}
-          variant="secondary"
+          size="sm"
+          variant="ghost"
           leadingIcon={<LuSearch />}
           onClick={onSearch}
         >
@@ -92,7 +101,7 @@ export function DocsHeader({
           iconOnly
           triggerContent={<LuSettings2 />}
           align="end"
-          triggerProps={{ variant: "ghost" }}
+          triggerProps={{ variant: "ghost", size: "sm" }}
         >
           <div className={s.appearance}>
             <strong>Preview font</strong>
@@ -101,6 +110,7 @@ export function DocsHeader({
         </Popover>
         <IconButton
           label="Toggle color theme"
+          size="sm"
           variant="ghost"
           onClick={onTheme}
         >

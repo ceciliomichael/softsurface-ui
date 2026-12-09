@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { pathFor } from "../../content/routes";
 import {
   LuFileText,
   LuWorkflow,
@@ -30,52 +32,52 @@ export function PlaygroundPage({ page }: { page: string }) {
         </div>
         <div className={s.workspaceNavigation}>
           <nav aria-label="Playground mode" className={s.workspaceLinks}>
-            <a
-              href="#markdown-playground"
+            <Link
+              href="/playground/markdown"
               aria-current={!diagram && !chart ? "page" : undefined}
             >
               <LuFileText size={15} />
               Markdown
-            </a>
-            <a
-              href="#diagram-playground"
+            </Link>
+            <Link
+              href="/playground/diagram"
               aria-current={diagram ? "page" : undefined}
             >
               <LuWorkflow size={15} />
               Diagram
-            </a>
-            <a
-              href="#chart-playground"
+            </Link>
+            <Link
+              href="/playground/chart"
               aria-current={chart ? "page" : undefined}
             >
               <LuChartNoAxesCombined size={15} />
               Charts
-            </a>
+            </Link>
           </nav>
-          <a
+          <Link
             className={s.inlineLink}
             href={
               chart
-                ? "#chart-guide"
+                ? "/docs/charts"
                 : diagram
-                  ? "#diagram-guide"
-                  : "#markdown-guide"
+                  ? "/docs/diagrams"
+                  : "/docs/markdown"
             }
           >
             Syntax guide <LuArrowRight />
-          </a>
-          <a
+          </Link>
+          <Link
             className={s.inlineLink}
             href={
               chart
-                ? "#" + chartWorkspace.chartId + "/api-reference"
+                ? pathFor(chartWorkspace.chartId, "api-reference")
                 : diagram
-                  ? "#diagram/api-reference"
-                  : "#markdown/api-reference"
+                  ? pathFor("diagram", "api-reference")
+                  : pathFor("markdown", "api-reference")
             }
           >
             API reference
-          </a>
+          </Link>
         </div>
       </header>
       <div className="preview workspace-preview">

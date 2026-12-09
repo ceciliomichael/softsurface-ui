@@ -7,18 +7,34 @@ import { DocsHeader } from "./shell/DocsHeader";
 import { DocsSidebar, MobileNavigation } from "./shell/DocsSidebar";
 import { DocsSearch } from "./shell/DocsSearch";
 import { OverviewPage } from "./pages/OverviewPage";
-import { GuidePage } from "./pages/GuidePage";
+import { DocumentPage } from "./pages/DocumentPage";
+import type { DocumentResource, ComponentReference } from "../content/types";
 import { CatalogPage } from "./pages/CatalogPage";
 import { ComponentPage } from "./pages/ComponentPage";
 import { PlaygroundPage } from "./pages/PlaygroundPage";
 import s from "./shell/DocsShell.module.css";
 import p from "./pages/DocsPages.module.css";
 
-export default function Docs() {
-  const page = useDocsNavigation();
+export default function Docs({
+  initialPage = "introduction",
+  resource,
+  component,
+  sourceVersion,
+}: {
+  initialPage?: string;
+  resource?: DocumentResource;
+  component?: ComponentReference;
+  sourceVersion?: string;
+}) {
+  const page = initialPage;
+  useDocsNavigation(page);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [search, setSearch] = useState(false);
   const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    setMobile(false);
+    setSearch(false);
+  }, [page]);
   useEffect(() => {
     try {
       if (localStorage.getItem("softsurface-theme") === "dark") {
@@ -81,18 +97,28 @@ export default function Docs() {
             <OverviewPage />
           ) : destination === "playground" ? (
             <PlaygroundPage page={page} />
-          ) : destination === "installation" ? (
-            <div className={p.guide}>
-              <GuidePage page={page} />
-            </div>
-          ) : item ? (
-            <ComponentPage item={item} />
+          ) : item && component && resource ? (
+            <ComponentPage
+              item={item}
+              reference={component}
+              resource={resource}
+              sourceVersion={sourceVersion}
+            />
+          ) : page === "components" ? (
+            <CatalogPage resource={resource} />
+          ) : resource ? (
+            <DocumentPage resource={resource} sourceVersion={sourceVersion} />
           ) : (
             <CatalogPage />
           )}
         </main>
       </div>
-      <MobileNavigation page={page} open={mobile} onOpenChange={setMobile} />
+      <MobileNavigation
+        key={page}
+        page={page}
+        open={mobile}
+        onOpenChange={setMobile}
+      />
       <DocsSearch open={search} onOpenChange={setSearch} />
     </>
   );

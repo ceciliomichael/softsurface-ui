@@ -20,16 +20,24 @@ function AlertPreview() {
 }
 function ToastPreview() {
   const [open, setOpen] = useState(false);
+  const [withDescription, setWithDescription] = useState(false);
+  function notify(descriptive: boolean) {
+    setWithDescription(descriptive);
+    setOpen(true);
+  }
   return (
-    <>
-      <Button onClick={() => setOpen(true)}>Show notification</Button>
+    <div className="example-row">
+      <Button onClick={() => notify(false)}>Title only</Button>
+      <Button onClick={() => notify(true)}>With description</Button>
       <Toast
         open={open}
         onOpenChange={setOpen}
         title="Changes saved"
-        description="Your preferences have been updated."
+        description={
+          withDescription ? "Your preferences have been updated." : undefined
+        }
       />
-    </>
+    </div>
   );
 }
 function SpinnerPreview() {
@@ -65,7 +73,7 @@ export const feedbackExamples: ComponentExample[] = [
     group: "Feedback",
     description:
       "Show a dismissible notification without interrupting the current task.",
-    code: '<Toast open={open} onOpenChange={setOpen} title="Changes saved" description="Preferences updated." />',
+    code: '<Toast open={open} onOpenChange={setOpen} title="Changes saved" />',
     api: [
       ["open / defaultOpen", "boolean", "false"],
       ["title", "string", "required"],

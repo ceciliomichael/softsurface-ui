@@ -229,8 +229,8 @@ await withBrowser(async ({ send, evaluate, waitFor }) => {
   for (const test of cases) {
     await evaluate("location.hash=" + JSON.stringify(test.page));
     await waitFor(
-      "location.hash===" +
-        JSON.stringify("#" + test.page) +
+      "location.pathname===" +
+        JSON.stringify("/docs/components/" + test.page) +
         " && document.querySelector('.content h1')?.textContent.toLowerCase().replaceAll(' ','-')===" +
         JSON.stringify(test.page) +
         " && !!document.querySelector(" +
@@ -296,7 +296,7 @@ await withBrowser(async ({ send, evaluate, waitFor }) => {
   }
   // Also visit the remaining documentation previews, verifying canonical rendering.
   const ids = await evaluate(
-    "[...document.querySelectorAll('.sidebar nav a')].map(a=>a.hash.slice(1))",
+    "[...document.querySelectorAll('.sidebar nav a[data-doc-component]')].map(a=>a.dataset.docPage)",
   );
   const remaining = [
     "range-slider",

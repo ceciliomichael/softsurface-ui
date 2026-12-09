@@ -3,12 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3100",
-    "build": "next build",
+    "generate": "node ../../packages/cli/scripts/build-registry.mjs && node scripts/generate-docs.mjs",
+    "dev": "pnpm generate && next dev --port 3100",
+    "build": "pnpm generate && next build",
     "start": "next start --port 3100",
     "lint": "biome check",
     "format": "biome format --write",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "pnpm generate && tsc --noEmit"
   },
   "dependencies": {
     "next": "16.4.6",

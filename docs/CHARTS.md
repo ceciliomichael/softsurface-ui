@@ -8,7 +8,7 @@ Install the desired component:
 npx softsurface-ui@latest add xy-chart pie-chart gantt-chart
 ```
 
-Import from the installed components/ui/components/charts folder. All components accept either source (string) or structured data, title, showSource and native div attributes/ref.
+Import from the installed components/ui/components/charts folder. All components accept either source (string) or structured data, title, showSource, imageFilename (string or callback receiving validated DiagramData) and native div attributes/ref. Save image opens a filename dialog with a timestamped placeholder. Wrap diagrams and charts in DiagramGallery for opt-in fullscreen navigation; see DIAGRAM.md.
 
 ## XY charts
 

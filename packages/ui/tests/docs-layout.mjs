@@ -19,27 +19,175 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     await pause(100);
   };
   const navigate = async (id, condition) => {
-    await evaluate("location.hash=" + JSON.stringify(id));
+    const routes = {
+      introduction: "/",
+      components: "/docs/components",
+      installation: "/docs/installation",
+      "component-api": "/docs/component-api",
+      "markdown-guide": "/docs/markdown",
+      "diagram-guide": "/docs/diagrams",
+      "chart-guide": "/docs/charts",
+      playground: "/playground/markdown",
+      "markdown-playground": "/playground/markdown",
+      "diagram-playground": "/playground/diagram",
+      "chart-playground": "/playground/chart",
+    };
+    const [page, section] = id.split("/");
+    await send("Page.navigate", {
+      url:
+        url +
+        (routes[page] ?? "/docs/components/" + page) +
+        (section ? "#" + section : ""),
+    });
     await waitFor(condition, id);
   };
   await resize(1440);
   await send("Page.navigate", { url: url + "/#components" });
   await waitFor(
-    "document.querySelector('main h1')?.textContent==='Components'",
+    "document.querySelector('main h1')?.textContent==='Component catalog'",
   );
   const ids = await evaluate(
-    "[...document.querySelectorAll('.sidebar nav a[href^=\"#\"]')].map(a=>a.hash.slice(1)).filter(id=>id!=='components')",
+    "[...document.querySelectorAll('.sidebar nav a[data-doc-component]')].map(a=>a.dataset.docPage).filter(id=>id!=='components')",
   );
   assert.equal(new Set(ids).size, 97);
+  const componentNav = '.sidebar nav[data-nav-section="components"]';
+  const docsNav = '.sidebar nav[data-nav-section="docs"]';
+  const actions =
+    componentNav +
+    ' [data-sidebar-group]:has(a[data-doc-page="button"]) button[aria-expanded]';
+  assert.equal(
+    await evaluate(
+      "document.querySelectorAll(" +
+        JSON.stringify(componentNav + " [aria-expanded=false]") +
+        ").length",
+    ),
+    0,
+  );
+  assert.equal(
+    await evaluate(
+      "document.querySelectorAll(" +
+        JSON.stringify(componentNav + ' a[data-doc-page="installation"]') +
+        ").length",
+    ),
+    0,
+  );
+  await pause(300);
+  await click(actions);
+  await waitFor(
+    "document.querySelector(" +
+      JSON.stringify(actions) +
+      ")?.getAttribute('aria-expanded')==='false'",
+  );
+  await navigate(
+    "installation",
+    "document.querySelector('main h1')?.textContent==='Installation'",
+  );
+  assert.ok(
+    await evaluate(
+      "!!document.querySelector(" +
+        JSON.stringify(docsNav + ' a[data-doc-page="installation"]') +
+        ")",
+    ),
+  );
+  assert.equal(
+    await evaluate(
+      "document.querySelectorAll('.sidebar [data-doc-component]').length",
+    ),
+    0,
+  );
+  assert.equal(
+    await evaluate(
+      "document.querySelectorAll('.sidebar a[data-doc-page=components]').length",
+    ),
+    0,
+  );
+  await navigate(
+    "components",
+    "document.querySelector('main h1')?.textContent==='Component catalog'",
+  );
+  await waitFor(
+    "document.querySelector(" +
+      JSON.stringify(actions) +
+      ")?.getAttribute('aria-expanded')==='false'",
+  );
+  await navigate(
+    "button",
+    "document.querySelector('main h1')?.textContent==='Button'",
+  );
+  await waitFor(
+    "document.querySelector(" +
+      JSON.stringify(actions) +
+      ")?.getAttribute('aria-expanded')==='true'",
+  );
+  const lastId = ids.at(-1);
+  await navigate(
+    lastId,
+    "!!document.querySelector(" +
+      JSON.stringify(
+        '.sidebar a[aria-current=page][data-doc-page="' + lastId + '"]',
+      ) +
+      ")",
+  );
+  await waitFor(
+    `(()=>{const nav=document.querySelector('.sidebar nav');const active=nav.querySelector('a[aria-current=page]');const outer=nav.getBoundingClientRect(),inner=active.getBoundingClientRect();return nav.scrollTop>0&&inner.top>=outer.top-1&&inner.bottom<=outer.bottom+1})()`,
+  );
+  for (const theme of ["light", "dark"]) {
+    await evaluate(
+      "document.documentElement.dataset.theme=" + JSON.stringify(theme),
+    );
+    assert.ok(
+      await evaluate(
+        "getComputedStyle(document.querySelector('.sidebar a[aria-current=page]')).backgroundColor!=='rgba(0, 0, 0, 0)'",
+      ),
+    );
+  }
+  await evaluate("document.documentElement.dataset.theme='light'");
+  await resize(390);
+  await pause(150);
+  await click('button[aria-label="Toggle navigation"]');
+  await waitFor(
+    "!!document.querySelector('dialog[open] nav[data-nav-section=components]')",
+  );
+  assert.equal(
+    await evaluate(
+      "document.querySelectorAll('dialog[open] a[data-doc-page=installation]').length",
+    ),
+    0,
+  );
+  // Let the drawer transition and active-item reveal finish before clicking.
+  await pause(350);
+  await evaluate("document.querySelector('dialog[open] nav').scrollTop=0");
+  await click('dialog[open] a[data-doc-page="docs-introduction"]');
+  await waitFor(
+    "location.pathname==='/docs'&&!document.querySelector('dialog[open]')",
+  );
+  await click('button[aria-label="Toggle navigation"]');
+  await waitFor(
+    "!!document.querySelector('dialog[open] nav[data-nav-section=docs]')",
+  );
+  assert.equal(
+    await evaluate(
+      "document.querySelectorAll('dialog[open] [data-doc-component]').length",
+    ),
+    0,
+  );
+  assert.ok(
+    await evaluate(
+      "!!document.querySelector('dialog[open] a[data-doc-page=components]')",
+    ),
+  );
+  await escape();
+  await waitFor("!document.querySelector('dialog[open]')");
   for (const width of [360, 390, 768, 1024, 1440, 1920]) {
     await resize(width);
     for (const [id, title] of [
       ["introduction", "Build with"],
-      ["components", "Components"],
+      ["components", "Component catalog"],
       ["button", "Button"],
       ["stepper", "Stepper"],
       ["sidebar", "Sidebar"],
       ["installation", "Installation"],
+      ["component-api", "Component API"],
       ["markdown-guide", "Markdown syntax"],
       ["diagram-guide", "Diagram syntax"],
       ["chart-guide", "Chart syntax"],
@@ -66,6 +214,52 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
             : ""),
       );
       await pause(30);
+      if (id === "component-api") {
+        const geometry = await evaluate(`(()=>{
+          const sidebar = document.querySelector('.sidebar');
+          const header = document.querySelector('header').getBoundingClientRect();
+          const title = document.querySelector('main h1').getBoundingClientRect();
+          const side = sidebar.getBoundingClientRect();
+          return {visible:getComputedStyle(sidebar).display!=='none',position:getComputedStyle(sidebar).position,offset:Math.round(side.top-header.bottom),left:side.left,titleTop:title.top};
+        })()`);
+        if (width < 1024) {
+          assert.equal(
+            geometry.visible,
+            false,
+            "Desktop sidebar must not precede mobile content.",
+          );
+          assert.ok(geometry.titleTop < 200, JSON.stringify(geometry));
+        } else {
+          assert.equal(geometry.position, "sticky");
+          assert.ok(Math.abs(geometry.offset) < 2, JSON.stringify(geometry));
+          assert.ok(
+            Math.abs(geometry.left) < 2,
+            "Sidebar must remain flush with the viewport at " + width,
+          );
+        }
+      }
+      if (id === "component-api" || id === "stepper") {
+        const footer = await evaluate(`(()=>{
+          const nav = document.querySelector('nav[aria-label="Adjacent guides"], nav[aria-label="Adjacent components"]');
+          return [...nav.querySelectorAll('a')].map(link => {
+            const bounds = link.getBoundingClientRect();
+            const label = link.querySelector('span').getBoundingClientRect();
+            const arrow = link.querySelector('svg').getBoundingClientRect();
+            const style = getComputedStyle(link);
+            return {height:bounds.height,width:bounds.width,contentWidth:label.width+arrow.width,arrowGap:Math.max(label.left-arrow.right,arrow.left-label.right),shadow:style.boxShadow};
+          });
+        })()`);
+        assert.equal(footer.length, 2);
+        for (const link of footer) {
+          assert.equal(link.shadow, "none");
+          assert.ok(
+            link.height >= 44 && link.height <= 70,
+            JSON.stringify(link),
+          );
+          assert.ok(link.width - link.contentWidth <= 32, JSON.stringify(link));
+          assert.ok(link.arrowGap <= 10, JSON.stringify(link));
+        }
+      }
       assert.ok(
         await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),
         id + " at " + width,
@@ -104,17 +298,11 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     await evaluate(
       "getComputedStyle(document.querySelector('nav[aria-label=\"Primary navigation\"] a[aria-current]')).textDecorationLine",
     ),
-    "underline",
-  );
-  assert.equal(
-    await evaluate(
-      "getComputedStyle(document.querySelector('nav[aria-label=\"Primary navigation\"] a[aria-current]')).textDecorationThickness",
-    ),
-    "1.5px",
+    "none",
   );
   assert.ok(
     await evaluate(
-      "parseFloat(getComputedStyle(document.querySelector('nav[aria-label=\"Primary navigation\"] a[aria-current]')).textUnderlineOffset)<=4",
+      "getComputedStyle(document.querySelector('nav[aria-label=\"Primary navigation\"] a[aria-current]')).backgroundColor!=='rgba(0, 0, 0, 0)'",
     ),
   );
   const setSource = (label, value) =>
@@ -238,7 +426,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     "document.querySelector('[role=separator][aria-label=\"Resize editor and preview\"]').getAttribute('aria-valuenow')",
   );
   await click(
-    'nav[aria-label="Playground mode"] a[href="#diagram-playground"]',
+    'nav[aria-label="Playground mode"] a[href="/playground/diagram"]',
   );
   await waitFor(
     "document.querySelector('[data-workspace]')?.dataset.workspace==='diagram'",
@@ -257,7 +445,7 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     "document.querySelector('svg[data-diagram-kind]')?.textContent.includes('Draft end')",
   );
   await click(
-    'nav[aria-label="Playground mode"] a[href="#markdown-playground"]',
+    'nav[aria-label="Playground mode"] a[href="/playground/markdown"]',
   );
   await waitFor(
     "document.querySelector('[aria-label=\"Live preview\"]')?.textContent.includes('Workspace draft')",
@@ -387,10 +575,12 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   await evaluate(
     "(()=>{const el=document.querySelector('input[aria-label=\"Filter API properties\"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'variant');el.dispatchEvent(new Event('input',{bubbles:true}));})()",
   );
-  await waitFor("document.querySelectorAll('.api-table tbody tr').length===1");
+  await waitFor(
+    "document.querySelectorAll('#api-reference > div .api-table tbody tr').length===1",
+  );
   assert.ok(
     await evaluate(
-      "document.querySelector('.api-table tbody').textContent.includes('variant')",
+      "document.querySelector('#api-reference > div .api-table tbody').textContent.includes('variant')",
     ),
   );
   await click('button[aria-label="Toggle color theme"]');

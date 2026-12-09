@@ -1,315 +1,68 @@
 # SoftSurfaceUI
 
-> Editable React 19 and TypeScript components with CSS Modules and shared CSS variables. The softsurface-ui CLI copies component source into your project. No runtime SSUI package, required icon library or Tailwind dependency.
+> Source-owned React 19 and TypeScript components, CSS Modules and shared CSS variables. No required runtime UI package, Tailwind dependency or icon library.
 
-This guide describes the current SoftSurfaceUI source API, including the original application controls and Markdown group. New source capabilities are available from the CLI after a release containing them is installed. Installed source and exported props are authoritative when versions differ or components have been customized.
+This is the offline entry point for a source checkout. The website publishes /llms.txt (a concise linked index), /llms-full.txt, individual .md reference pages, /docs/registry.json and one portable skill under /skills/softsurface-ui/. Generate all public resources with `pnpm --filter @softsurface/docs generate`; see apps/docs/public/llms.txt for the generated index. The documented source version may not be published to npm. Installed source and the actual CLI registry are authoritative.
 
-Interactive entries automatically include the shared focusModality utility. Do not add application-specific focus overrides. Pointer and wheel input keep pointer mode; genuine Tab and navigation keys enable keyboard-only background or control-specific feedback. Space, Shift, Ctrl, Alt, Meta and Escape alone do not enable it. Preserve existing typography, intentional link and selection underlines, borders, shadows, disabled and validation states. Keep editing feedback and system focus outlines in forced-colors mode.
+## Quick start
 
-## Install
-
-For Markdown, run `npx softsurface-ui add markdown` and install the external dependencies printed by the CLI. Import Markdown from the copied `components/markdown/Markdown` file. Smaller named entries such as code-block resolve only their own source/dependency closure. There is no separate Markdown UI package. See docs/MARKDOWN.md for directive syntax, all standalone exports and customization props. Use content, components, extensions, codeOptions, tableOptions and taskListMode/onTaskChange rather than recreating renderer logic. For live editors such as Markform, enable <Markdown content={source} preserveWhitespace />. The optional mode preserves authored prose line breaks, one line-height per blank line (including leading/trailing lines), explicit quote nesting, and original task coordinates. It leaves fenced code, diagrams, charts, math and structured directive layouts intact. Default CommonMark/GFM rendering is unchanged; do not modify registry-owned files or inject spacing into raw source. Raw HTML/JSX execution is unsupported; previews must be explicitly registered trusted React nodes.
-
-For diagrams, run `npx softsurface-ui add diagram` and import Diagram from the copied components/diagram/Diagram file. No external rendering or layout dependency is required. Use source or structured data, not both. Native diagram and compatible mermaid fences in Markdown use this same engine. UML and ER relationship labels render as plain upright text parallel to their paths; activity Yes/No decisions use semantic badges without brackets; ASCII UML stereotypes display as guillemets. Use-case placement automatically evaluates straight actor associations and dependencies, preserving their authored directions and human/system actor sides. The native viewer provides fullscreen expansion with a single fixed toolbar, no visible dialog header, an accessible title and a right-aligned close button, centered fit, independent inline and expanded zoom/pan, unrestricted mouse and one-finger drag, two-finger pinch zoom around the moving midpoint, Space+drag, arrow keys, wheel/trackpad panning and cursor-centered Ctrl+scroll zoom. The fixed clipped viewport moves the SVG using camera coordinates, never expanding scrollable space or changing scale during panning. Fit and center restores the fitted scale and centers the canvas in both inline and expanded viewers; there is no separate reset action. Copy as image and Save image share lossless PNG export at 2× native resolution capped at 4096px on the longest side, independent of camera position. Save image downloads using the sanitized diagram title. Do not attach scrollbars to the camera viewport. The zoom percentage never receives focus decoration; a small internal canvas marker indicates genuine keyboard focus. Do not patch registry-owned Diagram.tsx or Diagram.module.css to implement these controls. Update the official diagram and shared styles through the CLI after reviewing conflicts; never overwrite consumer customizations without permission. DFD: dataFlowDiagram LR (or TB/TD/BT/RL), optional title and level 0 (context), 1 (major processes and stores), 2 (decomposition), or higher; level context aliases 0; horizontal LR is the default for source and typed data, external ID "Label", process ID "1.0" "Label", store ID "Label", FROM --> TO : Data label. Gane–Sarson shapes have separate identifier compartments and plain directional labels. Horizontal placement aligns linked processes, puts compact content-sized stores below their most-connected process, reserves straight parallel read/write arrows, and uses square orthogonal bends only when needed. All DFD labels remain horizontal, even beside vertical flows. Author process-to-process arrows explicitly; process numbers alone never create data flows. Every flow connects distinct nodes through a process; Level 0 (context) requires one process and no stores. Typed data uses kind:"dfd", level, dfd-external/dfd-process/dfd-store, process number or optional store number, and end:"arrow" plus label. Style defaults use those node types. Levels are authored separately; no automatic decomposition or balancing. See docs/DIAGRAM.md for grammar, viewer controls and migration.
-
-For charts, install xy-chart, pie-chart or gantt-chart and import XYChart, PieChart or GanttChart from components/charts. Use source or typed data, never both. Customize XY series and pie slices with opaque hex colors and palette; Gantt tasks accept color, sectionColors and statusColors. Explicit colors override palettes or maps; default colors remain theme-aware. See docs/CHARTS.md. Diagram and Markdown chart source remain compatible.
-
-Requires Node.js 20+, React 19, TypeScript and CSS Modules support (Next.js or Vite, for example). Run commands in the consumer project root containing package.json.
+Requires Node.js 20+, React 19, TypeScript and CSS Modules support. Run commands in the consuming project's root containing package.json.
 
 ```sh
 npx softsurface-ui@latest init
-npx softsurface-ui@latest add button input switch select
+npx softsurface-ui@latest add button input switch
 ```
 
-Pin a published softsurface-ui version for reproducibility. The npm name changed from softsurface to softsurface-ui. Verify registry availability if installation fails.
-
-The CLI writes softsurface.json and copies editable source into src/components/ui by default, including transitive dependencies. During init it detects a single global CSS file imported by a recognized entry point, adds the shared stylesheet import and records globalCss. It does not install React or icons or modify application entry points. For custom or ambiguous setups use init --css <project-relative-existing-css-path>, or manually import the stylesheet once. Check the init output before adding an import.
-
-```text
-softsurface.json
-src/components/ui/
-  components/
-    button/Button.tsx
-    button/Button.module.css
-    input/Input.tsx
-    input/Input.module.css
-  utilities/
-  styles/globals.css
-  styles/tokens.css
-  css.d.ts
-```
-
-Reuse existing softsurface.json after the rename. For projects without src/, set directory in that file to a project-relative path such as components/ui, then run init to copy shared files there. Do not discard previously customized files. Absolute paths, parent traversal and symlinked destinations are rejected.
-
-If init cannot integrate the global stylesheet, import it once in the application entry point. For Vite src/main.tsx:
+Use a pinned published version for reproducibility. The CLI writes softsurface.json and copies source into src/components/ui by default. It detects a global stylesheet or accepts init --css <existing-project-relative-css-path>. Load the copied styles/globals.css once; it imports tokens.css. Install external dependencies reported by the CLI. Import from actual local component files, for example:
 
 ```tsx
-import "./components/ui/styles/globals.css";
+import { Button } from "./components/ui/components/button/Button";
 ```
 
-For Next.js src/app/layout.tsx:
-
-```tsx
-import "../components/ui/styles/globals.css";
-```
-
-globals.css imports tokens.css and establishes shared defaults. Customize theme variables in globals.css. Existing globals.css is preserved unless explicitly overwritten. Existing consumers can run update and replace the tokens-only import. Adjust relative paths to the actual project. Use @/ aliases only if configured. Include css.d.ts in TypeScript's compilation scope if needed.
-
-For application-wide hover-only scrollbars without reserved layout space, install `npx softsurface-ui add overlay-scrollbars`, import `OverlayScrollbars` from the copied `components/overlay-scrollbars/OverlayScrollbars` file, and mount `<OverlayScrollbars />` once alongside the application content. Keep the shared globals.css import. Native scrolling, editing, focus and touch-only or forced-colors fallbacks remain intact. Use the shared scrollbar size and thumb color tokens; do not create per-component overlay implementations. Horizontal numbered-textarea thumbs begin at the measured gutter edge.
-
-## CLI reference
-
-| Command | Purpose |
-| --- | --- |
-| npx softsurface-ui@latest --help | Display usage |
-| npx softsurface-ui@latest list | List component IDs; no init required |
-| npx softsurface-ui@latest init [--css <path>] | Initialize configuration, shared styles and stylesheet integration |
-| npx softsurface-ui@latest add button input | Copy selected components and dependencies |
-| npx softsurface-ui@latest add --all | Copy every component |
-| npx softsurface-ui@latest diff button | Read-only comparison of selected source and dependencies |
-| npx softsurface-ui@latest diff | Compare all explicitly installed components and dependencies |
-| npx softsurface-ui@latest update button | Update selected components and dependencies |
-| npx softsurface-ui@latest update | Update all explicitly installed components and dependencies |
-
-IDs use kebab-case and are space-separated. Only add accepts --all. Both add and update accept --overwrite. Do not invent remove, search or remote registry commands.
+Run list for valid CLI IDs. Use add --all only when all entries are needed. Review diff before update; do not use --overwrite without permission. Preserve customized files and do not edit hashes. The CLI has no remove, search or remote registry commands. For local unreleased code, run pnpm registry in the checkout and invoke its packages/cli/bin/softsurface-ui.mjs with Node from the consumer project root.
 
 ## Agent workflow
 
-1. Inspect the host project's package.json, layout, installed components and softsurface.json.
-2. Reuse installed components; add only the components needed. Inspect their supported variants, sizes, tones, orientation, alignment and icon slots before creating any alternative UI.
-3. Read the copied TSX props, CSS Modules and documentation examples. Prefer supported props and composition over overrides; do not create a duplicate component solely for appearance (for example LineTabs, OutlineInput or StripedTable). Never invent unsupported props. Customize copied source only when existing options cannot satisfy an actual requirement, while preserving the shared visual and interaction conventions.
-4. Verify the shared globals.css is loaded once and use local named component imports. Do not require Geist or add font-specific alignment overrides.
-5. Preserve accessibility, existing customization and host design requirements.
-6. Run the project's typecheck, tests and build. Verify visible interactions in a browser where possible.
-7. Commit copied source and softsurface.json with the application.
+1. Inspect package.json, softsurface.json, the actual installed source and root stylesheet.
+2. Select existing components and supported variants; do not invent props or create duplicate controls for appearance.
+3. Read actual exported TypeScript types, documented usage and examples. Check required dependencies and local paths.
+4. Reuse CSS tokens, native accessible semantics, keyboard feedback and forced-colors support. Keep theme customization application-owned.
+5. Run typecheck, tests and build. Verify visible interactions, responsive layout and both themes. Commit copied source and softsurface.json.
 
-Run diff before updates. add refuses differing existing files. update replaces unmodified tracked files but refuses differing customized or untracked files. Conflicts are checked before writing; identical files are skipped. Shared tokens and utilities are included in dependency resolution. Never use --overwrite automatically; obtain explicit permission after reviewing the changes, including theme customizations. Do not edit stored hashes to bypass protection. A new CLI version does not update existing source until an update is requested.
+CodeEditor is for editable code; CodeBlock is read-only code, Textarea is an ordinary form field. CodeEditor uses Monaco and Shiki, caller-composed toolbar actions, configurable font and selection, and built-in FindReplace. Install the reported dependencies. FindReplace can also be used independently.
 
-## Components and imports
+Markdown uses supported CommonMark/GFM and native extensions; for live previews consider preserveWhitespace. Do not execute raw HTML or JSX. Register only trusted React previews. Diagram and chart source use the native parser; source and typed data are alternatives. The shared viewer supports one-finger pan, two-finger pinch, Ctrl+scroll zoom, fullscreen and PNG export. DFD Level 0 is context, Level 1 major processes, Level 2 decomposition. Author data flows explicitly. Data stores stay compact; DFD labels remain horizontal.
 
-Paths below are relative to the configured directory, normally src/components/ui. There is no consumer barrel export. Import from the actual local file, not from softsurface-ui or @softsurface/ui.
+## Repository references
 
-| CLI ID | Export | Source path |
-| --- | --- | --- |
-| accordion | Accordion | components/accordion/Accordion.tsx |
-| alert | Alert | components/alert/Alert.tsx |
-| alert-dialog | AlertDialog | components/alert-dialog/AlertDialog.tsx |
-| avatar | Avatar | components/avatar/Avatar.tsx |
-| badge | Badge | components/badge/Badge.tsx |
-| breadcrumb | Breadcrumb | components/breadcrumb/Breadcrumb.tsx |
-| button | Button | components/button/Button.tsx |
-| button-group | ButtonGroup | components/button-group/ButtonGroup.tsx |
-| calendar | Calendar | components/calendar/Calendar.tsx |
-| card | Card | components/card/Card.tsx |
-| checkbox | Checkbox | components/checkbox/Checkbox.tsx |
-| date-picker | DatePicker | components/date-picker/DatePicker.tsx |
-| date-range-picker | DateRangePicker | components/date-range-picker/DateRangePicker.tsx |
-| date-time-picker | DateTimePicker | components/date-time-picker/DateTimePicker.tsx |
-| dialog | Dialog | components/dialog/Dialog.tsx |
-| drawer | Drawer | components/drawer/Drawer.tsx |
-| dropdown | Dropdown | components/dropdown/Dropdown.tsx |
-| dropdown-menu | DropdownMenu | components/dropdown-menu/DropdownMenu.tsx |
-| empty-state | EmptyState | components/empty-state/EmptyState.tsx |
-| form-field | FormField | components/form-field/FormField.tsx |
-| icon-button | IconButton | components/button/Button.tsx |
-| input | Input | components/input/Input.tsx |
-| number-input | NumberInput | components/number-input/NumberInput.tsx |
-| pagination | Pagination | components/pagination/Pagination.tsx |
-| popover | Popover | components/popover/Popover.tsx |
-| progress | Progress | components/progress/Progress.tsx |
-| questionnaire | Questionnaire | components/questionnaire/Questionnaire.tsx |
-| radio-group | RadioGroup | components/radio-group/RadioGroup.tsx |
-| range-slider | RangeSlider | components/range-slider/RangeSlider.tsx |
-| select | Select | components/select/Select.tsx |
-| separator | Separator | components/separator/Separator.tsx |
-| resizable | Resizable, ResizablePanel, ResizableHandle | components/resizable/Resizable.tsx |
-| skeleton | Skeleton | components/skeleton/Skeleton.tsx |
-| slider | Slider | components/slider/Slider.tsx |
-| spinner | Spinner | components/spinner/Spinner.tsx |
-| sidebar | Sidebar, SidebarHeader, SidebarBrand, SidebarContent, SidebarFooter, SidebarToggle, SidebarGroup, SidebarItem, SidebarDrawer, useSidebar | components/sidebar/Sidebar.tsx |
-| stepper | Stepper | components/stepper/Stepper.tsx |
-| switch | Switch | components/switch/Switch.tsx |
-| table | Table | components/table/Table.tsx |
-| tabs | Tabs | components/tabs/Tabs.tsx |
-| textarea | Textarea | components/input/Input.tsx |
-| code-editor | CodeEditor | components/code-editor/CodeEditor.tsx |
-| time-picker | TimePicker | components/time-picker/TimePicker.tsx |
-| toast | Toast | components/toast/Toast.tsx |
-| toggle | Toggle | components/toggle/Toggle.tsx |
-| find-replace | FindReplace, useFindReplace | components/find-replace/FindReplace.tsx |
-| toggle-group | ToggleGroup | components/toggle-group/ToggleGroup.tsx |
-| tooltip | Tooltip | components/tooltip/Tooltip.tsx |
+- [Introduction](guides/INTRODUCTION.md)
+- [Installation](guides/INSTALLATION.md)
+- [CLI and safe updates](guides/CLI.md)
+- [Component API guide](guides/COMPONENT_API.md)
+- [Styling guide](guides/STYLING.md)
+- [Complete component API](../COMPONENT_API.md)
+- [Complete design guidelines](../DESIGN.md)
+- [Theming](guides/THEMING.md)
+- [Elevation](guides/ELEVATION.md)
+- [Markdown syntax](MARKDOWN.md)
+- [Diagram syntax](DIAGRAM.md)
+- [Chart syntax](CHARTS.md)
+- [Application patterns](guides/PATTERNS.md)
+- [AI integration](guides/AI.md)
+- [Skill source and generation](../skills/README.md)
 
-IconButton shares Button's file and Textarea shares Input's file.
+## Actual APIs and examples
 
-## Working example
+- packages/ui/src/index.ts: source export barrel for monorepo development, not a consumer import.
+- packages/ui/src/components/: actual component TSX declarations, CSS Modules and public types.
+- packages/ui/src/styles/tokens.css: theme and layout tokens.
+- packages/cli/registry.json: generated registry; run pnpm registry if absent.
+- apps/docs/src/components/examples.tsx and examples/: interactive examples and customization metadata.
+- apps/docs/public/docs/components/: generated Markdown references for every registry ID.
+- apps/docs/public/docs/registry.json: generated, compact registry metadata.
+- skills/softsurface-ui/: complete official skill; install via `npx skills add ceciliomichael/softsurface-ui --skill softsurface-ui` after the skill has been pushed. Its generated reference files are committed; the website mirrors them.
 
-After adding button, input, switch and select, save as src/Example.tsx. Import tokens once as described above.
+## Optional
 
-```tsx
-"use client";
-
-import { useState } from "react";
-import { Button } from "./components/ui/components/button/Button";
-import { Input } from "./components/ui/components/input/Input";
-import { Switch } from "./components/ui/components/switch/Switch";
-import { Select } from "./components/ui/components/select/Select";
-
-export default function Example() {
-  const [query, setQuery] = useState("");
-  const [enabled, setEnabled] = useState(true);
-
-  return (
-    <div style={{ display: "grid", gap: 12 }}>
-      <Input
-        aria-label="Search projects"
-        placeholder="Search projects..."
-        value={query}
-        onValueChange={setQuery}
-      />
-      <Switch
-        label="Notifications"
-        checked={enabled}
-        onCheckedChange={setEnabled}
-      />
-      <Select
-        label="Environment"
-        defaultValue="prod"
-        options={[
-          { value: "prod", label: "Production" },
-          { value: "dev", label: "Development" },
-        ]}
-      />
-      <Button variant="primary" onClick={() => setQuery("")}>
-        Clear search
-      </Button>
-    </div>
-  );
-}
-```
-
-## API conventions
-
-Every component exports a named ComponentNameProps type. Use meaningful defaults when local state suffices. For controlled state use the corresponding callback. Do not mix controlled and default props or switch modes during a component's lifetime.
-
-| Controlled | Uncontrolled | Callback |
-| --- | --- | --- |
-| value | defaultValue | onValueChange(nextValue) |
-| checked | defaultChecked | onCheckedChange(nextChecked) |
-| pressed | defaultPressed | onPressedChange(nextPressed) |
-| open | defaultOpen | onOpenChange(nextOpen) |
-| page | defaultPage | onPageChange(nextPage) |
-
-Native onChange is a React event on Input, Textarea, Checkbox, Select, Slider and NumberInput. Use explicit value callbacks for state setters. NumberInput returns number or null; its value callback also covers step buttons. Slider returns number. ToggleGroup single selection is string or null; multiple is string[]. Accordion uses an array of expanded item IDs. Questionnaire uses an answer record. Pagination defaults to 1; Tabs defaults to the first enabled tab.
-
-Button defaults to type="button"; use type="submit" for form submission. Its variants are primary, secondary, ghost, destructive, outline and link. Toggle variants are ghost, outline and solid. Standard sized controls use sm/md/lg (30/36/44px). Input htmlSize is the native character-width hint, not the visual size. Tone values are neutral, success, warning and danger.
-
-Use Button with description, align="start" and existing icon slots for descriptive settings shortcuts or action rows. Description content wraps by default and increases height; wrap={false} uses ellipsis, while a plain Button keeps its original appearance. IconButton remains icon-only.
-
-Install FindReplace with `npx softsurface-ui add find-replace` once the updated registry is released. Import FindReplace, useFindReplace, and the named types from `components/find-replace/FindReplace`. Supply text/onTextChange or defaultText, and optionally query, replacement, options and replaceOpen with corresponding default/change props. Match navigation wraps; onMatchChange exposes UTF-16 ranges for editor selection. Use allowReplace=false for find-only, readOnly to prevent edits, enabledOptions to select matchCase/wholeWord/regex/preserveCase, and independent variant=inline/floating, size, inputVariant, background, icons and placeholders. Invalid JavaScript regex patterns show a status; literal searches and replacements escape regex syntax and dollar tokens respectively. Regex mode supports captures and zero-width matches. Enter/Shift+Enter navigate; Enter in Replace replaces; Escape calls onClose. Apps own panel placement, editor highlighting, shortcuts and focus restoration. For Ctrl/Cmd+F and Ctrl/Cmd+H, render the floating panel in a positioned non-modal dialog at the editor's upper-right, with no layout reflow, backdrop or focus trap. Return focus to the editor on close. Built-in search and replace glyphs are standalone VS Code Codicons; use icons={{ replace: <VscReplace />, replaceAll: <VscReplaceAll />, preserveCase: <VscPreserveCase /> }} with react-icons/vsc if desired. CodeEditor is the dedicated editable source component. Install with `npx softsurface-ui add code-editor` once released and install the dependencies reported by the CLI. Import CodeEditor from components/code-editor/CodeEditor. It uses local Monaco and Shiki, with a continuous square multiline selection and no gutter divider. Use value/defaultValue and onValueChange, language/filename, lineNumbers, syntaxHighlighting, findReplace, highlightActiveLine, wordWrap, tabSize, fontFamily (CSS font stack; defaults to --ss-font-code), fontSize, lineHeight, padding, height, background, selectionColor/inactiveSelectionColor (soft theme-aware defaults), showToolbar/showStatusBar, readOnly/disabled/autoFocus and toolbar. No preset action buttons. Pass toolbar as ReactNode or (controls: CodeEditorControls) => ReactNode; controls provide value, ready, readOnly, disabled, searchOpen, expanded, focus, openSearch, closeSearch and setExpanded. Compose Button, IconButton, Tooltip and CodeCopy or your own actions. Read-only attempts display shared Tooltip-styled feedback near the cursor; disabled editor and toolbar content are inert. Native div props/ref target the root; onEditorMount exposes Monaco. Ctrl/Cmd+F and Ctrl/Cmd+H open built-in FindReplace; Escape closes it. Monaco 0.58 workers are bundled by modern Next.js or Vite; no CDN setup is required. Textarea no longer accepts lineNumbers; migrate numbered editors to CodeEditor rather than rebuilding an editable gutter.
-
-Install Sidebar with `npx softsurface-ui add sidebar` and import all sidebar primitives from `components/sidebar/Sidebar`. Compose SidebarHeader, SidebarContent, SidebarGroup, SidebarItem and SidebarFooter. Use variant="default" for a flush surface, "floating" for a Card surface with margin, or "inset" for a transparent surface. Collapse is independent: collapsible="none" (default), "icon" or "offcanvas". Set width/collapsedWidth, margin, padding, itemGap, tileSize, iconSize, itemRadius, size, background and border. Use collapsed/defaultCollapsed/onCollapsedChange for controlled or uncontrolled state. Icon rails use centered square selected tiles, persistent group dividers and accessible item tooltips; collapsible groups become popovers in the rail. Groups and icons are optional; place SidebarItem directly inside SidebarContent for flat navigation. SidebarBrand provides a vertically aligned heading, optional icon (including a custom SVG or favicon img), description and trailing control. Numeric badge values produce circular counters; custom badge nodes retain their styling. For text-only items the rail displays compact text, or an optional collapsedIcon. Use label for complex item children; href renders a native link, otherwise a button. Supply active from the app router and decorative noninteractive icon, badge, description and trailing content. SidebarHeader and SidebarFooter can provide collapsedContent; keepVisible lets custom content manage its own collapsed state with useSidebar. SidebarToggle works inside Sidebar. Use an external controlled toggle for offcanvas reopening. SidebarDrawer composes Drawer for mobile and closes on item activation by default; consumers choose breakpoints. No new external dependencies.
-
-Install Stepper with `npx softsurface-ui add stepper` and import from the copied components/stepper/Stepper file. Provide items with stable values and labels. Use value/onValueChange or defaultValue; the first enabled step is the default. Earlier enabled steps are completed unless overridden with item.completed; the current and disabled states take precedence. Set clickable to permit selection; informational steps are the default. The connected and default variants show lines unless showConnectors is false. Card indicators are centered beside their descriptions; horizontal layouts stack at narrow container widths. Customize an item icon, completedIcon or renderIndicator({ item, index, number, state }); the latter replaces the default visual indicator. These are decorative; accessible status is supplied by the component. Arrow keys and Home/End move focus, Enter/Space activate. Stepper does not validate forms or own workflow content.
-
-## Supported customization
-
-All new variants preserve established defaults. Use the following properties instead of recreating existing components. Check the actual installed props and the docs' Variants and customization sections for examples and defaults.
-
-| Component(s) | Properties |
-| --- | --- |
-| Button, IconButton | variant: primary/secondary/ghost/destructive/outline/link; size |
-| Button | description: ReactNode; align: start/center/end; wrap: boolean (defaults true with description); leadingIcon/trailingIcon |
-| Sidebar | variant: default/floating/inset; side; collapsible: none/icon/offcanvas; collapsed; width; collapsedWidth; margin; padding; itemGap; tileSize; iconSize; itemRadius; size; background; border; collapsedActiveStyle; collapsedLabelMode; justifyCollapsedItems |
-| Stepper | variant: default/card/ghost/connected; orientation: horizontal/vertical; size; clickable; showConnectors; completedIcon; renderIndicator; item description/icon/completed/disabled |
-| Tabs | variant: default/line/ghost; selectedStyle: default/ghost/none; indicator: auto/top/bottom/start/end/none; iconPosition: start/end/top/bottom; orientation, size, fullWidth; TabItem.icon |
-| ButtonGroup | layout: separated/attached; orientation |
-| Toggle, ToggleGroup | variant: ghost/outline/solid; iconPosition; size; group orientation/iconOnly |
-| Input, Textarea, NumberInput, Dropdown, Select, DatePicker, DateRangePicker, DateTimePicker, TimePicker | variant: default/outline/ghost |
-| Card | variant: default/outline/flat/recessed |
-| Badge | variant: soft/solid/outline/ghost; tone; leadingIcon/trailingIcon |
-| Checkbox, RadioGroup | variant: default/card; RadioOption.description |
-| Questionnaire | Question.variant: default/card |
-| Switch | size: sm/md/lg (36x20, 44x24, 52x28px) |
-| FormField | orientation: horizontal/vertical |
-| Table | variant: default/striped/outline/flat; density: default/compact; cellAlign: start/center/end |
-| Avatar | shape: circle/rounded/square; size |
-| Accordion | variant: default/separated/flush; AccordionItem.icon; indicatorPosition: start/end |
-| Separator | variant: solid/dashed; orientation |
-| Resizable | orientation: horizontal/vertical; value/defaultValue: number[]; onValueChange; keyboardStep. Use alternating ResizablePanel (defaultSize, minSize, maxSize as percentages) and ResizableHandle (showGrip, disabled, aria-label). Nested groups are independent. |
-| Skeleton | shape: rectangle/circle/text |
-| EmptyState | size: default/compact |
-| Alert | variant: soft/outline/solid; tone; icon |
-| Toast | variant: default/soft/outline; tone; icon |
-| Progress | variant: default/segmented; size; tone |
-| Pagination | variant: default/outline/ghost; size |
-| Breadcrumb | separator: ReactNode; maxItems (minimum 3) |
-| Dialog, AlertDialog, Drawer | size: sm/md/lg/xl/full; AlertDialog.confirmTone: neutral/danger; Drawer.side: left/right/top/bottom |
-| Popover | panelWidth; triggerProps.variant; side; align |
-| DropdownMenu | triggerProps.variant; MenuItem.group and separatorBefore |
-| Tooltip | side; align; automatically dismisses on trigger activation or Escape, reopens on subsequent hover or focus |
-| Calendar | navigation: buttons/dropdown; numberOfMonths (1-3); mode: single/multiple/range |
-| DatePicker, DateRangePicker, DateTimePicker | navigation: buttons/dropdown; DateRangePicker.numberOfMonths: 1/2 |
-| TimePicker, DateTimePicker | format: 12h/24h; minuteStep |
-| RangeSlider | tuple value/defaultValue; min/max/step; lowerLabel/upperLabel |
-| Spinner | existing size options; no variants |
-
-Example: compose a line-style navigation tab with a ghost selection background and stacked icons. Supply React nodes from your own icon set; do not import a required library.
-
-```tsx
-<Tabs
-  label="Workspace"
-  variant="line"
-  selectedStyle="ghost"
-  indicator="bottom"
-  iconPosition="top"
-  fullWidth
-  items={[
-    { value: "workflows", label: "Workflows", icon: <WorkflowIcon />, content: <Workflows /> },
-    { value: "data", label: "Data", icon: <DataIcon />, content: <Data /> },
-  ]}
-/>
-```
-
-## Customize and compose
-
-Use className, style, id, ref and native ARIA/data attributes. They target the actual input for native fields, the trigger button for Switch/Dropdown, the native dialog for Dialog/Drawer/AlertDialog, the table for Table, and the outer container for composite/display components. Popover and DropdownMenu expose triggerProps; Table exposes wrapperClassName.
-
-Use the existing component CSS first. Customize page layout with host CSS rather than broad selectors that break default control sizing. Edit shared --ss-* variables or local CSS Modules deliberately.
-
-```css
-:root {
-  --ss-accent: #2458b7;
-  --ss-control-radius: 8px;
-  --ss-card-radius: 14px;
-}
-```
-
-Set data-theme="dark" on the document root for dark mode; use light or remove the attribute for the default. Read styles/tokens.css for all available tokens.
-
-Override --ss-font to choose a font. Shared typography tokens and typography.module.css maintain consistent compact-label alignment. Do not add fixed per-font offsets or override shared control geometry to match a particular font. Native fields retain their browser text rendering.
-
-Button and Input accept leadingIcon and trailingIcon. Dropdown accepts leadingIcon and optional option icons. IconButton accepts icon children and requires label. Toggle/ToggleGroup support iconOnly with accessible labels. Popover and DropdownMenu accept triggerContent, triggerProps and iconOnly with supplied icon content. Supply custom SVGs or an existing icon library; no icon dependency is imposed. Never use unlabeled icon-only controls.
-
-## Forms and overlays
-
-Use native Input, Textarea, Checkbox, RadioGroup, Slider and NumberInput for form values. Select uses the same custom listbox as Dropdown, with an internal native select for form submission, required validation and native change events. Select's ref, id, className and style target the visible combobox button (HTMLButtonElement). Named Switch and Dropdown submit hidden inputs; Switch submits its value (default "on") only when checked. Dropdown and Select have built-in protection against unintended label activation when selecting options. Named date/time pickers submit YYYY-MM-DD, HH:mm, local YYYY-MM-DDTHH:mm or complete DateRange JSON as applicable. RangeSlider uses a [number, number] tuple and submits nameMin and nameMax through native range inputs. Disabled controls do not submit. Use Checkbox or Select for required validation; hidden inputs do not validate required constraints. Uncontrolled custom form values support reset. Questionnaire answers must be serialized explicitly. FormField supplies labeling and description/error IDs; connect htmlFor/id and aria-describedby, and set required/aria-invalid on the actual control.
-
-Dialog, Drawer, AlertDialog and Toast use open/defaultOpen/onOpenChange. Controlled AlertDialog leaves closing to the caller after onConfirm; uncontrolled confirmation closes automatically. Use busy for asynchronous confirmation. Drawer has no close icon. AlertDialog does not dismiss on backdrop clicks. Popover and DropdownMenu have built-in triggers. Custom anchored overlays use shared viewport-aware placement and native manual popovers where supported. Keep floating layers inside their active modal context; avoid arbitrary z-index escalation. Toast can render within an active library modal. Older browsers retain ordinary positioning. Preserve keyboard behavior and visible focus states; do not assume comprehensive accessibility certification.
-
-## Migration from older softsurface source
-
-- Use softsurface-ui in npx commands; keep softsurface.json.
-- Rename custom value onChange to onValueChange, boolean callbacks to onCheckedChange, pagination callbacks to onPageChange, and overlay onClose to onOpenChange.
-- Questionnaire answers becomes value; Accordion item defaultOpen becomes a defaultValue array of expanded IDs.
-- Popover triggerVariant becomes triggerProps.variant; Input numeric size becomes htmlSize.
-- Review local diffs before upgrading; migrate consuming application code along with source.
-
-## Reference
-
-- [README](../README.md): setup, examples and release workflow.
-- [Component API contract](../COMPONENT_API.md): detailed public props and future component standards.
-- [Design notes](DESIGN.md): visual principles.
-- [Canonical component source](../packages/ui/src/components/): exact props, behavior and CSS Modules.
-- [CLI README](../packages/cli/README.md): command overview.
-- [Documentation examples](../apps/docs/src/components/examples/): component demonstrations.
+- [Architecture](../ARCHITECTURE.md)
+- [Roadmap](ROADMAP.md)

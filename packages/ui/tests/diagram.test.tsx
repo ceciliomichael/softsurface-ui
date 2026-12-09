@@ -1,9 +1,147 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it } from "vitest";
-import { Diagram, Markdown } from "../src";
 import { createRef } from "react";
+import { afterEach, expect, it } from "vitest";
+import { Diagram, DiagramGallery, Markdown, PieChart } from "../src";
+import {
+  resolveImageFilename,
+  timestampedImageFilename,
+} from "../src/components/diagram/DiagramSaveDialog";
+
 afterEach(cleanup);
+it("keeps a single fullscreen viewer while navigating valid gallery items", async () => {
+  const user = userEvent.setup();
+  const proto = HTMLDialogElement.prototype;
+  const originalShow = Object.getOwnPropertyDescriptor(proto, "showModal");
+  const originalClose = Object.getOwnPropertyDescriptor(proto, "close");
+  Object.defineProperty(proto, "showModal", {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  Object.defineProperty(proto, "close", {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = false;
+    },
+  });
+  try {
+    const { rerender } = render(
+      <DiagramGallery
+        imageFilename={(data) => (data.kind ?? "diagram") + "-export"}
+      >
+        <Diagram
+          source={"flowchart TD\nA[Start] --> B[Finish]"}
+          title="First"
+        />
+        <Diagram source="unsupportedDiagram" title="Invalid" />
+        <PieChart
+          data={[
+            { label: "Complete", value: 60 },
+            { label: "Pending", value: 40 },
+          ]}
+          title="Second"
+          imageFilename="custom:chart.png"
+        />
+      </DiagramGallery>,
+    );
+    await user.click(
+      screen.getAllByRole("button", { name: "Expand diagram" })[0],
+    );
+    const expanded = screen.getByRole("dialog", { name: "First" });
+    const navigation = within(expanded).getByRole("navigation", {
+      name: "Diagram navigation",
+    });
+    expect(navigation.textContent).toContain("1 / 2");
+    expect(
+      (
+        within(navigation).getByRole("button", {
+          name: "Previous diagram",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    const next = within(navigation).getByRole("button", {
+      name: "Next diagram",
+    });
+    expect(next.getAttribute("data-shape")).toBe("circle");
+    for (let index = 0; index < 3; index++) {
+      await user.click(next);
+      expect(screen.getByRole("dialog", { name: "Second" })).toBe(expanded);
+      expect(
+        within(expanded).getAllByRole("button", { name: "Zoom in" }),
+      ).toHaveLength(1);
+      expect(expanded.querySelectorAll("svg[data-diagram-kind]")).toHaveLength(
+        1,
+      );
+      expect(
+        expanded
+          .querySelector("svg[data-diagram-kind]")
+          ?.getAttribute("data-diagram-kind"),
+      ).toBe("pie");
+      expect(navigation.textContent).toContain("2 / 2");
+      expect((next as HTMLButtonElement).disabled).toBe(true);
+      await user.click(
+        within(navigation).getByRole("button", { name: "Previous diagram" }),
+      );
+      expect(navigation.textContent).toContain("1 / 2");
+    }
+    await user.click(
+      within(expanded).getByRole("button", { name: "Save image" }),
+    );
+    let dialog = screen.getByRole("dialog", { name: "Save image" });
+    let input = within(dialog).getByRole("textbox", {
+      name: "File name",
+    }) as HTMLInputElement;
+    expect(input.value).toBe("");
+    expect(input.placeholder).toBe("flowchart-export.png");
+    await user.type(input, "discard this");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog", { name: "Save image" })).toBeNull();
+    await user.click(next);
+    await user.click(
+      within(expanded).getByRole("button", { name: "Save image" }),
+    );
+    dialog = screen.getByRole("dialog", { name: "Save image" });
+    input = within(dialog).getByRole("textbox", {
+      name: "File name",
+    }) as HTMLInputElement;
+    expect(input.value).toBe("");
+    expect(input.placeholder).toBe("custom-chart.png");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await user.click(
+      within(expanded).getByRole("button", { name: "Close dialog" }),
+    );
+    rerender(
+      <DiagramGallery>
+        <Diagram source={"flowchart TD\nA-->B"} />
+      </DiagramGallery>,
+    );
+    await user.click(screen.getByRole("button", { name: "Expand diagram" }));
+    expect(
+      screen.queryByRole("navigation", { name: "Diagram navigation" }),
+    ).toBeNull();
+  } finally {
+    cleanup();
+    if (originalShow) Object.defineProperty(proto, "showModal", originalShow);
+    else Reflect.deleteProperty(proto, "showModal");
+    if (originalClose) Object.defineProperty(proto, "close", originalClose);
+    else Reflect.deleteProperty(proto, "close");
+  }
+});
+
+it("uses safe timestamped PNG suggestions by default", () => {
+  expect(timestampedImageFilename("dfd", new Date(2026, 11, 10, 9, 5, 7))).toBe(
+    "20261210_090507_dataflow_diagram.png",
+  );
+  expect(resolveImageFilename({ nodes: [], edges: [] }, "report.PNG")).toBe(
+    "report.png",
+  );
+  expect(resolveImageFilename({ nodes: [], edges: [] }, "CON")).toBe(
+    "_CON.png",
+  );
+});
+
 it("renders Gane–Sarson shapes and plain directional labels from typed DFD data", () => {
   const { container } = render(
     <Diagram

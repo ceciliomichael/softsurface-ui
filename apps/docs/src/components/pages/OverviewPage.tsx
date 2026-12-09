@@ -1,5 +1,8 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
+import { pathFor } from "../../content/routes";
+import index from "../../content/index.generated.json";
 import {
   Card,
   Button,
@@ -22,11 +25,19 @@ import {
   LuPlus,
   LuCheck,
   LuArrowUpRight,
+  LuBot,
 } from "react-icons/lu";
 import { componentEntries } from "../navigation";
 import s from "./DocsPages.module.css";
 
 const paths = [
+  {
+    id: "ai",
+    name: "Agent integration",
+    description:
+      "Install the official skill or read machine-readable documentation.",
+    icon: LuBot,
+  },
   {
     id: "components",
     name: "UI components",
@@ -71,23 +82,23 @@ export function OverviewPage() {
       <section className={s.hero}>
         <div className={s.heroCopy}>
           <div className={s.kicker}>
-            <span /> React · CSS Modules · Source-owned
+            <span /> React · CSS Modules · Human and agent ready
           </div>
           <h1>
             Build with a<br />
             softer surface.
           </h1>
           <p>
-            A reusable design system for calm, consistent interfaces. Own the
-            source, compose the details, and make it yours.
+            Source-owned React components for calm, consistent interfaces. Copy
+            the code, make it yours, and build with your preferred agent.
           </p>
           <div className="hero-actions">
-            <a className="hero-link" href="#components">
+            <Link className="hero-link" href="/docs/components">
               Explore components <LuArrowRight />
-            </a>
-            <a className="secondary-link" href="#installation">
+            </Link>
+            <Link className="secondary-link" href="/docs/installation">
               Get started
-            </a>
+            </Link>
           </div>
           <div className={s.install}>
             <CodeBlock code="npx softsurface-ui@latest init" language="bash" />
@@ -186,11 +197,13 @@ export function OverviewPage() {
             <span className="eyebrow">Explore the system</span>
             <h2>Everything you need to build.</h2>
           </div>
-          <span>{componentEntries.length} documented entries</span>
+          <span>
+            {componentEntries.length} components · One official agent skill
+          </span>
         </div>
         <div className={s.pathGrid}>
           {paths.map(({ id, name, description, icon: Icon }) => (
-            <a href={"#" + id} key={id}>
+            <Link href={pathFor(id)} key={id}>
               <Card>
                 <div className={s.pathIcon}>
                   <Icon size={22} />
@@ -199,7 +212,7 @@ export function OverviewPage() {
                 <h3>{name}</h3>
                 <p>{description}</p>
               </Card>
-            </a>
+            </Link>
           ))}
         </div>
       </section>
@@ -209,12 +222,12 @@ export function OverviewPage() {
             <span className="eyebrow">Interactive workspace</span>
             <h2>Try it before you install.</h2>
           </div>
-          <a href="#playground" className={s.inlineLink}>
+          <Link href="/playground/markdown" className={s.inlineLink}>
             Open playground <LuArrowRight />
-          </a>
+          </Link>
         </div>
         <div className={s.workspaceCards}>
-          <a href="#playground">
+          <Link href="/playground/markdown">
             <Card>
               <LuFileText size={24} />
               <h3>Markdown mode</h3>
@@ -223,8 +236,8 @@ export function OverviewPage() {
                 Start editing <LuArrowRight />
               </span>
             </Card>
-          </a>
-          <a href="#diagram-playground">
+          </Link>
+          <Link href="/playground/diagram">
             <Card>
               <LuWorkflow size={24} />
               <h3>Diagram mode</h3>
@@ -236,8 +249,8 @@ export function OverviewPage() {
                 Start editing <LuArrowRight />
               </span>
             </Card>
-          </a>
-          <a href="#chart-playground">
+          </Link>
+          <Link href="/playground/chart">
             <Card>
               <LuChartNoAxesCombined size={24} />
               <h3>Charts mode</h3>
@@ -246,9 +259,18 @@ export function OverviewPage() {
                 Start editing <LuArrowRight />
               </span>
             </Card>
-          </a>
+          </Link>
         </div>
       </section>
+      <footer className={s.docsFooter}>
+        <span>SoftSurfaceUI · Source CLI {index.version}</span>
+        <div>
+          <Link href="/docs">Documentation</Link>
+          <Link href="/docs/ai">Agent integration</Link>
+          <a href="/llms.txt">llms.txt</a>
+          <a href="/llms-full.txt">Full reference</a>
+        </div>
+      </footer>
     </div>
   );
 }

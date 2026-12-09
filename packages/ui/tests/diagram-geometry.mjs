@@ -1,16 +1,16 @@
 // Native diagram browser regression and standalone CLI consumer build.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, createServer } from "vite";
 import {
-  withBrowser,
+  checkPinchZoom,
   pause,
   setCodeEditorValue,
-  checkPinchZoom,
+  withBrowser,
 } from "./browser.mjs";
 
 const docsUrl = process.env.DOCS_URL || "http://localhost:3100";
@@ -71,7 +71,17 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
           ' button[aria-label="Save image again"]',
       );
       await waitFor(
-        `!!document.querySelector(${JSON.stringify(scope + ' button[aria-label="Save image again"]')})`,
+        `!!document.querySelector('dialog[open] input[placeholder$=".png"]')`,
+      );
+      const hint = await evaluate(
+        `document.querySelector('dialog[open] input[placeholder$=".png"]').placeholder`,
+      );
+      assert.match(hint, /^\d{8}_\d{6}_[a-z_]+\.png$/);
+      await click('dialog[open] input[placeholder$=".png"]');
+      await send("Input.insertText", { text: filename });
+      await click('dialog[open] button[type="submit"]');
+      await waitFor(
+        `!document.querySelector('dialog[open] input[placeholder$=".png"]')`,
       );
       let png;
       for (let i = 0; i < 100; i++) {

@@ -6,7 +6,7 @@
   display: flex;
   align-items: center;
   gap: 28px;
-  padding: 0 28px;
+  padding: 0 24px;
   background: var(--ss-panel);
   border-bottom: 1px solid var(--ss-line);
 }
@@ -53,28 +53,32 @@
 .primaryNav a[aria-current] {
   color: var(--ss-text);
   font-weight: 600;
-  text-decoration-line: underline;
-  text-decoration-thickness: var(--ss-stroke-width, 1.5px);
-  text-underline-offset: 0.23em;
-  text-decoration-skip-ink: none;
+  background: var(--ss-panel-2);
 }
 .actions {
   margin-left: auto;
   gap: 6px;
   flex-shrink: 0;
 }
+.header .searchButton {
+  min-width: 180px;
+  justify-content: flex-start;
+  background: var(--ss-bg);
+  border: 1px solid var(--ss-line);
+  color: var(--ss-muted);
+}
 .searchButton kbd {
   color: var(--ss-muted);
   font-size: 10px;
   font-family: inherit;
-  margin-left: 12px;
+  margin-left: auto;
   padding: 2px 4px;
   border-radius: 4px;
   background: var(--ss-panel-2);
 }
 .github {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
   border-radius: 8px;
@@ -96,19 +100,61 @@
 }
 .layout {
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
+  grid-template-columns: 240px minmax(0, 1fr);
   min-height: calc(100dvh - 64px);
+  width: 100%;
 }
 .full {
   display: block;
   min-height: calc(100dvh - 64px);
 }
-.sidebar {
+.layout > .sidebar {
   position: sticky;
   top: 64px;
   height: calc(100dvh - 64px);
   align-self: start;
   min-width: 0;
+  border-right: 1px solid var(--ss-line);
+}
+.navigation {
+  font-size: 13px;
+}
+.guideGroup {
+  margin-bottom: 14px;
+}
+.guideGroup a,
+.componentGroup a {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.catalogGroup {
+  padding-bottom: 12px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--ss-line);
+}
+.catalogGroup a {
+  font-size: 13px;
+  font-weight: 550;
+}
+.componentGroup {
+  margin-bottom: 10px;
+}
+.componentGroup button {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ss-text);
+}
+.componentGroup button:hover {
+  background: var(--ss-hover);
+}
+.componentGroup a {
+  min-height: 30px;
+}
+.componentGroup a[aria-current="page"] {
+  background: var(--ss-selected);
+}
+.navigation a[aria-current="page"] {
+  font-weight: 600;
 }
 .skip {
   position: fixed;
@@ -135,14 +181,14 @@
     display: none;
   }
   .layout {
-    grid-template-columns: 208px minmax(0, 1fr);
+    grid-template-columns: 224px minmax(0, 1fr);
   }
 }
 @media (max-width: 1023px) {
   .layout {
     display: block;
   }
-  .sidebar {
+  .layout > .sidebar {
     display: none;
   }
   .mobileMenu {
@@ -151,7 +197,7 @@
   .primaryNav {
     display: none;
   }
-  .searchButton {
+  .header .searchButton {
     display: none !important;
   }
   .mobileSearch {

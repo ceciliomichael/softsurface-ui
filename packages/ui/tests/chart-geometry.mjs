@@ -1,22 +1,22 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import {
-  withBrowser,
-  pause,
-  setCodeEditorValue,
-  checkPinchZoom,
-} from "./browser.mjs";
-import {
-  mkdtemp,
-  mkdir,
-  readFile,
-  writeFile,
-  rm,
   access,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  checkPinchZoom,
+  pause,
+  setCodeEditorValue,
+  withBrowser,
+} from "./browser.mjs";
 
 const url = process.env.DOCS_URL || "http://localhost:3100";
 await withBrowser(async ({ send, evaluate, waitFor, click }) => {
@@ -181,7 +181,19 @@ await withBrowser(async ({ send, evaluate, waitFor, click }) => {
     });
     await click('main .preview button[aria-label="Save image"]');
     await waitFor(
-      `!!document.querySelector('main .preview button[aria-label="Save image again"]')`,
+      `!!document.querySelector('dialog[open] input[placeholder$=".png"]')`,
+    );
+    assert.match(
+      await evaluate(
+        `document.querySelector('dialog[open] input[placeholder$=".png"]').placeholder`,
+      ),
+      /^\d{8}_\d{6}_gantt_chart\.png$/,
+    );
+    await click('dialog[open] input[placeholder$=".png"]');
+    await send("Input.insertText", { text: "Export: timeline / 2026" });
+    await click('dialog[open] button[type="submit"]');
+    await waitFor(
+      `!document.querySelector('dialog[open] input[placeholder$=".png"]')`,
     );
     let png;
     for (let i = 0; i < 100; i++) {

@@ -64,6 +64,7 @@ export function ExamplePreview({
       <Dialog
         title={title + " preview"}
         size="full"
+        className={s.expandedDialog}
         open={expanded}
         onOpenChange={setExpanded}
       >

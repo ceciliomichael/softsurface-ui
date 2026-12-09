@@ -12,6 +12,21 @@ I also wanted to keep the styling simple. The components use React, TypeScript, 
 
 The CLI copies the source into your project rather than making you depend on a compiled UI package. You can change the markup, behavior and styles directly.
 
+## Documentation for humans and agents
+
+The documentation website exposes dedicated component and guide URLs, interactive previews, copyable code, Markdown references, and one portable Agent Skill. Build or run the website from this checkout:
+
+```sh
+pnpm dev
+pnpm --filter @softsurface/docs build
+```
+
+Run `pnpm --filter @softsurface/docs generate` to generate all Markdown references, the public llms.txt and llms-full.txt, registry metadata, and the complete SoftSurfaceUI skill. Website outputs in apps/docs/public are ignored; generated skill references in skills/softsurface-ui/references are committed with source changes. Install the skill with `npx skills add ceciliomichael/softsurface-ui --skill softsurface-ui` after pushing the complete skill to GitHub. No SoftSurfaceUI npm publication is required.
+
+For production, set `NEXT_PUBLIC_DOCS_URL` to the actual HTTPS origin before the build; canonical metadata, sitemap and llms.txt links then use that origin. Local builds intentionally use relative documentation links instead of an invented domain.
+
+See [the offline agent entry point](docs/llms.txt), [AI integration](docs/guides/AI.md), and [official skill instructions](skills/README.md).
+
 ## Getting started
 
 The CLI is designed for React TypeScript projects using Node.js 20 or newer. Once the npm package is published, install components with:

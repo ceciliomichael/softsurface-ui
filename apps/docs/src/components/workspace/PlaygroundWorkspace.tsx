@@ -44,6 +44,24 @@ export function PlaygroundWorkspace({
   const root = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1200);
   const [ratio, setRatio] = useState(40);
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem("softsurface-workspace-ratio");
+      if (
+        saved !== null &&
+        Number.isFinite(Number(saved)) &&
+        Number(saved) >= 25 &&
+        Number(saved) <= 75
+      )
+        setRatio(Number(saved));
+    } catch {}
+  }, []);
+  function resizePanels(sizes: number[]) {
+    setRatio(sizes[0]);
+    try {
+      sessionStorage.setItem("softsurface-workspace-ratio", String(sizes[0]));
+    } catch {}
+  }
   const [mode, setMode] = useState<Mode>("split");
   const [narrowTab, setNarrowTab] = useState<"source" | "preview">("source");
   const [previewWidth, setPreviewWidth] = useState("auto");
@@ -198,7 +216,7 @@ export function PlaygroundWorkspace({
       <Resizable
         className={s.panels}
         value={[ratio, 100 - ratio]}
-        onValueChange={(sizes) => setRatio(sizes[0])}
+        onValueChange={resizePanels}
       >
         <ResizablePanel
           minSize={minimum}

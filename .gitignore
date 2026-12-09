@@ -9,3 +9,11 @@ next-env.d.ts
 
 # Generated source registry
 packages/cli/registry.json
+
+# Generated documentation resources (recreated by docs generation)
+apps/docs/src/content/*.generated.json
+apps/docs/src/content/generated.json
+apps/docs/public/docs/
+apps/docs/public/skills/
+apps/docs/public/llms.txt
+apps/docs/public/llms-full.txt

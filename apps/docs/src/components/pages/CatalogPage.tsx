@@ -1,5 +1,9 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
+import { pathFor } from "../../content/routes";
+import type { DocumentResource } from "../../content/types";
+import { DocumentActions } from "../reference/DocumentActions";
 import {
   Card,
   Input,
@@ -42,6 +46,12 @@ function Thumbnail({
   switch (id) {
     case "button":
       return <Button variant="primary">Create project</Button>;
+    case "icon-button":
+      return (
+        <IconButton label="Settings" variant="secondary">
+          <LuLayers />
+        </IconButton>
+      );
     case "input":
       return (
         <Input placeholder="Search projects..." leadingIcon={<LuSearch />} />
@@ -127,7 +137,7 @@ function Thumbnail({
       );
   }
 }
-export function CatalogPage() {
+export function CatalogPage({ resource }: { resource?: DocumentResource }) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("All");
   const [view, setView] = useState("grid");
@@ -141,11 +151,14 @@ export function CatalogPage() {
   return (
     <div className={s.catalog}>
       <div className="eyebrow">Library / Explore</div>
-      <h1>Components</h1>
+      <div className={s.pageTitle}>
+        <h1>Component catalog</h1>
+        {resource && <DocumentActions resource={resource} />}
+      </div>
       <p className="lead">
-        Find the right building block. Browse the actual design system, then
-        explore its variants, usage and API.
+        Explore components, previews, variants and usage examples.
       </p>
+
       <div className={s.catalogToolbar}>
         <Input
           aria-label="Search component catalog"
@@ -157,7 +170,8 @@ export function CatalogPage() {
         <div className={s.viewButtons}>
           <IconButton
             label="Grid view"
-            variant={view === "grid" ? "secondary" : "ghost"}
+            size="sm"
+            variant="ghost"
             aria-pressed={view === "grid"}
             onClick={() => setView("grid")}
           >
@@ -165,7 +179,8 @@ export function CatalogPage() {
           </IconButton>
           <IconButton
             label="List view"
-            variant={view === "list" ? "secondary" : "ghost"}
+            size="sm"
+            variant="ghost"
             aria-pressed={view === "list"}
             onClick={() => setView("list")}
           >
@@ -178,7 +193,7 @@ export function CatalogPage() {
           <Button
             key={name}
             size="sm"
-            variant={group === name ? "primary" : "ghost"}
+            variant="ghost"
             aria-pressed={group === name}
             onClick={() => setGroup(name)}
           >
@@ -211,7 +226,9 @@ export function CatalogPage() {
                     <div className={s.catalogDetails}>
                       <div>
                         <h3>
-                          <a href={"#" + item.id}>{item.name}</a>
+                          <Link prefetch={false} href={pathFor(item.id)}>
+                            {item.name}
+                          </Link>
                         </h3>
                         <LuArrowUpRight size={15} />
                       </div>
@@ -222,6 +239,11 @@ export function CatalogPage() {
             </div>
           </section>
         ))}
+      <footer className={s.catalogFootnote}>
+        Looking for aliases or primitives?{" "}
+        <a href="/docs/registry.json">Registry reference</a> or search
+        documentation.
+      </footer>
       {!visible.length && (
         <Card>No matching components. Try another search or category.</Card>
       )}

@@ -79,6 +79,13 @@ function App() {
   const [drawer,setDrawer]=useState(false);
   const [confirm,setConfirm]=useState(false);
   const [toast,setToast]=useState(false);
+  const [toastExample,setToastExample]=useState(0);
+  const toastExamples=[
+    {title:"Example inserted"},
+    {title:"Changes saved",description:"Preferences updated.",variant:"outline"},
+    {title:"Deployment complete",tone:"success",variant:"soft",icon:<svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" stroke="currentColor" fill="none"/></svg>},
+    {title:"The requested project settings have been successfully updated",description:"Your changes are now available to everyone in the workspace. Review the project settings for more details.",tone:"warning",icon:<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>}
+  ] as const;
   const [selected,setSelected]=useState("");
   const [labelSelections,setLabelSelections]=useState(0);
   const [labelClicks,setLabelClicks]=useState(0);
@@ -111,7 +118,7 @@ function App() {
       <AlertDialog title="Confirm dialog" description="Continue?" open={confirm} onOpenChange={setConfirm} onConfirm={()=>setConfirm(false)} style={{maxHeight:180}}><div style={{height:300}}>Long confirmation</div></AlertDialog>
     </Dialog>
     <Drawer title="Side drawer" open={drawer} onOpenChange={setDrawer}><DropdownMenu label="Drawer menu" items={items}/><div style={{height:1200}}/><Button id="close-drawer" onClick={()=>setDrawer(false)}>Close drawer</Button></Drawer>
-    <Toast title="Notification" open={toast} onOpenChange={setToast}/>
+    <Toast id="test-toast" {...toastExamples[toastExample]} open={toast} onOpenChange={setToast}/>
     <output id="selected">{selected}</output>
     <section id="variant-fixtures" style={{width:480,maxWidth:"100%",marginTop:40,display:"grid",gap:12}}>
       <label>Protected dropdown <Dropdown id="protected-dropdown" label="Protected dropdown" variant="outline" defaultValue="0" options={options} onClick={()=>setLabelClicks(n=>n+1)} onValueChange={()=>setLabelSelections(n=>n+1)}/></label>
@@ -128,6 +135,7 @@ function App() {
       <Switch id="large-switch" label="Large" size="lg"/>
       <RangeSlider id="range-fixture" label="Budget" defaultValue={[20,80]} step={5}/>
       <Calendar id="multi-calendar" numberOfMonths={2} defaultMonth="2026-12-01" navigation="dropdown" locale="en-US"/>
+      {toastExamples.map((_,i)=><Button key={i} id={"toast-example-"+i} onClick={()=>{setToastExample(i);setToast(true)}}>Toast example {i}</Button>)}
       <Button id="open-bottom-drawer" onClick={()=>setBottomDrawer(true)}>Bottom drawer</Button>
       <Drawer title="Bottom drawer" open={bottomDrawer} onOpenChange={setBottomDrawer} side="bottom" size="lg"><Button onClick={()=>setBottomDrawer(false)}>Done</Button></Drawer>
     </section>
@@ -517,6 +525,83 @@ createRoot(document.getElementById("root")).render(<App/>);
     assert.equal(drawerBounds.height, 480);
     await escape();
     await waitFor("!document.querySelector('dialog[open]')");
+    for (const [width, height] of [
+      [1440, 900],
+      [390, 844],
+    ]) {
+      await send("Emulation.setDeviceMetricsOverride", {
+        width,
+        height,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      for (const theme of ["light", "dark"]) {
+        await evaluate(
+          "document.documentElement.dataset.theme=" + JSON.stringify(theme),
+        );
+        let compactHeight;
+        for (let example = 0; example < 4; example++) {
+          // Activate the fixture directly: the viewport may be scrolled to
+          // a clipped control after changing device metrics.
+          await evaluate(
+            "document.querySelector('#toast-example-" + example + "').click()",
+          );
+          await waitFor(
+            "!!document.querySelector('#test-toast:popover-open')",
+            "toast fixture " + width + " " + theme + " " + example,
+          );
+          const geometry = await evaluate(`(()=>{
+            const toast=document.querySelector('#test-toast').firstElementChild;
+            const rect=toast.getBoundingClientRect();
+            const content=toast.querySelector(':scope > div');
+            const title=content.querySelector('strong');
+            const description=content.querySelector('p');
+            const close=toast.querySelector('button');
+            const icon=toast.querySelector(':scope > span');
+            const centerY=el=>{const r=el.getBoundingClientRect();return (r.top+r.bottom)/2};
+            const parts=[content,close,icon].filter(Boolean);
+            return {
+              height:rect.height,
+              aligned:parts.every(el=>Math.abs(centerY(el)-centerY(toast))<1),
+              inset:rect.right-close.getBoundingClientRect().right,
+              leftInset:(icon??content).getBoundingClientRect().left-rect.left,
+              overflow:rect.left<0||rect.right>innerWidth+1||content.scrollWidth>content.clientWidth+1,
+              weight:getComputedStyle(title).fontWeight,
+              iconSize:icon?.getBoundingClientRect().width,
+              closeSize:close.getBoundingClientRect().height,
+              gap:description?description.getBoundingClientRect().top-title.getBoundingClientRect().bottom:null,
+              titleHeight:title.getBoundingClientRect().height,
+              lineHeight:parseFloat(getComputedStyle(title).lineHeight),
+            };
+          })()`);
+          const context = JSON.stringify({ width, theme, example, geometry });
+          assert.ok(geometry.aligned, context);
+          assert.ok(!geometry.overflow, context);
+          assert.ok(Math.abs(geometry.inset - geometry.leftInset) < 1, context);
+          assert.equal(geometry.weight, "550", context);
+          assert.ok(Math.abs(geometry.closeSize - 30) < 1, context);
+          if (example === 0) {
+            compactHeight = geometry.height;
+            assert.ok(compactHeight <= 52, context);
+          }
+          if (example === 1 || example === 3) {
+            assert.ok(geometry.height > compactHeight, context);
+            assert.ok(Math.abs(geometry.gap - 3) < 1, context);
+          }
+          if (example === 2 || example === 3)
+            assert.equal(geometry.iconSize, 18, context);
+          if (example === 2)
+            assert.ok(Math.abs(geometry.height - compactHeight) < 1, context);
+          if (example === 3)
+            assert.ok(geometry.titleHeight > geometry.lineHeight, context);
+          await click('#test-toast button[aria-label="Dismiss notification"]');
+          await waitFor("!document.querySelector('#test-toast:popover-open')");
+        }
+      }
+    }
+    console.log(
+      "Toast geometry: compact title, description, optional icon, wrapped content, both themes and viewport widths passed.",
+    );
     console.log(
       "Fresh CLI consumer: 43 exports, Vite build, nested overlays, label activation protection, field variants in both themes, tab icons/indicators, compact switch sizes, multi-month calendar, range slider keyboard interaction and bottom drawer passed.",
     );

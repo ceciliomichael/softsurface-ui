@@ -1,43 +1,43 @@
 "use client";
 import { useState } from "react";
 import {
-  LuWorkflow,
-  LuTarget,
-  LuDatabase,
   LuActivity,
-  LuPlus,
   LuBold,
-  LuItalic,
-  LuHouse,
-  LuFolder,
-  LuSettings,
-  LuChevronRight,
   LuCheck,
+  LuChevronRight,
+  LuDatabase,
+  LuFolder,
+  LuHouse,
+  LuItalic,
+  LuPlus,
+  LuSettings,
+  LuTarget,
+  LuWorkflow,
 } from "react-icons/lu";
 import {
-  Tabs,
+  Breadcrumb,
+  type BreadcrumbProps,
   Button,
-  Stepper,
-  IconButton,
   ButtonGroup,
+  type ButtonProps,
+  Checkbox,
+  type ControlSize,
+  Dropdown,
+  DropdownMenu,
+  FormField,
+  IconButton,
+  Pagination,
+  Stepper,
+  type StepperProps,
+  Tabs,
+  type TabsProps,
   Toggle,
   ToggleGroup,
-  Pagination,
-  Breadcrumb,
-  DropdownMenu,
-  Dropdown,
-  FormField,
-  Checkbox,
-  type TabsProps,
-  type ButtonProps,
-  type StepperProps,
-  type BreadcrumbProps,
-  type ControlSize,
 } from "../../../../../packages/ui/src";
 import {
   buttonVariants,
-  iconPositions,
   type CustomizationExamples,
+  iconPositions,
 } from "./customizationTypes";
 
 const tabItems = [
@@ -626,18 +626,23 @@ export const actionCustomizations: CustomizationExamples = {
   },
   "icon-button": {
     api: [
+      ["shape", "default | circle", "default"],
       [
         "variant",
         "primary | secondary | ghost | destructive | outline | link",
         "secondary",
       ],
     ],
-    code: buttonVariants
-      .map(
-        (v) =>
-          '<IconButton label="Add" variant="' + v + '"><LuPlus /></IconButton>',
-      )
-      .join("\n"),
+    code:
+      buttonVariants
+        .map(
+          (v) =>
+            '<IconButton label="Add" variant="' +
+            v +
+            '"><LuPlus /></IconButton>',
+        )
+        .join("\n") +
+      '\n<IconButton label="Add" shape="circle" variant="ghost"><LuPlus /></IconButton>',
     Preview: () => (
       <div className="example-row">
         {buttonVariants.map((v) => (
@@ -652,6 +657,15 @@ export const actionCustomizations: CustomizationExamples = {
             <small>{v}</small>
           </div>
         ))}
+        <div
+          className="example-stack"
+          style={{ gap: 6, justifyItems: "center" }}
+        >
+          <IconButton label="Circular add" shape="circle" variant="ghost">
+            <LuPlus />
+          </IconButton>
+          <small>circle</small>
+        </div>
       </div>
     ),
   },

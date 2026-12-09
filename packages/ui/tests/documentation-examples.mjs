@@ -1,7 +1,14 @@
 // Check rendered docs examples against a fresh CLI installation.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
+import {
+  mkdtemp,
+  mkdir,
+  writeFile,
+  rm,
+  symlink,
+  readFile,
+} from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { withBrowser } from "./browser.mjs";
@@ -55,13 +62,13 @@ try {
     await send("Page.navigate", { url: url + "/#components" });
     await waitFor("!!document.querySelector('.sidebar nav a')");
     const ids = await evaluate(
-      "[...document.querySelectorAll('.sidebar nav a[href^=\"#\"]')].map(a=>a.hash.slice(1)).filter(id=>id!=='components')",
+      "[...document.querySelectorAll('.sidebar nav a[data-doc-component]')].map(a=>a.dataset.docPage).filter(id=>id!=='components')",
     );
     const pages = [...new Set(ids)];
     assert.equal(pages.length, 97);
     let variants = 0;
     for (const page of pages) {
-      await evaluate("location.hash=" + JSON.stringify(page));
+      await send("Page.navigate", { url: url + "/docs/components/" + page });
       await waitFor(
         "document.querySelector('.content h1')?.textContent.toLowerCase().replaceAll(' ','-')===" +
           JSON.stringify(page) +
@@ -69,7 +76,7 @@ try {
         page,
       );
       const codes = await evaluate(
-        "[...new Set([...document.querySelectorAll('.content pre')].map(p=>p.textContent).filter(code=>code.startsWith('\"use client\";')))]",
+        "[...document.querySelectorAll('#usage > .doc-code pre, #variants > .doc-code pre')].map(p=>p.textContent).filter(code=>code.startsWith('\"use client\";'))",
       );
       assert.ok(codes.length >= 1, page);
       codes.forEach((code, index) =>
@@ -93,7 +100,7 @@ try {
       }
     }
     assert.equal(variants, 66);
-    await evaluate("location.hash='#tabs'");
+    await send("Page.navigate", { url: url + "/docs/components/tabs" });
     await waitFor(
       "!!document.querySelector('.customization-preview [aria-label=Workspace]')",
     );
@@ -119,6 +126,14 @@ try {
         " customization sections in both themes.",
     );
   });
+  const patterns = await readFile(
+    new URL("../../../docs/guides/PATTERNS.md", import.meta.url),
+    "utf8",
+  );
+  for (const [index, match] of [
+    ...patterns.matchAll(/^```tsx\r?\n([\s\S]*?)^```$/gm),
+  ].entries())
+    examples.push({ name: "pattern-" + index, code: match[1] });
   for (const { name, code } of examples)
     await writeFile(path.join(root, "src", name + ".tsx"), code);
   execFileSync(

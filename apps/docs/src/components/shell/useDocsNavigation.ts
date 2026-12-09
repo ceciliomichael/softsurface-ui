@@ -1,43 +1,36 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { validPages } from "../navigation";
+import { pathFor } from "../../content/routes";
 
-export function useDocsNavigation() {
-  const [page, setPage] = useState("introduction");
+/** Upgrade old #page and #page/section URLs to their canonical routes. */
+export function useDocsNavigation(page: string) {
+  const router = useRouter();
   useEffect(() => {
+    let frame = 0;
     function update() {
       const hash = location.hash.slice(1);
+      if (!hash) return;
       const [id, section] = hash.split("/");
+      // Real in-page anchors take precedence over legacy page identifiers.
+      if (!section && document.getElementById(hash)) {
+        frame = requestAnimationFrame(() =>
+          document.getElementById(hash)?.scrollIntoView({ block: "start" }),
+        );
+        return;
+      }
       if (validPages.has(id)) {
-        setPage(id);
-        if (!section) window.scrollTo({ top: 0, behavior: "instant" });
-      } else if (!hash) {
-        setPage("introduction");
-        window.scrollTo({ top: 0, behavior: "instant" });
-      } else if (!document.getElementById(hash)) {
-        setPage("introduction");
+        const target = pathFor(id, section);
+        if (location.pathname + location.hash !== target)
+          router.replace(target);
       }
     }
     update();
     window.addEventListener("hashchange", update);
-    return () => window.removeEventListener("hashchange", update);
-  }, []);
-  useEffect(() => {
-    let frame = 0;
-    const move = () => {
-      const [id, section] = location.hash.slice(1).split("/");
-      if (id === page && section) {
-        frame = requestAnimationFrame(() =>
-          document.getElementById(section)?.scrollIntoView({ block: "start" }),
-        );
-      }
-    };
-    move();
-    window.addEventListener("hashchange", move);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("hashchange", move);
+      window.removeEventListener("hashchange", update);
     };
-  }, [page]);
-  return page;
+  }, [page, router]);
 }

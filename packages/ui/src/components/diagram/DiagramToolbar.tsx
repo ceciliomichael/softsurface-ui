@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { IconButton, Button } from "../button/Button";
-import { Tooltip } from "../tooltip/Tooltip";
-import type { ElementProps } from "../../utilities/types";
 import { CloseIcon } from "../../utilities/CloseIcon";
+import type { ElementProps } from "../../utilities/types";
+import { Button, IconButton } from "../button/Button";
+import { Tooltip } from "../tooltip/Tooltip";
 import s from "./Diagram.module.css";
 export interface DiagramToolbarProps extends ElementProps<"div", "children"> {
   zoom: number;
@@ -75,6 +75,7 @@ export function DiagramToolbar({
             fill="none"
             stroke="currentColor"
             strokeWidth="var(--ss-stroke-width, 1.5px)"
+            aria-hidden="true"
           >
             <path d="M3 8h10" />
           </svg>
@@ -96,6 +97,7 @@ export function DiagramToolbar({
             fill="none"
             stroke="currentColor"
             strokeWidth="var(--ss-stroke-width, 1.5px)"
+            aria-hidden="true"
           >
             <path d="M3 8h10M8 3v10" />
           </svg>
@@ -114,6 +116,7 @@ export function DiagramToolbar({
             fill="none"
             stroke="currentColor"
             strokeWidth="var(--ss-stroke-width, 1.5px)"
+            aria-hidden="true"
           >
             <path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4" />
             <rect x="5" y="5" width="6" height="6" rx="1" />
@@ -141,6 +144,7 @@ export function DiagramToolbar({
             fill="none"
             stroke="currentColor"
             strokeWidth="var(--ss-stroke-width, 1.5px)"
+            aria-hidden="true"
           >
             {copyStatus === "copied" ? (
               <path
@@ -169,10 +173,15 @@ export function DiagramToolbar({
             variant="ghost"
             disabled={disabled || exporting}
             onClick={async () => {
-              setSaveStatus("saving");
               try {
-                await onSave();
-                setSaveStatus("saved");
+                const pending = onSave();
+                if (pending) {
+                  setSaveStatus("saving");
+                  await pending;
+                  setSaveStatus("saved");
+                } else {
+                  setSaveStatus("idle");
+                }
               } catch {
                 setSaveStatus("error");
               }
@@ -206,6 +215,7 @@ export function DiagramToolbar({
               fill="none"
               stroke="currentColor"
               strokeWidth="var(--ss-stroke-width, 1.5px)"
+              aria-hidden="true"
             >
               <path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4M2 2l4 4m8-4-4 4M2 14l4-4m8 4-4-4" />
             </svg>

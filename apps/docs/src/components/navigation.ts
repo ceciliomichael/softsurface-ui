@@ -1,14 +1,8 @@
 import { examples } from "./examples";
+import { guidePages, playgroundPages } from "../content/routes";
+import index from "../content/index.generated.json";
 
-export const foundations = [
-  { id: "installation", name: "Installation" },
-  { id: "component-api", name: "Component API" },
-  { id: "theming", name: "Theming" },
-  { id: "elevation", name: "Elevation" },
-  { id: "markdown-guide", name: "Markdown syntax" },
-  { id: "diagram-guide", name: "Diagram syntax" },
-  { id: "chart-guide", name: "Chart syntax" },
-];
+export const foundations = guidePages;
 export const groups = [
   "Actions",
   "Forms",
@@ -20,28 +14,9 @@ export const groups = [
   "Diagram",
   "Charts",
 ];
-export const playgrounds = [
-  {
-    id: "markdown-playground",
-    name: "Markdown Playground",
-    description:
-      "Write Markdown and preview rich content, extensions, math and diagrams.",
-  },
-  {
-    id: "diagram-playground",
-    name: "Diagram Playground",
-    description:
-      "Build native diagrams, inspect relationships and copy or save PNG images.",
-  },
-  {
-    id: "chart-playground",
-    name: "Chart Playground",
-    description: "Build 15 native chart types and customize their colors.",
-  },
-];
+export const playgrounds = playgroundPages;
 export const destinations = [
-  { id: "introduction", name: "Overview" },
-  { id: "installation", name: "Docs" },
+  { id: "docs-introduction", name: "Docs" },
   { id: "components", name: "Components" },
   { id: "playground", name: "Playground" },
 ];
@@ -55,13 +30,30 @@ export function destinationFor(page: string) {
     return "playground";
   return "components";
 }
-export const searchEntries = [
-  ...destinations.filter((item) => item.id !== "installation"),
-  ...foundations.map((item) => ({ ...item, group: "Guides" })),
-  ...componentEntries,
-  ...playgrounds.map((item) => ({ ...item, group: "Playground" })),
-];
-export const validPages = new Set(searchEntries.map((item) => item.id));
-export function sectionId(page: string, section: string) {
-  return page + "/" + section;
+export function sidebarSectionFor(page: string) {
+  const destination = destinationFor(page);
+  if (destination === "installation") return "docs";
+  if (destination === "components") return "components";
+  return destination;
 }
+export const searchEntries = [
+  ...index.search,
+  ...playgrounds.map((item) => ({
+    ...item,
+    group: "Playground",
+    keywords: [item.id],
+  })),
+  {
+    id: "introduction",
+    name: "Overview",
+    path: "/",
+    description: "SoftSurfaceUI library overview.",
+    group: "Getting started",
+    keywords: ["home"],
+  },
+];
+export const validPages = new Set([
+  ...searchEntries.map((item) => item.id),
+  "playground",
+  "skills",
+]);

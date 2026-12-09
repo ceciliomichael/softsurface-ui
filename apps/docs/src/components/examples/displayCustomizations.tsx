@@ -361,7 +361,8 @@ export const displayCustomizations: CustomizationExamples = {
       tones,
       ["icon", "ReactNode (decorative)", "optional"],
     ],
-    code: '<Toast title="Changes saved" tone="success" variant="soft" icon={<LuCheck />} open={open} onOpenChange={setOpen} />',
+    code: '<Toast title="Changes saved" description="Your settings have been updated." tone="success" variant="soft" icon={<LuCheck />} open={open} onOpenChange={setOpen} />',
+    note: "A title-only toast stays compact. Descriptions and icons are optional; all content remains vertically balanced as the notification grows.",
     Preview: ToastVariants,
   },
   progress: {
