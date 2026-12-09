@@ -50,6 +50,41 @@ test("new chart types and ColorPicker resolve independently with no extra packag
 });
 execFileSync(process.execPath, [generator], { stdio: "pipe" });
 
+test("sidebar registry resolves all composable primitives without external dependencies", async () => {
+  const registry = await loadRegistry();
+  const files = resolveFiles(registry, ["sidebar"]);
+  assert.equal(
+    registry.components.sidebar.entry,
+    "components/sidebar/Sidebar.tsx",
+  );
+  for (const name of [
+    "sidebar-header",
+    "sidebar-brand",
+    "sidebar-content",
+    "sidebar-footer",
+    "sidebar-toggle",
+    "sidebar-group",
+    "sidebar-item",
+    "sidebar-drawer",
+  ]) {
+    assert.ok(registry.components[name], name);
+    assert.ok(files.includes(registry.components[name].entry), name);
+  }
+  for (const file of [
+    "Sidebar.module.css",
+    "sidebarContext.ts",
+    "SidebarGroup.tsx",
+    "SidebarItem.tsx",
+    "SidebarDrawer.tsx",
+  ]) {
+    assert.ok(files.includes("components/sidebar/" + file), file);
+  }
+  assert.ok(files.includes("components/card/Card.tsx"));
+  assert.ok(files.includes("components/popover/Popover.tsx"));
+  assert.ok(files.includes("components/drawer/Drawer.tsx"));
+  assert.deepEqual(resolveDependencies(registry, files), {});
+});
+
 test("stepper resolves independent source and shared state/focus utilities", async () => {
   const registry = await loadRegistry();
   const files = resolveFiles(registry, ["stepper"]);

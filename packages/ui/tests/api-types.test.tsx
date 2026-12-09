@@ -45,6 +45,15 @@ import {
   Table,
   Tabs,
   Stepper,
+  Sidebar,
+  SidebarHeader,
+  SidebarBrand,
+  SidebarFooter,
+  SidebarContent,
+  SidebarToggle,
+  SidebarGroup,
+  SidebarItem,
+  SidebarDrawer,
   Toast,
   Toggle,
   ToggleGroup,
@@ -90,6 +99,14 @@ import {
   type TableProps,
   type TabsProps,
   type StepperProps,
+  type SidebarProps,
+  type SidebarSectionProps,
+  type SidebarBrandProps,
+  type SidebarContentProps,
+  type SidebarToggleProps,
+  type SidebarGroupProps,
+  type SidebarItemProps,
+  type SidebarDrawerProps,
   type StepperIndicatorContext,
   type StepperState,
   type ToastProps,
@@ -193,6 +210,29 @@ it("exports a typed props contract for every component", () => {
   expectTypeOf<ComponentProps<typeof Table>>().toEqualTypeOf<TableProps>();
   expectTypeOf<ComponentProps<typeof Tabs>>().toEqualTypeOf<TabsProps>();
   expectTypeOf<ComponentProps<typeof Stepper>>().toEqualTypeOf<StepperProps>();
+  expectTypeOf<ComponentProps<typeof Sidebar>>().toEqualTypeOf<SidebarProps>();
+  expectTypeOf<
+    ComponentProps<typeof SidebarHeader>
+  >().toEqualTypeOf<SidebarSectionProps>();
+  expectTypeOf<ComponentProps<typeof SidebarBrand>>().toEqualTypeOf<SidebarBrandProps>();
+  expectTypeOf<
+    ComponentProps<typeof SidebarFooter>
+  >().toEqualTypeOf<SidebarSectionProps>();
+  expectTypeOf<
+    ComponentProps<typeof SidebarContent>
+  >().toEqualTypeOf<SidebarContentProps>();
+  expectTypeOf<
+    ComponentProps<typeof SidebarToggle>
+  >().toEqualTypeOf<SidebarToggleProps>();
+  expectTypeOf<
+    ComponentProps<typeof SidebarGroup>
+  >().toEqualTypeOf<SidebarGroupProps>();
+  expectTypeOf<
+    ComponentProps<typeof SidebarItem>
+  >().toEqualTypeOf<SidebarItemProps>();
+  expectTypeOf<
+    ComponentProps<typeof SidebarDrawer>
+  >().toEqualTypeOf<SidebarDrawerProps>();
   expectTypeOf<ComponentProps<typeof Toast>>().toEqualTypeOf<ToastProps>();
   expectTypeOf<ComponentProps<typeof Toggle>>().toEqualTypeOf<ToggleProps>();
   expectTypeOf<

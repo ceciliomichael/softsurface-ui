@@ -9,12 +9,21 @@ import { diagramSourcePaths } from "../examples/diagram";
 import { diagramCustomizations } from "../examples/diagramCustomizations";
 import { chartCustomizations } from "../examples/chartCustomizations";
 import { chartSourcePaths } from "../examples/charts";
+import { sidebarCustomizations } from "../examples/sidebar";
 const componentSourcePaths: Record<string, string> = {
   ...markdownSourcePaths,
   ...diagramSourcePaths,
   ...chartSourcePaths,
   ResizablePanel: "resizable/Resizable",
   ResizableHandle: "resizable/Resizable",
+  SidebarHeader: "sidebar/Sidebar",
+  SidebarBrand: "sidebar/Sidebar",
+  SidebarContent: "sidebar/Sidebar",
+  SidebarFooter: "sidebar/Sidebar",
+  SidebarToggle: "sidebar/Sidebar",
+  SidebarGroup: "sidebar/SidebarGroup",
+  SidebarItem: "sidebar/SidebarItem",
+  SidebarDrawer: "sidebar/SidebarDrawer",
 };
 export const customizations = {
   ...actionCustomizations,
@@ -24,6 +33,7 @@ export const customizations = {
   ...markdownCustomizations,
   ...diagramCustomizations,
   ...chartCustomizations,
+  ...sidebarCustomizations,
 };
 export function makeUsage(
   item: (typeof examples)[number],

@@ -126,6 +126,7 @@ Paths below are relative to the configured directory, normally src/components/ui
 | skeleton | Skeleton | components/skeleton/Skeleton.tsx |
 | slider | Slider | components/slider/Slider.tsx |
 | spinner | Spinner | components/spinner/Spinner.tsx |
+| sidebar | Sidebar, SidebarHeader, SidebarBrand, SidebarContent, SidebarFooter, SidebarToggle, SidebarGroup, SidebarItem, SidebarDrawer, useSidebar | components/sidebar/Sidebar.tsx |
 | stepper | Stepper | components/stepper/Stepper.tsx |
 | switch | Switch | components/switch/Switch.tsx |
 | table | Table | components/table/Table.tsx |
@@ -203,6 +204,8 @@ Button defaults to type="button"; use type="submit" for form submission. Its var
 
 Use Button with description, align="start" and existing icon slots for descriptive settings shortcuts or action rows. Description content wraps by default and increases height; wrap={false} uses ellipsis, while a plain Button keeps its original appearance. IconButton remains icon-only.
 
+Install Sidebar with `npx softsurface-ui add sidebar` and import all sidebar primitives from `components/sidebar/Sidebar`. Compose SidebarHeader, SidebarContent, SidebarGroup, SidebarItem and SidebarFooter. Use variant="default" for a flush surface, "floating" for a Card surface with margin, or "inset" for a transparent surface. Collapse is independent: collapsible="none" (default), "icon" or "offcanvas". Set width/collapsedWidth, margin, padding, itemGap, tileSize, iconSize, itemRadius, size, background and border. Use collapsed/defaultCollapsed/onCollapsedChange for controlled or uncontrolled state. Icon rails use centered square selected tiles, persistent group dividers and accessible item tooltips; collapsible groups become popovers in the rail. Groups and icons are optional; place SidebarItem directly inside SidebarContent for flat navigation. SidebarBrand provides a vertically aligned heading, optional icon (including a custom SVG or favicon img), description and trailing control. Numeric badge values produce circular counters; custom badge nodes retain their styling. For text-only items the rail displays compact text, or an optional collapsedIcon. Use label for complex item children; href renders a native link, otherwise a button. Supply active from the app router and decorative noninteractive icon, badge, description and trailing content. SidebarHeader and SidebarFooter can provide collapsedContent; keepVisible lets custom content manage its own collapsed state with useSidebar. SidebarToggle works inside Sidebar. Use an external controlled toggle for offcanvas reopening. SidebarDrawer composes Drawer for mobile and closes on item activation by default; consumers choose breakpoints. No new external dependencies.
+
 Install Stepper with `npx softsurface-ui add stepper` and import from the copied components/stepper/Stepper file. Provide items with stable values and labels. Use value/onValueChange or defaultValue; the first enabled step is the default. Earlier enabled steps are completed unless overridden with item.completed; the current and disabled states take precedence. Set clickable to permit selection; informational steps are the default. The connected and default variants show lines unless showConnectors is false. Card indicators are centered beside their descriptions; horizontal layouts stack at narrow container widths. Customize an item icon, completedIcon or renderIndicator({ item, index, number, state }); the latter replaces the default visual indicator. These are decorative; accessible status is supplied by the component. Arrow keys and Home/End move focus, Enter/Space activate. Stepper does not validate forms or own workflow content.
 
 ## Supported customization
@@ -213,6 +216,7 @@ All new variants preserve established defaults. Use the following properties ins
 | --- | --- |
 | Button, IconButton | variant: primary/secondary/ghost/destructive/outline/link; size |
 | Button | description: ReactNode; align: start/center/end; wrap: boolean (defaults true with description); leadingIcon/trailingIcon |
+| Sidebar | variant: default/floating/inset; side; collapsible: none/icon/offcanvas; collapsed; width; collapsedWidth; margin; padding; itemGap; tileSize; iconSize; itemRadius; size; background; border; collapsedActiveStyle; collapsedLabelMode; justifyCollapsedItems |
 | Stepper | variant: default/card/ghost/connected; orientation: horizontal/vertical; size; clickable; showConnectors; completedIcon; renderIndicator; item description/icon/completed/disabled |
 | Tabs | variant: default/line/ghost; selectedStyle: default/ghost/none; indicator: auto/top/bottom/start/end/none; iconPosition: start/end/top/bottom; orientation, size, fullWidth; TabItem.icon |
 | ButtonGroup | layout: separated/attached; orientation |

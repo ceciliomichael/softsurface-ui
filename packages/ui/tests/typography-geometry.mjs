@@ -4,6 +4,13 @@ import { withBrowser } from "./browser.mjs";
 
 const cases = [
   {
+    page: "sidebar",
+    selector:
+      ".preview [data-sidebar-item]:not([inert] *), .preview [data-sidebar-brand]:not([inert] *)",
+    label: "[data-sidebar-label], [data-sidebar-brand-label]",
+    icon: "[data-sidebar-icon], [data-sidebar-brand-icon]",
+  },
+  {
     page: "button",
     selector: ".preview button",
     label: "span[title]",
@@ -328,9 +335,9 @@ await withBrowser(async ({ send, evaluate, waitFor }) => {
       page,
     );
   }
-  assert.equal(cases.length + remaining.length, 43);
+  assert.equal(cases.length + remaining.length, 44);
   console.log(
-    "All 43 documentation previews visited; " +
+    "All 44 documentation previews visited; " +
       count +
       " geometry measurements; maximum single-line ink offset " +
       maxInk.toFixed(2) +

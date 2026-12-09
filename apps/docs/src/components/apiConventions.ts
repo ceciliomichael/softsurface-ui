@@ -34,6 +34,8 @@ export const customizationTargets: Record<string, string> = {
   breadcrumb: "nav",
   pagination: "nav",
   stepper: "outer workflow group (div)",
+  sidebar:
+    "native aside (SidebarItem targets the actual link or button; SidebarDrawer targets the native dialog)",
   "button-group": "group container",
   toggle: "button",
   "toggle-group": "group container",

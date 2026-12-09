@@ -28,7 +28,7 @@ registry.files["css.d.ts"] = await fs.readFile(
 for (const file of Object.keys(registry.files)) {
   if (file === "components/diagram/nodes/EntityAttributes.tsx") continue;
   if (
-    /^components\/(?:diagram\/(?:nodes\/|edges\/)?|charts\/)[^/]+\.tsx$/.test(
+    /^components\/(?:diagram\/(?:nodes\/|edges\/)?|charts\/|sidebar\/)[^/]+\.tsx$/.test(
       file,
     )
   ) {

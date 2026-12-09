@@ -18,6 +18,7 @@ export * from "./components/number-input/NumberInput";
 export * from "./components/form-field/FormField";
 export * from "./components/tabs/Tabs";
 export * from "./components/stepper/Stepper";
+export * from "./components/sidebar/Sidebar";
 export * from "./components/breadcrumb/Breadcrumb";
 export * from "./components/pagination/Pagination";
 export * from "./components/avatar/Avatar";

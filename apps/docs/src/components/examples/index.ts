@@ -1,6 +1,7 @@
 import { actionExamples } from "./actions";
 import { formExamples } from "./forms";
 import { navigationExamples } from "./navigation";
+import { sidebarExamples } from "./sidebar";
 import { displayExamples } from "./display";
 import { feedbackExamples } from "./feedback";
 import { overlayExamples } from "./overlays";
@@ -13,6 +14,7 @@ export const additionalExamples = [
   ...formExamples,
   ...dateExamples,
   ...navigationExamples,
+  ...sidebarExamples,
   ...displayExamples,
   ...feedbackExamples,
   ...overlayExamples,

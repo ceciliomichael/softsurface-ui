@@ -58,7 +58,7 @@ try {
       "[...document.querySelectorAll('.sidebar nav a[href^=\"#\"]')].map(a=>a.hash.slice(1)).filter(id=>id!=='components')",
     );
     const pages = [...new Set(ids)];
-    assert.equal(pages.length, 94);
+    assert.equal(pages.length, 95);
     let variants = 0;
     for (const page of pages) {
       await evaluate("location.hash=" + JSON.stringify(page));
@@ -92,7 +92,7 @@ try {
         }
       }
     }
-    assert.equal(variants, 63);
+    assert.equal(variants, 64);
     await evaluate("location.hash='#tabs'");
     await waitFor(
       "!!document.querySelector('.customization-preview [aria-label=Workspace]')",

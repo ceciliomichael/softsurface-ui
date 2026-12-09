@@ -1,7 +1,14 @@
 "use client";
 import { useState } from "react";
-import { Input, Drawer } from "../../../../../packages/ui/src";
-import { LuSearch, LuChevronDown } from "react-icons/lu";
+import {
+  Input,
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarItem,
+  SidebarDrawer,
+} from "../../../../../packages/ui/src";
+import { LuSearch } from "react-icons/lu";
 import {
   componentEntries,
   destinations,
@@ -14,11 +21,9 @@ import s from "./DocsShell.module.css";
 
 function Navigation({
   page,
-  onNavigate,
   mobile = false,
 }: {
   page: string;
-  onNavigate?: () => void;
   mobile?: boolean;
 }) {
   const [query, setQuery] = useState("");
@@ -28,27 +33,21 @@ function Navigation({
   const matches = (name: string) =>
     name.toLowerCase().includes(query.trim().toLowerCase());
   const link = (id: string, name: string) => (
-    <a
-      key={id}
-      href={"#" + id}
-      aria-current={page === id ? "page" : undefined}
-      onClick={onNavigate}
-    >
+    <SidebarItem key={id} href={"#" + id} active={page === id}>
       {name}
-    </a>
+    </SidebarItem>
   );
   return (
-    <nav className={s.nav} aria-label="Documentation">
+    <SidebarContent aria-label="Documentation">
       {mobile && (
-        <div className={s.mobileDestinations}>
+        <SidebarGroup dividerAfter>
           {destinations.map((item) => link(item.id, item.name))}
-        </div>
+        </SidebarGroup>
       )}
       {destination === "installation" && (
-        <>
-          <h3>Getting started</h3>
+        <SidebarGroup label="Getting started">
           {foundations.map((item) => link(item.id, item.name))}
-        </>
+        </SidebarGroup>
       )}
       {destination === "components" && (
         <>
@@ -71,26 +70,18 @@ function Navigation({
                 (group === activeGroup ||
                   (!activeGroup && group === "Actions")));
             return (
-              <div className={s.navGroup} key={group}>
-                <h3>
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() =>
-                      setExpanded((old) => ({ ...old, [group]: !open }))
-                    }
-                  >
-                    {group}
-                    <span>
-                      {items.length}
-                      <LuChevronDown className={open ? s.chevronOpen : ""} />
-                    </span>
-                  </button>
-                </h3>
-                <div hidden={!open}>
-                  {items.map((item) => link(item.id, item.name))}
-                </div>
-              </div>
+              <SidebarGroup
+                key={group}
+                label={group}
+                trailing={items.length}
+                collapsible
+                open={open}
+                onOpenChange={(next) =>
+                  setExpanded((old) => ({ ...old, [group]: next }))
+                }
+              >
+                {items.map((item) => link(item.id, item.name))}
+              </SidebarGroup>
             );
           })}
           {!componentEntries.some((item) => matches(item.name)) && (
@@ -101,26 +92,30 @@ function Navigation({
         </>
       )}
       {destination === "playground" && (
-        <>
-          <h3>Workspaces</h3>
+        <SidebarGroup label="Workspaces">
           {playgrounds.map((item) => link(item.id, item.name))}
-        </>
+        </SidebarGroup>
       )}
       {destination === "introduction" && mobile && (
-        <>
-          <h3>Explore</h3>
+        <SidebarGroup label="Explore">
           {foundations.map((item) => link(item.id, item.name))}
           {playgrounds.map((item) => link(item.id, item.name))}
-        </>
+        </SidebarGroup>
       )}
-    </nav>
+    </SidebarContent>
   );
 }
 export function DocsSidebar({ page }: { page: string }) {
   return (
-    <aside className={"sidebar " + s.sidebar}>
+    <Sidebar
+      className={"sidebar " + s.sidebar}
+      label="Documentation sidebar"
+      width="100%"
+      padding={14}
+      collapsible="none"
+    >
       <Navigation key={page} page={page} />
-    </aside>
+    </Sidebar>
   );
 }
 export function MobileNavigation({
@@ -133,18 +128,14 @@ export function MobileNavigation({
   onOpenChange: (open: boolean) => void;
 }) {
   return (
-    <Drawer
+    <SidebarDrawer
       title="Navigation"
       side="left"
       open={open}
       onOpenChange={onOpenChange}
+      sidebarProps={{ padding: 14, width: 320 }}
     >
-      <Navigation
-        key={page}
-        page={page}
-        mobile
-        onNavigate={() => onOpenChange(false)}
-      />
-    </Drawer>
+      <Navigation key={page} page={page} mobile />
+    </SidebarDrawer>
   );
 }

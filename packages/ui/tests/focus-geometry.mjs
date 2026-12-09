@@ -32,6 +32,7 @@ const pages = [
   "date-time-picker",
   "tabs",
   "stepper",
+  "sidebar",
   "breadcrumb",
   "pagination",
   "resizable",

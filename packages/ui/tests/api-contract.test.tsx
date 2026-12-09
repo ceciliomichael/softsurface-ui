@@ -52,6 +52,7 @@ import {
   Table,
   Tabs,
   Stepper,
+  Sidebar,
   Toast,
   Toggle,
   ToggleGroup,
@@ -81,7 +82,7 @@ const questions = [
 ];
 
 describe("shared component API", () => {
-  it("forwards className, style, id, data attributes and refs on all 46 documented targets", () => {
+  it("forwards className, style, id, data attributes and refs on all 47 documented targets", () => {
     const nodes = new Map<string, HTMLElement>();
     function attributes(id: string) {
       return {
@@ -176,6 +177,7 @@ describe("shared component API", () => {
         </Table>
         <Tabs {...attributes("tabs")} label="Tabs" items={tabs} />
         <Stepper {...attributes("stepper")} label="Steps" items={options} />
+        <Sidebar {...attributes("sidebar")} />
         <Toast {...attributes("toast")} title="Toast" />
         <Toggle {...attributes("toggle")} label="Toggle" />
         <ToggleGroup
@@ -188,7 +190,7 @@ describe("shared component API", () => {
         </Tooltip>
       </>,
     );
-    expect(nodes.size).toBe(46);
+    expect(nodes.size).toBe(47);
     for (const [id, node] of nodes) {
       expect(node).toBe(screen.getByTestId(id));
       expect(node.id).toBe(id);
@@ -200,6 +202,7 @@ describe("shared component API", () => {
     expect(screen.getByTestId("switch").tagName).toBe("BUTTON");
     expect(screen.getByTestId("command-palette").tagName).toBe("DIALOG");
     expect(screen.getByTestId("stepper").tagName).toBe("DIV");
+    expect(screen.getByTestId("sidebar").tagName).toBe("ASIDE");
     unmount();
     expect(nodes.size).toBe(0);
   });
