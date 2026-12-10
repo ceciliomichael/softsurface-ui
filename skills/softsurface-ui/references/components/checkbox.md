@@ -2,7 +2,7 @@
 
 Select independent options using a native checkbox with a soft custom surface.
 
-Reference for source CLI version 0.2.12. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.13. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 

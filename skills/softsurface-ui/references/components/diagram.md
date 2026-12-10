@@ -2,7 +2,7 @@
 
 Native SoftSurface diagram engine with automatic layout, free panning, cursor-centered Ctrl+scroll zoom, fullscreen expansion, independent viewer states, Copy as image and Save image (PNG). Drag, use Space+drag, touch or arrow keys to navigate. No external rendering library.
 
-Reference for source CLI version 0.2.12. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.13. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 

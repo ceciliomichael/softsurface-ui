@@ -2,7 +2,7 @@
 
 Trigger actions with neutral, expressive variants and consistent sizing.
 
-Reference for source CLI version 0.2.12. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.13. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 

@@ -2,7 +2,7 @@
 
 Reveal contextual content with configurable placement, controlled visibility, and outside-click or Escape dismissal.
 
-Reference for source CLI version 0.2.12. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.13. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 

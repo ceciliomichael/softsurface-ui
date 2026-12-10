@@ -2,7 +2,7 @@
 
 Native bar, line and combined charts with named series and customizable colors.
 
-Reference for source CLI version 0.2.12. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.13. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 
