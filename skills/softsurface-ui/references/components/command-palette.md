@@ -2,7 +2,7 @@
 
 Search and execute grouped commands with ranked fuzzy matching, icons, keyboard navigation and a responsive modal. Global opening shortcuts are opt-in.
 
-Reference for source CLI version 0.2.9. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.11. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 

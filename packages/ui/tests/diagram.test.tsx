@@ -65,6 +65,26 @@ it("keeps a single fullscreen viewer while navigating valid gallery items", asyn
       name: "Next diagram",
     });
     expect(next.getAttribute("data-shape")).toBe("circle");
+    expect(next.getAttribute("aria-keyshortcuts")).toBe("ArrowRight");
+    const canvas = expanded.querySelector<HTMLElement>(
+      '[aria-label="Diagram canvas; scroll to pan"]',
+    )!;
+    canvas.focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(navigation.textContent).toContain("1 / 2");
+    await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    expect(navigation.textContent).toContain("1 / 2");
+    expect(canvas.firstElementChild?.getAttribute("style")).toContain(
+      "--ss-diagram-pan-x: -160px",
+    );
+    await user.keyboard("{ArrowRight}");
+    expect(navigation.textContent).toContain("2 / 2");
+    await user.keyboard("{ArrowRight}");
+    expect(navigation.textContent).toContain("2 / 2");
+    await user.keyboard("{ArrowLeft}");
+    expect(navigation.textContent).toContain("1 / 2");
+    await user.keyboard("{Control>}{ArrowRight}{/Control}");
+    expect(navigation.textContent).toContain("1 / 2");
     for (let index = 0; index < 3; index++) {
       await user.click(next);
       expect(screen.getByRole("dialog", { name: "Second" })).toBe(expanded);
@@ -96,6 +116,9 @@ it("keeps a single fullscreen viewer while navigating valid gallery items", asyn
     expect(input.value).toBe("");
     expect(input.placeholder).toBe("flowchart-export.png");
     await user.type(input, "discard this");
+    await user.keyboard("{ArrowLeft}{ArrowRight}{Shift>}{ArrowLeft}{/Shift}");
+    expect(navigation.textContent).toContain("1 / 2");
+    expect(input.value).toBe("discard this");
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog", { name: "Save image" })).toBeNull();
     await user.click(next);
@@ -121,6 +144,16 @@ it("keeps a single fullscreen viewer while navigating valid gallery items", asyn
     expect(
       screen.queryByRole("navigation", { name: "Diagram navigation" }),
     ).toBeNull();
+    const singleCanvas = screen
+      .getByRole("dialog")
+      .querySelector<HTMLElement>(
+        '[aria-label="Diagram canvas; scroll to pan"]',
+      )!;
+    singleCanvas.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(singleCanvas.firstElementChild?.getAttribute("style")).toContain(
+      "--ss-diagram-pan-x: -40px",
+    );
   } finally {
     cleanup();
     if (originalShow) Object.defineProperty(proto, "showModal", originalShow);

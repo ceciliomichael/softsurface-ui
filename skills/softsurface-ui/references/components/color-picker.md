@@ -2,7 +2,7 @@
 
 Select a color with the saturation/brightness surface, hue, preset swatches or editable HEX, RGB and HSL fields. Supports optional opacity and native form submission.
 
-Reference for source CLI version 0.2.9. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.11. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 

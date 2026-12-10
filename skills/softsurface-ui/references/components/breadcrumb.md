@@ -2,7 +2,7 @@
 
 Show the current location in a page hierarchy with customizable links, separators, icons and collapsed navigation.
 
-Reference for source CLI version 0.2.9. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.11. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 

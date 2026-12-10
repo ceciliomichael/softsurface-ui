@@ -2,7 +2,7 @@
 
 Recessed fields with quiet edges, validation and native input behavior.
 
-Reference for source CLI version 0.2.9. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.11. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 

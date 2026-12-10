@@ -2,7 +2,7 @@
 
 Choose a local date and time in one floating panel. Apply commits the draft, while Cancel discards it. Values use YYYY-MM-DDTHH:mm.
 
-Reference for source CLI version 0.2.9. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.11. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 

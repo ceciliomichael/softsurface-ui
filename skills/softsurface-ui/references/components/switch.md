@@ -2,7 +2,7 @@
 
 A 44 × 24px pill switch with a smoothly sliding thumb and controlled state.
 
-Reference for source CLI version 0.2.9. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.11. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 
