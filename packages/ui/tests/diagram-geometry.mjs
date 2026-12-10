@@ -836,6 +836,26 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
   );
   await pause(200);
   let full = await expandedState();
+  // Consumers may bundle Dialog's generic size rule after Diagram's stylesheet.
+  await evaluate(`(() => {
+    const dialog = document.querySelector('dialog[open][data-size="full"]');
+    const rule = Array.from(document.styleSheets).flatMap(sheet => {
+      try { return Array.from(sheet.cssRules); } catch { return []; }
+    }).find(rule => rule.selectorText && dialog.matches(rule.selectorText)
+      && rule.style?.width === 'calc(100% - 32px)'
+      && rule.style?.height === 'calc(100% - 32px)');
+    if (!rule) throw new Error('Missing generic full-size Dialog rule');
+    const style = document.createElement('style');
+    style.id = 'dialog-order-regression';
+    style.textContent = rule.cssText;
+    document.head.append(style);
+  })()`);
+  await pause(100);
+  assert.ok(
+    (await expandedState()).full,
+    "Fullscreen must fill the viewport even when generic Dialog CSS loads last",
+  );
+  await evaluate("document.getElementById('dialog-order-regression').remove()");
   assert.ok(
     full.full &&
       full.remaining &&
