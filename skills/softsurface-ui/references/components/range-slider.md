@@ -2,7 +2,7 @@
 
 Select a bounded numeric interval with two independently focusable native range controls. Drag either thumb or click the track; arrow keys adjust the focused thumb. Thumbs cannot cross. Named fields submit nameMin and nameMax.
 
-Reference for source CLI version 0.2.11. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.12. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 

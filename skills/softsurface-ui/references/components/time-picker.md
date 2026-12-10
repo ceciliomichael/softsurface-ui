@@ -2,7 +2,7 @@
 
 Choose hours and minutes using the existing dropdown controls. Values use HH:mm in 24-hour notation regardless of display format.
 
-Reference for source CLI version 0.2.11. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.12. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 

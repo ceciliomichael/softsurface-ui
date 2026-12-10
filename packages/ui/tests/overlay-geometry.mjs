@@ -404,7 +404,25 @@ createRoot(document.getElementById("root")).render(<App/>);
     await evaluate(
       "Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Modal help').focus()",
     );
-    await waitFor(visible("[role=tooltip]:popover-open"), "modal tooltip");
+    await pause(120);
+    assert.ok(
+      await evaluate("!document.querySelector('[role=tooltip]:popover-open')"),
+      "Automatic modal focus must not show a tooltip",
+    );
+    await evaluate("document.querySelector('#show-toast').focus()");
+    for (const type of ["rawKeyDown", "keyUp"]) {
+      await send("Input.dispatchKeyEvent", {
+        type,
+        key: "Tab",
+        code: "Tab",
+        windowsVirtualKeyCode: 9,
+        modifiers: 8,
+      });
+    }
+    await waitFor(
+      visible("[role=tooltip]:popover-open"),
+      "keyboard-focused modal tooltip",
+    );
     await escape();
     await waitFor("!document.querySelector('[role=tooltip]:popover-open')");
     await click("#show-toast");

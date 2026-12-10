@@ -538,6 +538,10 @@ describe("shared component API", () => {
     const trigger = screen.getByRole("button", { name: "Help" });
     const wrapper = trigger.closest("[data-open]")!;
     const tooltip = screen.getByRole("tooltip", { hidden: true });
+    trigger.focus();
+    expect(wrapper.getAttribute("data-open")).toBe("false");
+    fireEvent.pointerEnter(wrapper, { pointerType: "mouse" });
+    expect(wrapper.getAttribute("data-open")).toBe("false");
     await user.hover(trigger);
     expect(wrapper.getAttribute("data-open")).toBe("true");
     await user.click(trigger);
@@ -562,6 +566,9 @@ describe("shared component API", () => {
     await user.keyboard(" ");
     expect(wrapper.getAttribute("data-open")).toBe("false");
     expect(activate).toHaveBeenCalledTimes(3);
+    screen.getByRole("button", { name: "Previous" }).focus();
+    trigger.focus();
+    expect(wrapper.getAttribute("data-open")).toBe("false");
     await user.tab();
     await user.tab({ shift: true });
     await user.keyboard("{Escape}");

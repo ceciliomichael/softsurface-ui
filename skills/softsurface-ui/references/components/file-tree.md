@@ -2,7 +2,7 @@
 
 Readable file trees with preserved whitespace and horizontal scrolling.
 
-Reference for source CLI version 0.2.11. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.12. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 

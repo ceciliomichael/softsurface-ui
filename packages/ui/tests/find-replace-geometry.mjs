@@ -128,12 +128,19 @@ await withBrowser(async ({ send, evaluate, waitFor, click, escape }) => {
     `(()=>{const p=document.querySelector('.preview [data-find-replace]');return {width:p.getBoundingClientRect().width,height:p.getBoundingClientRect().height,disclosure:p.querySelector('button[aria-label="Hide replace"]').getBoundingClientRect().width,background:p.dataset.background,field:p.querySelector('input[aria-label=Find]').getBoundingClientRect().height}})()`,
   );
   assert.ok(
-    density.height <= 72 &&
+    density.height <= 73 &&
       density.disclosure === 28 &&
       density.field <= 30 &&
       density.field >= 26 &&
       density.background === "secondary",
     JSON.stringify(density),
+  );
+  const rowGap = await evaluate(
+    `(()=>{const p=document.querySelector('.preview [data-find-replace]'),find=p.querySelector('input[aria-label=Find]').parentElement,replace=p.querySelector('input[aria-label=Replace]').parentElement;return replace.getBoundingClientRect().top-find.getBoundingClientRect().bottom})()`,
+  );
+  assert.ok(
+    Math.abs(rowGap - 4) < 1,
+    "Find and Replace rows must match the 4px panel padding",
   );
   await waitFor(
     "document.querySelector('.preview [data-find-replace] [role=status]').textContent==='1 of 5'",

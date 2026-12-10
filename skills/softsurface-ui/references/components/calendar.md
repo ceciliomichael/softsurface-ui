@@ -2,7 +2,7 @@
 
 A compact date grid with single, multiple and range selection. Arrow keys move between days, Page Up and Page Down change months.
 
-Reference for source CLI version 0.2.11. This does not confirm npm publication. The installed source and registry remain authoritative.
+Reference for source CLI version 0.2.12. This does not confirm npm publication. The installed source and registry remain authoritative.
 
 ## Installation
 
